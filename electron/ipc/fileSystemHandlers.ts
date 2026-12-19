@@ -119,10 +119,16 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
                 '.mrtp': 'application/zip',
                 '.mrtmp': 'application/zip',
                 '.mrtgl': 'application/zip',
+                '.mrta': 'application/zip',
+                '.zip': 'application/zip',
                 '.ekt': 'application/zip',
                 '.ektp': 'application/zip',
                 '.ektmp': 'application/zip',
                 '.ektgl': 'application/zip',
+                '.sqlite3': 'application/x-sqlite3',
+                '.sqlite': 'application/x-sqlite3',
+                '.db': 'application/x-sqlite3',
+                '.xml': 'application/xml',
                 '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
             };
 

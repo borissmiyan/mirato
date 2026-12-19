@@ -20,6 +20,7 @@ export interface HymnalScanResult {
     path: string;
     languageFolder?: string;
     isBundled: boolean;
+    isDownloaded?: boolean;
     ektpFileMtimes: Record<string, string>;
 }
 
@@ -119,9 +120,25 @@ export async function readHymnalCover(hymnalDirPath: string): Promise<string | n
 /**
  * Recursively scans directory trees to locate custom and bundled hymnal packages.
  */
-export async function scanHymnals(libraryDir: string, bundledDir: string): Promise<HymnalScanResult[]> {
-    const searchRoots: Array<{ dirPath: string; isBundled: boolean }> = [];
-    // Scan fresh app-bundled hymnals FIRST so updates always take precedence over older userData copies
+export async function scanHymnals(
+    libraryDir: string,
+    bundledDir: string,
+    extraDownloadedDir?: string
+): Promise<HymnalScanResult[]> {
+    const searchRoots: Array<{ dirPath: string; isBundled: boolean; isDownloaded?: boolean }> = [];
+    // Scan downloaded catalog packs first so remote updates with higher manifestVersion supersede bundled copies
+    const downloadedDir = path.join(libraryDir, 'downloaded');
+    if (fs.existsSync(downloadedDir)) {
+        searchRoots.push({ dirPath: downloadedDir, isBundled: false, isDownloaded: true });
+    }
+    if (
+        extraDownloadedDir &&
+        path.resolve(extraDownloadedDir).toLowerCase() !== path.resolve(downloadedDir).toLowerCase() &&
+        fs.existsSync(extraDownloadedDir)
+    ) {
+        searchRoots.push({ dirPath: extraDownloadedDir, isBundled: false, isDownloaded: true });
+    }
+    // Scan fresh app-bundled hymnals next so app updates take precedence over older userData copies
     if (bundledDir !== libraryDir && fs.existsSync(bundledDir)) {
         searchRoots.push({ dirPath: bundledDir, isBundled: true });
     }
@@ -132,7 +149,7 @@ export async function scanHymnals(libraryDir: string, bundledDir: string): Promi
     const results: HymnalScanResult[] = [];
     const seenDirs = new Set<string>();
 
-    async function search(dir: string, depth: number, isBundledRoot: boolean) {
+    async function search(dir: string, depth: number, isBundledRoot: boolean, isDownloadedRoot?: boolean) {
         if (depth > 3) return;
         try {
             const dirents = await fs.promises.readdir(dir, { withFileTypes: true });
@@ -141,7 +158,7 @@ export async function scanHymnals(libraryDir: string, bundledDir: string): Promi
             for (const dirent of dirents) {
                 const fullPath = path.join(dir, dirent.name);
                 if (dirent.isDirectory()) {
-                    await search(fullPath, depth + 1, isBundledRoot);
+                    await search(fullPath, depth + 1, isBundledRoot, isDownloadedRoot);
                 } else if (dirent.name === 'hymnal.json' || dirent.name.endsWith('.mrtp') || dirent.name.endsWith('.ektp')) {
                     isHymnalDir = true;
                 }
@@ -152,14 +169,14 @@ export async function scanHymnals(libraryDir: string, bundledDir: string): Promi
                 let languageFolder: string | undefined = undefined;
                 const parent = path.dirname(dir);
                 const maybeLanguage = path.basename(parent);
-                if (['en', 'ru', 'de', 'es', 'uk', 'pl'].includes(maybeLanguage)) {
+                if (['en', 'ru', 'de', 'es', 'uk', 'pl', 'ro', 'fr', 'kk', 'pt', 'it'].includes(maybeLanguage)) {
                     languageFolder = maybeLanguage;
                 }
 
                 const ektpFileMtimes: Record<string, string> = {};
-                // Bundled hymnals use manifestVersion for change detection; skip stat() on
-                // thousands of bundled .mrtp files on every launch to keep startup instant.
-                if (!isBundledRoot) {
+                // Bundled & downloaded hymnals use manifestVersion for change detection; skip stat() on
+                // thousands of .mrtp files on every launch to keep startup instant.
+                if (!isBundledRoot && !isDownloadedRoot) {
                     async function collectMtimes(scanDir: string, relBase: string) {
                         try {
                             const entries = await fs.promises.readdir(scanDir, { withFileTypes: true });
@@ -177,14 +194,14 @@ export async function scanHymnals(libraryDir: string, bundledDir: string): Promi
                     }
                     await collectMtimes(dir, '');
                 }
-                results.push({ path: dir, languageFolder, isBundled: isBundledRoot, ektpFileMtimes });
+                results.push({ path: dir, languageFolder, isBundled: isBundledRoot, isDownloaded: isDownloadedRoot, ektpFileMtimes });
             }
         } catch { }
     }
 
     for (const root of searchRoots) {
         if (fs.existsSync(root.dirPath)) {
-            await search(root.dirPath, 0, root.isBundled);
+            await search(root.dirPath, 0, root.isBundled, root.isDownloaded);
         }
     }
     return results;

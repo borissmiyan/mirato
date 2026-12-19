@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';

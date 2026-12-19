@@ -14,6 +14,7 @@ export * from './Kbd';
 export * from './EmptyState';
 export * from './Tooltip';
 export * from './Skeleton';
+export * from './MiratoSpinner';
 export * from './Separator';
 export * from './modals/Modal';
 export * from './modals/PickerModalShell';

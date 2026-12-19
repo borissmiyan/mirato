@@ -34,10 +34,11 @@ const formatHymnCountWord = (count: number): string => {
             : 'гимнов';
 };
 
-const formatHymnCountLabel = (count: number, language?: string): string => {
-    const word = formatHymnCountWord(count);
+const formatHymnCountLabel = (count: number | undefined, language?: string): string => {
+    const safeCount = typeof count === 'number' && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+    const word = formatHymnCountWord(safeCount);
     const langTag = (language || 'ru').toUpperCase();
-    return `${count} ${word} • ${langTag}`;
+    return `${safeCount} ${word} • ${langTag}`;
 };
 
 const HymnalCard: React.FC<HymnalCardProps> = React.memo(({ hymnal, isSelected, onSelect, onOpenInfo, onOpenThematic, onRemove }) => {
@@ -144,7 +145,7 @@ const formatHymnalCountLabel = (count: number): string => {
     return `${count} ${word}`;
 };
 
-export const HymnalPickerModal: React.FC<DropdownProps> = ({
+const HymnalPickerModal: React.FC<DropdownProps> = ({
     hymnals,
     currentHymnalId,
     triggerRect,
@@ -154,7 +155,7 @@ export const HymnalPickerModal: React.FC<DropdownProps> = ({
     onOpenThematic,
     showAllOption = true,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const setRemoveModal = useSetAtom(removeHymnalModalAtom);
     const setCollisionModal = useSetAtom(importCollisionModalAtom);
     const setInstructionModal = useSetAtom(hymnalInstructionModalAtom);
@@ -317,7 +318,7 @@ export const HymnalPickerModal: React.FC<DropdownProps> = ({
                     {shouldShowAllCard && (
                         <PickerOptionCard
                             title={allHymnalsLabel}
-                            subtitle={`${totalHymnsCount.toLocaleString('ru-RU')} ${formatHymnCountWord(totalHymnsCount)}`}
+                            subtitle={`${totalHymnsCount.toLocaleString(i18n.language || undefined)} ${formatHymnCountWord(totalHymnsCount)}`}
                             leading={<CustomHymnalIcon className="w-4 h-4" />}
                             isActive={currentHymnalId === 'ALL'}
                             onClick={() => { onSelect('ALL'); onClose(); }}

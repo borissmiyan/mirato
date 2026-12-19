@@ -126,6 +126,7 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
             <div className="h-8 w-px bg-white/10 mx-1" />
 
             <Button
+                data-tour="toolbar-projector"
                 size="sm"
                 square
                 variant={isProjectorLive ? "primary" : "secondary"}
@@ -139,6 +140,7 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
             </Button>
 
             <Button
+                data-tour="toolbar-design-panel"
                 size="sm"
                 square
                 variant={designPanelOpen && appMode === 'presentation' ? "primary" : "secondary"}
@@ -150,11 +152,12 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
 
             {onOpenRelay && (
                 <Button
+                    data-tour="toolbar-relay"
                     size="sm"
                     square
                     variant={isRelayActive ? "primary" : "secondary"}
                     onClick={onOpenRelay}
-                    title={t('wireless_display', 'AirDeck')}
+                    title={t('wireless_display', 'MiraShare')}
                 >
                     <Radio className="w-5 h-5" />
                 </Button>
@@ -163,6 +166,7 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
             {/* Emergency Modes Controls */}
             <div className="h-8 w-px bg-white/10 mx-1" />
 
+            <div data-tour="toolbar-overrides" className="flex items-center gap-2">
             <Button
                 size="sm"
                 square
@@ -217,16 +221,17 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
                     </div>
                 ) : (
                     <>
-                        <ImageIcon className={cn("w-5 h-5 transition-transform", activeOverride === 'logo' ? "scale-110 text-white" : "scale-90")} />
+                        <ImageIcon className={cn("w-5 h-5 transition-all", activeOverride === 'logo' ? "opacity-0 scale-110" : "scale-90 group-hover:opacity-0")} />
                         <div className={cn(
                             "absolute inset-0 flex items-center justify-center text-xs font-bold transition-opacity",
-                            activeOverride === 'logo' ? "opacity-100 text-white" : "opacity-0 group-hover:opacity-100 bg-black/40"
+                            activeOverride === 'logo' ? "opacity-100 text-white" : "opacity-0 group-hover:opacity-100 text-stone-200"
                         )}>
                             L
                         </div>
                     </>
                 )}
             </Button>
+            </div>
         </div>
     );
 };

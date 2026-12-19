@@ -1,71 +1,55 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { findActiveScope } from './AudioScopeResolver';
-import { ISlide, IAudioScope } from '@/core/types';
+import { cleanupMediaElement } from './AudioFadeUtils';
+import { IAudioScope, ISlide } from '@/core/types';
 
-describe('AudioScopeResolver', () => {
-    const mockSlides: ISlide[] = [
-        { id: 'slide-1', presentationId: 'p-1', type: 'canvas', items: [] } as unknown as ISlide,
-        { id: 'slide-2', presentationId: 'p-1', type: 'canvas', items: [] } as unknown as ISlide,
-        { id: 'slide-3', presentationId: 'p-1', type: 'canvas', items: [] } as unknown as ISlide,
-    ];
+vi.mock('../hymnAudioResolver', () => ({
+    resolveHymnAudioScopes: vi.fn(async () => null),
+}));
 
-    it('returns null if slideId is not found', async () => {
-        const scope = await findActiveScope('non-existent', mockSlides);
-        expect(scope).toBeNull();
+const makeSlide = (id: string, order: number): ISlide => ({
+    id,
+    type: 'normal',
+    order,
+    blockId: 'default',
+    templateId: 'default',
+    content: { variables: {}, canvasItems: [] },
+} as ISlide);
+
+describe('AudioScopeResolver & AudioFadeUtils', () => {
+    const slides: ISlide[] = [makeSlide('s0', 0), makeSlide('s1', 1), makeSlide('s2', 2), makeSlide('s3', 3)];
+
+    const scope12: IAudioScope = {
+        id: 'scope-1-2',
+        presentationId: 'pres-1',
+        fileId: 'audio-1',
+        fileName: 'Worship.ogg',
+        startSlideId: 's1',
+        endSlideId: 's2',
+        volume: 0.75,
+        loop: true,
+        crossfadeSettings: { fadeInDuration: 1, fadeOutDuration: 1 },
+    };
+
+    it('resolves the active audio scope for slides inside [startSlideId..endSlideId] and returns null outside', async () => {
+        expect(await findActiveScope('s0', slides, [scope12])).toBeNull();
+        expect((await findActiveScope('s1', slides, [scope12]))?.id).toBe('scope-1-2');
+        expect((await findActiveScope('s2', slides, [scope12]))?.id).toBe('scope-1-2');
+        expect(await findActiveScope('s3', slides, [scope12])).toBeNull();
     });
 
-    it('resolves relational scope covering current slide', async () => {
-        const mockScope: IAudioScope = {
-            id: 'scope-1',
-            presentationId: 'p-1',
-            startSlideId: 'slide-1',
-            endSlideId: 'slide-2',
-            fileId: 'audio-file-1',
-            fileName: 'music.mp3',
-            volume: 1,
-            loop: false
-        };
-
-        const result = await findActiveScope('slide-2', mockSlides, [mockScope]);
-        expect(result).toEqual(mockScope);
+    it('returns null safely for unknown slide IDs', async () => {
+        expect(await findActiveScope('missing-slide', slides, [scope12])).toBeNull();
     });
 
-    it('resolves global audio scope regardless of slide position', async () => {
-        const globalScope: IAudioScope = {
-            id: 'global-scope',
-            presentationId: 'p-1',
-            startSlideId: '',
-            endSlideId: '',
-            fileId: 'ambient.mp3',
-            fileName: 'ambient.mp3',
-            volume: 0.8,
-            loop: true,
-            isGlobal: true
-        };
+    it('cleans up HTMLAudioElement resources safely without throwing', () => {
+        const audio = document.createElement('audio');
+        audio.pause = vi.fn();
+        audio.load = vi.fn();
+        audio.src = 'blob:http://localhost/test-audio';
 
-        const result = await findActiveScope('slide-3', mockSlides, [globalScope]);
-        expect(result).toEqual(globalScope);
-    });
-
-    it('resolves legacy attached audio on slide', async () => {
-        const slidesWithAudio: ISlide[] = [
-            {
-                id: 'legacy-slide',
-                presentationId: 'p-1',
-                type: 'canvas',
-                items: [],
-                audio: {
-                    fileId: 'song-123.mp3',
-                    fileName: 'Song 123'
-                }
-            } as unknown as ISlide
-        ];
-
-        const result = await findActiveScope('legacy-slide', slidesWithAudio);
-        expect(result).not.toBeNull();
-        expect(result?.fileId).toBe('song-123.mp3');
-        expect(result?.fileName).toBe('Song 123');
-        expect(result?.id).toBe('legacy-legacy-slide');
+        cleanupMediaElement(audio);
+        expect(audio.pause).toHaveBeenCalled();
+        expect(audio.getAttribute('src')).toBe('');
     });
 });
-

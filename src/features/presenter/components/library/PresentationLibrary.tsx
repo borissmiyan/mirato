@@ -33,6 +33,7 @@ import { LibraryContextMenu, LibraryContextMenuData } from './LibraryContextMenu
 
 import { LibraryHeader } from './LibraryHeader';
 import { useLibraryInteraction } from '../../hooks/useLibraryInteraction';
+import { GraceLibLibrarySkeleton, SkeletonOverlay, isForceSkeletonMode } from '@/app/components/ModeScreenSkeletons';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
     Monitor, Music, Coins, Baby, Mic2, Megaphone, BookOpen, Plus, Presentation: CustomSlideStackIcon, Layers, Layout
@@ -127,7 +128,8 @@ const PresentationLibrary: React.FC<IPresentationLibraryProps> = ({ className })
         [activePresentationId]
     );
     const presentationBins = useLiveQuery(() => db.presentationBins.toArray());
-    const allTemplates = useLiveQuery(() => db.templates.toArray()) ?? EMPTY_TEMPLATES;
+    const rawTemplates = useLiveQuery(() => db.templates.toArray());
+    const allTemplates = rawTemplates ?? EMPTY_TEMPLATES;
 
     const selectedSlide = useMemo(() =>
         presentation?.slides?.find((s: ISlide) => s.id === previewSlideId),
@@ -139,7 +141,7 @@ const PresentationLibrary: React.FC<IPresentationLibraryProps> = ({ className })
     // Load only library presentations (excluding hymns, service presentations, and binned items)
     // via indexed primaryKeys subtraction so Dexie NEVER deserializes 5,000+ bundled hymns (~100 MB)
     // on every slide edit or presentation update.
-    const filteredPresentations = useLiveQuery(async () => {
+    const rawFilteredPresentations = useLiveQuery(async () => {
         if (currentBinId) {
             return db.presentationFiles.where('binId').equals(currentBinId).toArray();
         }
@@ -163,7 +165,8 @@ const PresentationLibrary: React.FC<IPresentationLibraryProps> = ({ className })
         return db.presentationFiles
             .filter((p: IPresentationFile) => !p.serviceId && !p.hymnalId && !p.binId)
             .toArray();
-    }, [currentBinId]) ?? EMPTY_PRESENTATIONS;
+    }, [currentBinId]);
+    const filteredPresentations = rawFilteredPresentations ?? EMPTY_PRESENTATIONS;
 
     const filteredBins = useMemo(() => {
         if (!presentationBins) return EMPTY_BINS;
@@ -253,6 +256,10 @@ const PresentationLibrary: React.FC<IPresentationLibraryProps> = ({ className })
     };
 
     const currentNav = templateNavPath[templateNavPath.length - 1];
+    const isLibraryHydrating = isForceSkeletonMode() || (
+        (graceLibSection === 'templates' && rawTemplates === undefined) ||
+        (graceLibSection === 'presentations' && rawFilteredPresentations === undefined)
+    );
 
     return (
         <div className={cn("h-full flex flex-col bg-stone-900 border-r border-white/5 @container", className)}>
@@ -268,6 +275,7 @@ const PresentationLibrary: React.FC<IPresentationLibraryProps> = ({ className })
                 handleImportClick={handleImportClick}
             />
 
+            <div className="relative flex-1 min-h-0 flex flex-col">
             <ScrollArea className="p-3">
                 {!graceLibSection ? (
                     <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
@@ -347,6 +355,10 @@ const PresentationLibrary: React.FC<IPresentationLibraryProps> = ({ className })
                     </>
                 )}
             </ScrollArea>
+            <SkeletonOverlay show={isLibraryHydrating} className="flex flex-col">
+                <GraceLibLibrarySkeleton />
+            </SkeletonOverlay>
+            </div>
 
             <div className="shrink-0 p-3 border-t border-white/5 bg-stone-950/60 relative z-30">
                 <PresentationSelector />

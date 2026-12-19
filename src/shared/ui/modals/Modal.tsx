@@ -143,7 +143,7 @@ export interface ModalBodyProps {
 
 export const ModalBody: React.FC<ModalBodyProps> = ({ children, className }) => {
     return (
-        <div className={cn("px-6 py-6 text-stone-300 overflow-y-auto max-h-[75vh]", className)}>
+        <div className={cn("px-6 py-6 text-stone-300 overflow-y-auto max-h-[75dvh]", className)}>
             {children}
         </div>
     );

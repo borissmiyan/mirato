@@ -154,17 +154,31 @@ export const LiveMediaToolbar: React.FC<LiveMediaToolbarProps> = ({
             const progress = audioService.getTrackProgress(activeId);
             const track = audioService.activeTracks.get(activeId);
             if (progress && track) {
-                setAudioStatus({
-                    scopeId: activeId,
-                    currentTime: progress.currentTime,
-                    duration: progress.duration,
-                    isPlaying: progress.isPlaying,
-                    fileId: track.scope.fileId,
-                    speed: track.scope.speed ?? 1,
+                const nextSpeed = track.scope.speed ?? 1;
+                setAudioStatus((prev) => {
+                    if (
+                        prev &&
+                        prev.scopeId === activeId &&
+                        prev.isPlaying === progress.isPlaying &&
+                        prev.fileId === track.scope.fileId &&
+                        prev.speed === nextSpeed &&
+                        Math.abs(prev.currentTime - progress.currentTime) < 0.05 &&
+                        Math.abs(prev.duration - progress.duration) < 0.05
+                    ) {
+                        return prev;
+                    }
+                    return {
+                        scopeId: activeId,
+                        currentTime: progress.currentTime,
+                        duration: progress.duration,
+                        isPlaying: progress.isPlaying,
+                        fileId: track.scope.fileId,
+                        speed: nextSpeed,
+                    };
                 });
             }
         } else {
-            setAudioStatus(null);
+            setAudioStatus((prev) => (prev === null ? prev : null));
         }
     }, 200);
     return () => clearInterval(interval);
@@ -370,7 +384,7 @@ export const LiveMediaToolbar: React.FC<LiveMediaToolbarProps> = ({
         <div className="flex items-center gap-0.5 shrink-0">
           {hasPlaylist && (
             <Tooltip content={t('prev_track', 'Previous Track')} position="top">
-              <button type="button" onClick={handlePlaylistPrev} className="w-7 h-7 flex items-center justify-center rounded-xl hover:bg-white/10 text-stone-400 hover:text-white transition-colors cursor-pointer apple-press">
+              <button type="button" onClick={handlePlaylistPrev} aria-label={t('prev_track', 'Previous Track')} className="w-7 h-7 flex items-center justify-center rounded-xl hover:bg-white/10 text-stone-400 hover:text-white transition-colors cursor-pointer apple-press">
                 <SkipBack className="w-3.5 h-3.5 fill-current" />
               </button>
             </Tooltip>
@@ -396,7 +410,7 @@ export const LiveMediaToolbar: React.FC<LiveMediaToolbarProps> = ({
           </Tooltip>
           {hasPlaylist && (
             <Tooltip content={t('next_track', 'Next Track')} position="top">
-              <button type="button" onClick={handlePlaylistNext} className="w-7 h-7 flex items-center justify-center rounded-xl hover:bg-white/10 text-stone-400 hover:text-white transition-colors cursor-pointer apple-press">
+              <button type="button" onClick={handlePlaylistNext} aria-label={t('next_track', 'Next Track')} className="w-7 h-7 flex items-center justify-center rounded-xl hover:bg-white/10 text-stone-400 hover:text-white transition-colors cursor-pointer apple-press">
                 <SkipForward className="w-3.5 h-3.5 fill-current" />
               </button>
             </Tooltip>

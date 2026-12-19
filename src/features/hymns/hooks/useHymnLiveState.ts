@@ -51,6 +51,9 @@ export function useHymnLiveState(hymnPresentationId?: string, hymnalId?: string)
     const activePresentation = usePresentationStore(s => s.activePresentation);
     const selectedPresentation = usePresentationStore(s => s.selectedPresentation);
 
+    const activePresId = activePresentation?.id;
+    const selectedPresId = selectedPresentation?.id;
+
     const livePresentation = useLiveQuery(
         () => resolvePresentationForSlide(
             liveSlideId,
@@ -58,7 +61,7 @@ export function useHymnLiveState(hymnPresentationId?: string, hymnalId?: string)
             activePresentation,
             selectedPresentation
         ),
-        [liveSlideId, liveRootPresentationId, activePresentation, selectedPresentation]
+        [liveSlideId, liveRootPresentationId, activePresId, selectedPresId]
     );
 
     const previewPresentation = useLiveQuery(
@@ -68,7 +71,7 @@ export function useHymnLiveState(hymnPresentationId?: string, hymnalId?: string)
             activePresentation,
             selectedPresentation
         ),
-        [previewSlideId, rootPresentationId, activePresentation, selectedPresentation]
+        [previewSlideId, rootPresentationId, activePresId, selectedPresId]
     );
 
     return useMemo(() => {

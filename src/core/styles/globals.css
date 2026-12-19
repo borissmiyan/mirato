@@ -1,10 +1,15 @@
 @import "tailwindcss";
+@source not "../../../graphify-out";
+@source not "../../../.agents";
+@source not "../../../.planning";
+@source not "../../../docs";
+@source not "../../../scripts";
 @import "./transitions.css";
 
 @font-face {
     font-family: 'Trajan Pro';
     src: url('../../assets/fonts/TrajanPro3-Regular.otf') format('opentype'),
-         url('/fonts/TrajanPro3-Regular.otf') format('opentype');
+        url('/fonts/TrajanPro3-Regular.otf') format('opentype');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
@@ -13,7 +18,7 @@
 @font-face {
     font-family: 'Trajan Pro 3';
     src: url('../../assets/fonts/TrajanPro3-Regular.otf') format('opentype'),
-         url('/fonts/TrajanPro3-Regular.otf') format('opentype');
+        url('/fonts/TrajanPro3-Regular.otf') format('opentype');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
@@ -30,7 +35,7 @@
     --animate-flip-down: flip-down 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     --animate-flip-shine: flip-shine 0.4s ease-in-out forwards;
     --animate-flip-shadow: flip-shadow 0.4s ease-in-out forwards;
-    
+
     --animate-panel-in: panel-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     --animate-fade-in: fade-in 0.3s ease-out forwards;
     --animate-shake: shake 0.35s ease-in-out forwards;
@@ -57,6 +62,15 @@
     --accent-foreground: 12 10 9;
     --accent-glow: rgba(245, 158, 11, 0.5);
 
+    /* Theme-Tinted Solid Surfaces (Amber default) */
+    --surface-panel: #141210;
+    --surface-card: #1d1a16;
+    --surface-card-hover: #26221c;
+    --surface-card-selected: #28231b;
+    --surface-card-active: #342c20;
+    --surface-well: #14120f;
+    --surface-track: #1b1814;
+
     /* Component Sizes */
     --size-xs: 40px;
     --size-sm: 48px;
@@ -79,7 +93,8 @@
     /* Border Radiuses (Canonical Apple Desktop Squircles) */
     --radius-xs: 2px;
     --radius-sm: 6px;
-    --radius-md: 8px; /* Canonical desktop squircle */
+    --radius-md: 8px;
+    /* Canonical desktop squircle */
     --radius-lg: 12px;
     --radius-xl: 16px;
     --radius-full: 9999px;
@@ -89,30 +104,60 @@
     --accent: 225 29 72;
     --accent-foreground: 255 255 255;
     --accent-glow: rgba(225, 29, 72, 0.5);
+    --surface-panel: #151012;
+    --surface-card: #1f1619;
+    --surface-card-hover: #291c21;
+    --surface-card-selected: #2c1c22;
+    --surface-card-active: #39222a;
+    --surface-well: #140e10;
+    --surface-track: #1c1316;
 }
 
 [data-theme="blue"] {
     --accent: 37 99 235;
     --accent-foreground: 255 255 255;
     --accent-glow: rgba(37, 99, 235, 0.5);
+    --surface-panel: #101217;
+    --surface-card: #161a23;
+    --surface-card-hover: #1d2230;
+    --surface-card-selected: #1d2434;
+    --surface-card-active: #242e45;
+    --surface-well: #0e1117;
+    --surface-track: #141821;
 }
 
 [data-theme="stone"] {
     --accent: 120 113 108;
     --accent-foreground: 255 255 255;
     --accent-glow: rgba(120, 113, 108, 0.5);
+    --surface-panel: #131312;
+    --surface-card: #1c1b1a;
+    --surface-card-hover: #252423;
+    --surface-card-selected: #262524;
+    --surface-card-active: #32302e;
+    --surface-well: #121211;
+    --surface-track: #1a1918;
 }
 
 [data-theme="amber"] {
     --accent: 245 158 11;
     --accent-foreground: 12 10 9;
     --accent-glow: rgba(245, 158, 11, 0.5);
+    --surface-panel: #141210;
+    --surface-card: #1d1a16;
+    --surface-card-hover: #26221c;
+    --surface-card-selected: #28231b;
+    --surface-card-active: #342c20;
+    --surface-well: #14120f;
+    --surface-track: #1b1814;
 }
 
+html,
 body {
     background-color: var(--background);
     color: var(--foreground);
     user-select: none;
+    -webkit-user-select: none;
 }
 
 /* --- Premium Custom Scrollbar ("Ether" Design) --- */
@@ -135,7 +180,8 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: rgba(120, 113, 108, 0.15); /* stone-500/15 */
+    background-color: rgba(120, 113, 108, 0.15);
+    /* stone-500/15 */
     border-radius: 20px;
     border: 1px solid transparent;
     background-clip: content-box;
@@ -143,12 +189,14 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(120, 113, 108, 0.4); /* stone-500/40 */
+    background-color: rgba(120, 113, 108, 0.4);
+    /* stone-500/40 */
 }
 
 /* Sticky Scroll Enhancement - thumb gets slightly brighter when active */
 ::-webkit-scrollbar-thumb:active {
-    background-color: rgba(168, 162, 158, 0.5); /* stone-400/50 */
+    background-color: rgba(168, 162, 158, 0.5);
+    /* stone-400/50 */
 }
 
 /* Hidden Scrollbar Utility */
@@ -163,10 +211,22 @@ body {
 
 input,
 textarea,
-button,
-select,
-[contenteditable="true"] {
+[contenteditable="true"],
+[contenteditable="true"] *,
+.select-text,
+.select-text * {
     user-select: text;
+    -webkit-user-select: text;
+    outline: none !important;
+}
+
+button,
+button *,
+select,
+[role="button"],
+[role="button"] * {
+    user-select: none;
+    -webkit-user-select: none;
     outline: none !important;
 }
 
@@ -224,6 +284,7 @@ select,
         opacity: 0;
         transform: translateX(40px) scale(0.98);
     }
+
     to {
         opacity: 1;
         transform: translateX(0) scale(1);
@@ -231,20 +292,38 @@ select,
 }
 
 @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%, 60% { transform: translateX(-4px); }
-    40%, 80% { transform: translateX(4px); }
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20%,
+    60% {
+        transform: translateX(-4px);
+    }
+
+    40%,
+    80% {
+        transform: translateX(4px);
+    }
 }
 
 @keyframes nested-tray-unfold {
     0% {
         opacity: 0;
     }
+
     100% {
         opacity: 1;
     }

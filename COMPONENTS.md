@@ -44,6 +44,7 @@
 | `ErrorBoundary` | `src/shared/ui/ErrorBoundary.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `IconButton` | `src/shared/ui/IconButton.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `Kbd` | `src/shared/ui/Kbd.tsx` | Auto-registered component | stable | 2026-10-25 |
+| `MiratoSpinner` | `src/shared/ui/MiratoSpinner.tsx` | Warm tonal custom slide-stack loader spinner | stable | 2026-11-30 |
 | `NavigationSelectorCard` | `src/shared/ui/NavigationSelectorCard.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `PickerOptionCard` | `src/shared/ui/PickerOptionCard.tsx` | Unified option card for Services, Presentations, Hymnals, and Translations dropdown pickers | stable | 2026-11-24 |
 | `PinInput` | `src/shared/ui/PinInput.tsx` | Auto-registered component | stable | 2026-10-25 |
@@ -52,6 +53,7 @@
 | `SearchInput` | `src/shared/ui/SearchInput.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `SegmentedControl` | `src/shared/ui/SegmentedControl.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `Separator` | `src/shared/ui/Separator.tsx` | Auto-registered component | stable | 2026-10-25 |
+| `SlideIcons` | `src/shared/ui/SlideIcons.tsx` | Unified custom SVG slide/hymn/scripture stack icons | stable | 2026-11-30 |
 | `Slider` | `src/shared/ui/Slider.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `Switch` | `src/shared/ui/Switch.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `Tooltip` | `src/shared/ui/Tooltip.tsx` | Auto-registered component | stable | 2026-10-25 |
@@ -59,3 +61,5 @@
 | `ConfirmModal` | `src/shared/ui/modals/ConfirmModal.tsx` | Auto-registered component | stable | 2026-10-25 |
 | `PickerModalShell` | `src/shared/ui/modals/PickerModalShell.tsx` | Unified two-pane modal shell shared by Hymn, Presentation, and Bible pickers | stable | 2026-11-25 |
 | `PromptModal` | `src/shared/ui/modals/PromptModal.tsx` | Auto-registered component | stable | 2026-10-25 |
+
+| `CountryFlag` | `src/shared/ui/CountryFlag.tsx` | Auto-registered component | stable | 2026-12-18 |

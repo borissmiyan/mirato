@@ -50,7 +50,7 @@ export const HymnalInstructionModal: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <BookOpen className="w-4 h-4 text-accent" />
                         <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                            Создание сборника
+                            {t('hymnal_create_title', 'Create Hymnal')}
                         </h3>
                     </div>
                     <IconButton
@@ -65,7 +65,7 @@ export const HymnalInstructionModal: React.FC = () => {
 
                 <div className="px-6 py-6 space-y-5">
                     <p className="text-sm text-stone-400 font-medium leading-relaxed">
-                        Вы можете добавлять собственные сборники гимнов. Для этого необходимо подготовить папку со специальной структурой:
+                        {t('hymnal_create_intro', 'You can add custom hymnals by preparing a folder with the following structure:')}
                     </p>
                     
                     <div className="p-4 bg-stone-950 border border-white/5 rounded-xl space-y-3 font-mono text-[11px] text-stone-300">
@@ -76,22 +76,22 @@ export const HymnalInstructionModal: React.FC = () => {
                         <div className="flex items-center gap-2 pl-4">
                             <FileJson className="w-3.5 h-3.5 text-blue-400" />
                             <span>hymnal.json</span>
-                            <span className="text-stone-600 font-sans ml-2">— описание и оглавление</span>
+                            <span className="text-stone-600 font-sans ml-2">{t('hymnal_file_manifest_desc', '— description and table of contents')}</span>
                         </div>
                         <div className="flex items-center gap-2 pl-4">
                             <CustomHymnStackIcon className="w-3.5 h-3.5 text-accent" />
-                            <span>1. Пример гимна.mrtp</span>
-                            <span className="text-stone-600 font-sans ml-2">— первый гимн</span>
+                            <span>{t('hymnal_example_file_1', '1. Sample Hymn.mrtp')}</span>
+                            <span className="text-stone-600 font-sans ml-2">{t('hymnal_example_desc_1', '— first hymn')}</span>
                         </div>
                         <div className="flex items-center gap-2 pl-4">
                             <CustomHymnStackIcon className="w-3.5 h-3.5 text-accent" />
-                            <span>2. Второй гимн.mrtp</span>
-                            <span className="text-stone-600 font-sans ml-2">— второй гимн</span>
+                            <span>{t('hymnal_example_file_2', '2. Second Hymn.mrtp')}</span>
+                            <span className="text-stone-600 font-sans ml-2">{t('hymnal_example_desc_2', '— second hymn')}</span>
                         </div>
                     </div>
                     
                     <div className="text-sm text-stone-400 font-medium leading-relaxed">
-                        Мы рекомендуем скачать шаблон: он содержит рабочий <code>hymnal.json</code> и пример гимна (упакованный <code>.mrtp</code>; старые <code>.ektp</code> тоже поддерживаются).
+                        {t('hymnal_template_recommendation', 'We recommend downloading the template: it includes a working hymnal.json and a sample .mrtp hymn (legacy .ektp files are also supported).')}
                     </div>
                 </div>
 
@@ -114,7 +114,7 @@ export const HymnalInstructionModal: React.FC = () => {
                         leftIcon={!isGenerating ? <Download className="w-3.5 h-3.5" /> : undefined}
                         className="text-[10px] font-bold uppercase tracking-widest px-4"
                     >
-                        <span>Скачать шаблон</span>
+                        <span>{t('download_template', 'Download Template')}</span>
                     </Button>
                 </div>
             </div>

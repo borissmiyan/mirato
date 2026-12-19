@@ -3,18 +3,19 @@ import { useAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
-import { 
-  sidebarOpenAtom, 
-  themeAccentAtom, 
-  historyOpenAtom, 
-  searchOpenAtom, 
-  appModeAtom, 
-  activeOverrideAtom, 
-  liveLogoAtom, 
-  slideDesignPanelOpenAtom, 
-  isTimelineHoveredAtom, 
-  selectedCanvasItemIdsAtom, 
-  OverrideType 
+import {
+  sidebarOpenAtom,
+  themeAccentAtom,
+  historyOpenAtom,
+  searchOpenAtom,
+  appModeAtom,
+  liveBroadcastModeAtom,
+  activeOverrideAtom,
+  liveLogoAtom,
+  slideDesignPanelOpenAtom,
+  isTimelineHoveredAtom,
+  selectedCanvasItemIdsAtom,
+  OverrideType
 } from '@/core/store/uiAtoms';
 import { useBibleStore } from '@/features/bible-browser/store/bibleStore';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
@@ -48,6 +49,7 @@ export function useControllerLogic() {
   const [historyOpen, setHistoryOpen] = useAtom(historyOpenAtom);
   const [searchOpen, setSearchOpen] = useAtom(searchOpenAtom);
   const [appMode] = useAtom(appModeAtom);
+  const [liveBroadcastMode, setLiveBroadcastMode] = useAtom(liveBroadcastModeAtom);
   const [themeAccent] = useAtom(themeAccentAtom);
   const [designPanelOpen, setDesignPanelOpen] = useAtom(slideDesignPanelOpenAtom);
   const isTimelineHovered = useAtom(isTimelineHoveredAtom)[0];
@@ -62,6 +64,7 @@ export function useControllerLogic() {
 
   // --- Store Selectors ---
   const activeVerse = useBibleStore(s => s.activeVerse);
+  const liveVerse = useBibleStore(s => s.liveVerse);
   const currentTranslationId = useBibleStore(s => s.currentTranslationId);
   const setActiveVerse = useBibleStore(s => s.setActiveVerse);
   const isMultiVerseMode = useBibleStore(s => s.isMultiVerseMode);
@@ -83,6 +86,42 @@ export function useControllerLogic() {
   // --- Global Initialization & Sync Hooks ---
   useAppInitialization(themeAccent);
   useAudioSync();
+
+  // Auto-close Bible verse history panel whenever leaving Scripture mode
+  useEffect(() => {
+    if (appMode !== 'scripture' && historyOpen) {
+      setHistoryOpen(false);
+    }
+  }, [appMode, historyOpen, setHistoryOpen]);
+
+  // Restore the active service presentation when returning to Presentation mode from Hymns
+  useEffect(() => {
+    if (appMode !== 'presentation') return;
+    const st = usePresentationStore.getState();
+    const cur = st.activePresentation;
+    const isLibraryHymn = Boolean(cur && (cur.hymnalId || cur.metadata?.isHymnLibraryItem) && !cur.serviceId);
+    if ((cur && !isLibraryHymn) || !st.activeServiceId) return;
+
+    const cached = st.cachedPresentation;
+    const isCachedServicePres = Boolean(
+      cached &&
+      !(cached.hymnalId && !cached.serviceId) &&
+      (cached.serviceId === st.activeServiceId ||
+        st.activeService?.masterPresentationId === cached.id ||
+        st.activeService?.presentationIds?.includes(cached.id))
+    );
+    const restoreId = isCachedServicePres ? cached!.id : st.activeService?.masterPresentationId;
+    if (restoreId) {
+      void st.setActivePresentation(restoreId);
+    }
+  }, [appMode]);
+
+  // Clear stale Bible projectorIsLive flag whenever Presentation or Hymns takes over Live
+  useEffect(() => {
+    if (liveBroadcastMode === 'presentation' || liveBroadcastMode === 'hymns') {
+      useBibleStore.setState({ projectorIsLive: false });
+    }
+  }, [liveBroadcastMode]);
 
   // --- Bible Verse Previews ---
   const nextVersePreview = useLiveQuery(
@@ -118,11 +157,11 @@ export function useControllerLogic() {
   // --- Actions ---
   const toggleOverride = useCallback((type: OverrideType) => {
     setActiveOverride((prev: OverrideType | null) => {
-        const next = prev === type ? null : type;
-        if (next) {
-            LiveSyncService.syncSettings(usePresenterStore.getState().settings);
-        }
-        return next;
+      const next = prev === type ? null : type;
+      if (next) {
+        LiveSyncService.syncSettings(usePresenterStore.getState().settings);
+      }
+      return next;
     });
   }, [setActiveOverride]);
 
@@ -137,31 +176,41 @@ export function useControllerLogic() {
 
   const closeProjector = useCallback(() => {
     PresentationService.closeProjector();
+    setLiveBroadcastMode(null);
     setProjectorOpen(false);
-  }, []);
+  }, [setLiveBroadcastMode]);
 
   const toggleProjector = useProjectorToggle({
     appMode,
     projectorOpen,
     projectorIsLive,
+    isMultiVerseMode,
     liveSlideId,
     previewSlideId,
     closeProjector,
     openProjector
   });
 
-  const handleNext = useCallback(async (detached?: boolean, preferLiveAnchor?: boolean) => {
-    await PresentationService.navigateNext(appMode, detached, preferLiveAnchor);
+  const handleNext = useCallback(async (
+    detached?: boolean,
+    preferLiveAnchor?: boolean,
+    targetModeOverride?: 'scripture' | 'presentation' | 'hymns'
+  ) => {
+    await PresentationService.navigateNext(targetModeOverride || appMode, detached, preferLiveAnchor);
   }, [appMode]);
 
-  const handlePrev = useCallback(async (detached?: boolean, preferLiveAnchor?: boolean) => {
-    await PresentationService.navigatePrev(appMode, detached, preferLiveAnchor);
+  const handlePrev = useCallback(async (
+    detached?: boolean,
+    preferLiveAnchor?: boolean,
+    targetModeOverride?: 'scripture' | 'presentation' | 'hymns'
+  ) => {
+    await PresentationService.navigatePrev(targetModeOverride || appMode, detached, preferLiveAnchor);
   }, [appMode]);
 
   // --- Remote Synchronization ---
   const updateRemoteState = useControllerRemoteSync({
-    appMode,
-    activeVerse,
+    appMode: liveBroadcastMode || appMode,
+    activeVerse: liveBroadcastMode === 'scripture' ? (liveVerse || activeVerse) : activeVerse,
     projectorIsLive,
     liveSlideId,
     previewSlideId,
@@ -176,7 +225,7 @@ export function useControllerLogic() {
 
   // --- Shortcuts ---
   useGlobalShortcuts({
-    appMode: appMode === 'hymns' ? 'presentation' : appMode,
+    appMode,
     previewSlideId,
     activePresentation,
     activeVerse,
@@ -207,7 +256,7 @@ export function useControllerLogic() {
 
   useEffect(() => {
     setIsPlaying(false);
-  }, [liveSlideId, appMode, activeVerse?.id]);
+  }, [liveSlideId, liveBroadcastMode]);
 
   // Native Electron File -> Export -> MRTP / PDF / PPTX / ODP menu actions
   useEffect(() => {
@@ -227,7 +276,12 @@ export function useControllerLogic() {
     return slide?.blockId === 'bible';
   }, [activePresentation, previewSlideId]);
 
-  const isProjectorLive = projectorOpen && (appMode === 'scripture' ? projectorIsLive : !!liveSlideId);
+  const isModeDesynced = liveBroadcastMode !== null && liveBroadcastMode !== appMode;
+  const isProjectorLive = projectorOpen && !isModeDesynced && (
+    appMode === 'scripture'
+      ? (projectorIsLive || isMultiVerseMode)
+      : (liveSlideId && previewSlideId ? liveSlideId === previewSlideId : !!liveSlideId)
+  );
 
   return {
     state: {

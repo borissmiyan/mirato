@@ -2,6 +2,35 @@ export default {
     "changelog": "Änderungsprotokoll",
     "changelog_entries": [
         {
+            "version": "v2.4.5",
+            "title": "Onboarding, interaktive Tour, neue Einstellungen & intelligente Bibelsuche",
+            "date": "19. Dezember 2026",
+            "description": "Ein großes Update für Bedienung und Zuverlässigkeit: Mit dem neuen Einrichtungsassistenten und der interaktiven Schritt-für-Schritt-Tour, komplett überarbeiteten Einstellungen, verbessertem Lied-Auswahlfenster sowie intelligenter Bibelsuche auf Desktop und Mobil-Fernsteuerung.",
+            "features": [
+                "Einrichtungsassistent beim ersten Start (Onboarding): Sprache, Bibelübersetzungen und benötigte Liederbücher bequem auswählen — Liederbuch-Pakete werden jetzt aus dem Katalog geladen, bereits installierte Liederbücher bleiben sicher erhalten",
+                "Interaktives Tutorial (Schritt-für-Schritt-Tour): Direkte Hinweise in der Oberfläche zu Arbeitsbereichen, Bibelsuche, Lied-Designs, Timeline, Folieneditor, Timer, Projektor und Begleitmusik (jederzeit erneut unter Einstellungen → Über die App startbar)",
+                "Komplett überarbeitete Einstellungen: Klare Gruppen (App, Bibliothek, Live & Bildschirme, System), schnelle Suche in den Einstellungen sowie eigene Bereiche für Bibelübersetzungen, Lieder & Audio, Speicher & Wartung und Quellen & Dank",
+                "Überarbeitetes Lied-Auswahlfenster & Designs: Sofortige Suche über alle Liederbücher, zuverlässigere Erkennung von Begleitmusik (Minus/Plus), direkte Design-Auswahl in der Lieder-Symbolleiste und bessere Vorschau",
+                "Intelligente Bibelsuche auf PC & Smartphone: Erkennt falsches Tastaturlayout (QWERTY ↔ Russisch), Schreibvarianten, römische Ziffern (I–IV), flexible Trennzeichen (Joh 3.16, Joh 3,16, 1joh316, Bereiche und Listen mit „;“), natürliche Formulierungen sowie Wortstämme",
+                "Zuverlässigere Fernsteuerung: Tab-Wechsel und parallele Bibelübersetzung vom Smartphone werden sauber auf den Projektor übertragen, Anfragen hängen bei WLAN-Abbrüchen nicht mehr fest und die Tastatur bleibt beim Tippen offen",
+                "Unabhängiger Live-Modus & sauberere Ausgabe: Andere Bereiche durchsuchen, ohne die laufende Projektion zu unterbrechen, Live-Folien im Hintergrund weiterschalten (Cmd/Ctrl + Pfeile), und die macOS-Menüleiste bleibt auf dem Projektor ausgeblendet",
+                "Besserer PowerPoint-Import & Projektor-Schriften: Hintergründe, Farbverläufe, Tabellen, Formen und Textstile bleiben treuer erhalten; Schriftarten laden zuverlässig auf Projektor- und Bühnenmonitor",
+                "Kleiner & 100 % offline-tauglich: Schlankere App, schnellerer Start, voller Offline-Betrieb ohne externe Internet-Abhängigkeiten und höhere Stabilität bei langen Gottesdiensten"
+            ]
+        },
+        {
+            "version": "v2.4.4",
+            "title": "Sofortige Liedersuche & flüssigere Timeline",
+            "date": "28. November 2026",
+            "description": "Ein Update für Tempo und Geschmeidigkeit: Die Suche über alle Liederbücher reagiert sofort, Verzögerungen beim Bearbeiten von Folien wurden beseitigt und Audiopakete werden zuverlässiger erkannt.",
+            "features": [
+                "Sofortiger Start & schnelle Liedersuche: Der Suchindex über tausende Lieder wird lokal gespeichert und ist im Bruchteil einer Sekunde bereit",
+                "Flüssigerer Editor & Timeline: Hintergrund-Verzögerungen beim Bearbeiten von Folien, Erstellen von Präsentationen und in der Audioliste behoben",
+                "Stabiles Lied-Auswahlfenster: Die Liederliste verschwindet beim Design-Wechsel oder bei der Hintergrund-Synchronisation nicht mehr",
+                "Bessere Erkennung von Begleitmusik: Minus- und Plus-Schaltflächen erscheinen zuverlässig für alle Liederbücher, auch auf Apple-Silicon-Macs"
+            ]
+        },
+        {
             "version": "v2.4.3",
             "title": "Sofortiger Projektor, Liederbücher & Präsentations-Export",
             "date": "25. November 2026",

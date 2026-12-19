@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.4.5] - 2026-12-19
+
+### Added & Improved
+
+- **First-Run Onboarding Wizard**: Pick language, Bible translations, and needed hymnals from the external catalog on first launch while safely preserving previously installed hymnals.
+- **Interactive Step-by-Step Guide (Tutorial)**: In-app walkthrough covering workspace modes, Bible search, hymn themes, timeline, slide editor, countdown timer, projector output, and backing tracks (replay anytime from `Settings → About`).
+- **Completely Redesigned Settings**: Clear grouped navigation (`App`, `Library`, `Live & Screens`, `System`), instant settings search, and dedicated tabs for Bible Translations, Hymns & Audio, Storage & Maintenance, and Credits & Sources.
+- **Refreshed Hymn Picker Modal & Themes**: Instant hymnal search, more reliable backing track (minus/plus) recognition, 1-click theme switching right from the Hymns toolbar, and smoother preview.
+- **Smart Bible Search (Desktop & Mobile Remote)**: Handles wrong keyboard layout (QWERTY ↔ Russian), `ё`/`е` variants, Roman numerals (`I–IV`), flexible punctuation (`John 3.16`, `Joh 3,16`, `1jn316`, ranges, semicolon lists), natural phrasing, and word-stem matching.
+- **More Reliable Mobile Remote**: Syncs tab switching and parallel Bible translation choices directly to the projector, prevents hung queries when Wi-Fi drops, preserves search keyboard focus while typing, and fixes nested verse button semantics.
+- **Independent Live Broadcast & Cleaner Output**: Browse other sections without interrupting the live screen, navigate live slides in the background (`Cmd/Ctrl+Arrows`), and keep the macOS menu bar hidden on the projector display.
+- **Better PowerPoint Import & Projector Fonts**: More faithful backgrounds, gradients, tables, shapes, and text styling plus reliable font loading on projector and stage windows.
+- **Smaller Footprint & 100% Offline-Ready**: Significantly lighter bundle, faster startup, zero external runtime dependencies, clean Wake Lock handling, and improved `ru`/`en`/`de` localization and accessibility.
+
+## [2.4.4] - 2026-11-28
+
+### Added & Improved
+
+- **Instant Hymn Search & Startup**: Persisted a compact local hymn search index across thousands of hymns for near-instant opening.
+- **Smoother Editor & Timeline**: Eliminated background full-table hymn scans while editing slides, creating presentations, and browsing audio tracks.
+- **Steady Hymn Picker & Audio Pack Detection**: Prevented hymn lists from disappearing during theme changes and improved minus/plus audio pack detection on Apple Silicon Macs.
+
 ## [2.4.3] - 2026-11-25
 
 ### Added & Improved

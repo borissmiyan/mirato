@@ -22,8 +22,10 @@ export const LogoCard: React.FC<LogoCardProps> = React.memo(({ logo, isActive, o
     return (
         <div
             className={cn(
-                "group relative aspect-square bg-stone-900/80 border overflow-hidden transition-all duration-300 rounded-3xl cursor-pointer",
-                isActive ? "border-accent ring-4 ring-accent/10 shadow-lg shadow-accent/5" : "border-white/5 hover:border-white/20"
+                'group relative aspect-square overflow-hidden transition-colors rounded-xl cursor-pointer',
+                isActive
+                    ? 'bg-[var(--surface-card-active)]'
+                    : 'bg-[var(--surface-well)] hover:bg-[var(--surface-card-hover)]'
             )}
             onClick={onSelect}
         >
@@ -56,7 +58,7 @@ export const LogoCard: React.FC<LogoCardProps> = React.memo(({ logo, isActive, o
                             <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); setShowMove(!showMove); }}
-                                className="p-1.5 bg-stone-800/80 hover:bg-accent/30 text-stone-400 hover:text-accent rounded-xl transition-colors border border-white/10 cursor-pointer apple-press"
+                                className="p-2 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-stone-300 hover:text-accent rounded-lg transition-colors cursor-pointer"
                                 aria-label="Move to group"
                             >
                                 <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -75,7 +77,7 @@ export const LogoCard: React.FC<LogoCardProps> = React.memo(({ logo, isActive, o
                         <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); onRemove(); }}
-                            className="p-1.5 bg-red-500/20 hover:bg-red-500/40 text-red-500 rounded-xl transition-colors border border-red-500/20 cursor-pointer apple-press"
+                            className="p-2 bg-red-500/20 hover:bg-red-500/35 text-red-400 rounded-lg transition-colors cursor-pointer"
                             aria-label="Remove logo"
                         >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -86,7 +88,7 @@ export const LogoCard: React.FC<LogoCardProps> = React.memo(({ logo, isActive, o
 
             {/* Active check */}
             {isActive && (
-                <div className="absolute top-3 right-3 p-1.5 bg-accent text-accent-foreground rounded-full shadow-lg">
+                <div className="absolute top-3 right-3 p-1.5 bg-accent text-accent-foreground rounded-full">
                     <CheckCircle2 className="w-4 h-4" />
                 </div>
             )}

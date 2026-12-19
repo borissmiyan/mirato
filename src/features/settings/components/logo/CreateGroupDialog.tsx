@@ -13,7 +13,7 @@ export const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({ onSubmit, 
   const [name, setName] = useState('');
 
   return (
-    <div className="flex items-center gap-3 p-4 bg-stone-900/60 rounded-2xl border border-accent/20 animate-in fade-in slide-in-from-top-2 duration-200">
+    <div className="flex items-center gap-3 p-4 bg-[var(--surface-well)] rounded-xl animate-in fade-in slide-in-from-top-2 duration-200">
       <Input
         autoFocus
         size="sm"
@@ -31,14 +31,15 @@ export const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({ onSubmit, 
         size="sm"
         onClick={() => name.trim() && onSubmit(name.trim())}
         disabled={!name.trim()}
+        className="shadow-none"
       >
         {t('common:create', 'Create')}
       </Button>
       <Button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         onClick={onCancel}
-        className="text-stone-400 hover:text-white"
+        className="border-0 shadow-none bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-stone-200"
       >
         {t('common:cancel', 'Cancel')}
       </Button>

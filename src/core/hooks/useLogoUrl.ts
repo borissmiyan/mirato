@@ -10,17 +10,19 @@ export function useLogoUrl(logo: ILogo | null) {
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
     useEffect(() => {
+        let cancelled = false;
         let currentUrl: string | null = null;
 
         const loadLogo = async () => {
             if (!logo) {
-                setLogoUrl(null);
+                if (!cancelled) setLogoUrl(null);
                 return;
             }
 
             if (logo.isFromDb) {
                 try {
                     const entry = await db.logos.get(logo.id);
+                    if (cancelled) return;
                     if (entry) {
                         const url = URL.createObjectURL(entry.data);
                         currentUrl = url;
@@ -31,6 +33,8 @@ export function useLogoUrl(logo: ILogo | null) {
                     console.error('useLogoUrl: Failed to load from DB:', err);
                 }
             }
+
+            if (cancelled) return;
 
             // Fallback to static URL
             // SECURITY: Never use a 'blob:' URL from a different context (e.g. passed via IPC)
@@ -51,6 +55,7 @@ export function useLogoUrl(logo: ILogo | null) {
         loadLogo();
 
         return () => {
+            cancelled = true;
             if (currentUrl) {
                 URL.revokeObjectURL(currentUrl);
             }

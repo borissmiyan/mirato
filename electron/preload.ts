@@ -125,5 +125,28 @@ contextBridge.exposeInMainWorld('electron', {
                 return () => ipcRenderer.removeListener('hymnal-audio:progress', sub);
             },
         },
+        hymnalPacks: {
+            fetchCatalog: (params: { url: string; etag?: string }) =>
+                ipcRenderer.invoke('hymnal-packs:fetch-catalog', params),
+            downloadPack: (params: {
+                hymnalId: string;
+                language?: string;
+                url?: string;
+                expectedSha256?: string;
+                expectedBytes?: number;
+                parts?: Array<{ url: string; sha256?: string; sizeBytes?: number }>;
+            }) => ipcRenderer.invoke('hymnal-packs:download-pack', params),
+            cancelDownload: (hymnalId: string) =>
+                ipcRenderer.invoke('hymnal-packs:cancel-download', hymnalId),
+            installFromFile: (filter?: { includeLyrics?: boolean; includeMinus?: boolean; includePlus?: boolean }) =>
+                ipcRenderer.invoke('hymnal-packs:install-from-file', filter),
+            removeDownloaded: (hymnalId: string, language?: string) =>
+                ipcRenderer.invoke('hymnal-packs:remove-downloaded', hymnalId, language),
+            onProgress: (callback: (payload: unknown) => void) => {
+                const sub = (_event: IpcRendererEvent, payload: unknown) => callback(payload);
+                ipcRenderer.on('hymnal-packs:progress', sub);
+                return () => ipcRenderer.removeListener('hymnal-packs:progress', sub);
+            },
+        },
     },
 });

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, Palette } from 'lucide-react';
 import { cn } from '@/core/utils/cn';
@@ -55,6 +56,7 @@ export const HymnListItem: React.FC<HymnListItemProps> = React.memo(({
     onSelect,
     lang
 }) => {
+    const { t } = useTranslation();
     const [showThemePicker, setShowThemePicker] = useState(false);
     const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
     const triggerBtnRef = useRef<HTMLButtonElement>(null);
@@ -159,8 +161,8 @@ export const HymnListItem: React.FC<HymnListItemProps> = React.memo(({
                     <button
                         ref={triggerBtnRef}
                         type="button"
-                        aria-label="Выбрать тему оформления"
-                        title="Выбрать тему оформления"
+                        aria-label={t('select_hymn_theme', 'Select theme')}
+                        title={t('select_hymn_theme', 'Select theme')}
                         onClick={handleToggleThemePopover}
                         className={cn(
                             "w-7 h-7 inline-flex items-center justify-center rounded-lg cursor-pointer transition-colors",
@@ -205,9 +207,9 @@ export const HymnListItem: React.FC<HymnListItemProps> = React.memo(({
                                                 className="w-5 h-5 rounded-md border border-white/15 flex items-center justify-center text-[10px] font-bold shrink-0 leading-none"
                                                 style={{ background: opt.bg, color: opt.color, fontFamily: opt.fontFamily }}
                                             >
-                                                А
+                                                {t('font_preview_char', 'A')}
                                             </span>
-                                            <span className="flex-1 truncate">{opt.label}</span>
+                                            <span className="flex-1 truncate min-w-0">{opt.label}</span>
                                             {isSelected && <Check className="w-3.5 h-3.5 text-accent shrink-0" />}
                                         </button>
                                     );

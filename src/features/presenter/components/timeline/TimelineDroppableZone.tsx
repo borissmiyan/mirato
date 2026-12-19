@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { cn } from '@/core/utils/cn';

@@ -20,12 +20,13 @@ export function useNavigationSearch(lang: string, currentTranslationId: string):
   const parseResult = useMemo(() => parseSearchQuery(searchQuery, lang), [searchQuery, lang]);
 
   useEffect(() => {
+    let cancelled = false;
     const timer = setTimeout(async () => {
       if (parseResult.type === 'keyword' && parseResult.originalQuery.length >= 2) {
-        setIsSearching(true);
+        if (!cancelled) setIsSearching(true);
         try {
           const results = await searchVerses(parseResult.originalQuery, currentTranslationId);
-          setSearchResults(results);
+          if (!cancelled) setSearchResults(results);
         } catch (error) {
           const err = error instanceof Error ? error : new Error(String(error));
           await ErrorLoggingService.logError(err, 'error', {
@@ -33,16 +34,19 @@ export function useNavigationSearch(lang: string, currentTranslationId: string):
             query: parseResult.originalQuery,
             translationId: currentTranslationId
           });
-          setSearchResults([]);
+          if (!cancelled) setSearchResults([]);
         } finally {
-          setIsSearching(false);
+          if (!cancelled) setIsSearching(false);
         }
       } else {
-        setSearchResults([]);
+        if (!cancelled) setSearchResults([]);
       }
     }, 300); // 300ms debounce
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [parseResult, currentTranslationId]);
 
   return {

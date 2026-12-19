@@ -74,4 +74,3 @@ export const CanvasSelectionFrame: React.FC<CanvasSelectionFrameProps> = memo(({
 });
 
 CanvasSelectionFrame.displayName = 'CanvasSelectionFrame';
-export default CanvasSelectionFrame;

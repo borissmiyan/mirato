@@ -7,6 +7,7 @@ import {
     TEMPLATES_DIR,
     HYMNALS_DIR,
     CUSTOM_HYMNALS_DIR,
+    DOWNLOADED_HYMNALS_DIR,
     BUNDLED_HYMNALS_DIR,
     initHymnDirectoriesAndMigration,
     seedBundledTemplates,
@@ -95,7 +96,7 @@ export function registerHymnHandlers(getMainWindow: () => BrowserWindow | null):
     });
 
     ipcMain.handle('hymns:list-hymnals', async (_event, libraryDir: string) => {
-        return await scanHymnals(libraryDir, BUNDLED_HYMNALS_DIR);
+        return await scanHymnals(libraryDir, BUNDLED_HYMNALS_DIR, DOWNLOADED_HYMNALS_DIR);
     });
 
     ipcMain.handle('hymns:import-custom', async () => {

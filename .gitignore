@@ -54,3 +54,10 @@ scratch/
 
 __pycache__/
 *.pyc
+
+# Hymnal packs are hosted externally in borissmiyan/mirato-hymnals
+bundled-hymnals/
+
+# Playwright E2E reports
+playwright-report/
+test-results/

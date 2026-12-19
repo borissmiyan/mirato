@@ -12,7 +12,7 @@ export default {
     "templates": "Vorlagen",
     "select_service_hint": "Dienst auswählen",
     "select_presentation_hint": "Präsentation auswählen",
-    "create_slide_hint": "Folie erstellen",
+    "create_slide_hint": "Erstelle deine erste Folie auf der Zeitlinie, um zu beginnen",
     "select_slide_hint": "Folie auswählen, um eine Vorschau zu sehen",
     "audio_mode_auto": "Autoplay",
     "audio_mode_manual": "Manuell",

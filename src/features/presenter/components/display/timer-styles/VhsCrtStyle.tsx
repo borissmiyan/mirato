@@ -1,4 +1,5 @@
 import React from 'react';
+import { Play } from 'lucide-react';
 import { ITimerSettings } from '@/core/types';
 import { getFillColor } from './TimerStyleUtils';
 
@@ -21,13 +22,18 @@ export const VhsCrtStyle: React.FC<TimerStyleProps> = ({ timeLeft, formattedTime
         <div className="absolute inset-0 overflow-hidden flex flex-col items-center justify-center font-mono uppercase">
             <div className="absolute inset-0 bg-black/60 pointer-events-none" />
             <div className="absolute inset-0 pointer-events-none z-50 opacity-20 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-size-[100%_4px,3px_100%]" />
-            <div className="absolute inset-0 pointer-events-none z-40 opacity-[0.03] bg-[url('https://media.giphy.com/media/oEI9uWUeez9ZK/giphy.gif')] bg-repeat" />
+            <div
+                className="absolute inset-0 pointer-events-none z-40 opacity-[0.04]"
+                style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+                }}
+            />
 
             <div className="relative z-10 w-full h-full p-20 flex flex-col justify-between">
                 <div className="flex justify-between items-start">
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center gap-4 text-4xl font-bold tracking-widest" style={{ color: accentColor }}>
-                            <span className="animate-pulse">▶</span>
+                            <Play className="w-8 h-8 fill-current animate-pulse" aria-hidden="true" />
                             <span>PLAY</span>
                         </div>
                         <div className="text-2xl opacity-70" style={{ color: titleColor }}>

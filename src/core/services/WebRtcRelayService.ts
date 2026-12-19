@@ -63,8 +63,12 @@ export class WebRtcRelayService {
                     params.encodings[0].maxBitrate = 30_000_000;
                     params.encodings[0].networkPriority = 'high';
                     params.degradationPreference = 'maintain-resolution';
-                    sender.setParameters(params).catch(() => {});
-                } catch {}
+                    sender.setParameters(params).catch((err) => {
+                        console.warn('[WebRtcRelayService] Failed to apply sender bitrate parameters:', err);
+                    });
+                } catch (err) {
+                    console.warn('[WebRtcRelayService] Failed to configure video sender parameters:', err);
+                }
             }
         }
 

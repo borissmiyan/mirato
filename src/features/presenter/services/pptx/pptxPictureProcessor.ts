@@ -3,6 +3,13 @@ import { getAttr, resolveBorder, BASE_HEIGHT } from './pptxXmlUtils';
 import { getInheritedShape } from './pptxShapeInheritance';
 import { resolveRel, PptxMediaEntry } from './pptxMediaExtractor';
 
+export interface PptxGroupTransform {
+    scaleX: number;
+    scaleY: number;
+    offsetX: number;
+    offsetY: number;
+}
+
 export interface PptxProcessingContext {
     slideWidth: number;
     slideHeight: number;
@@ -10,12 +17,83 @@ export interface PptxProcessingContext {
     themeColors: Record<string, string>;
     themeMajorFont: string;
     themeMinorFont: string;
+    themeDoc?: Document | null;
     slideRelationships: Record<string, string>;
     layoutDoc: Document | null;
     masterDoc: Document | null;
     layoutRels: Record<string, string>;
     masterRels: Record<string, string>;
     mediaMap: Map<string, PptxMediaEntry>;
+    groupTransform?: PptxGroupTransform;
+}
+
+/**
+ * Maps local EMU coordinates inside a `<p:grpSp>` into slide-level EMU coordinates.
+ */
+export function applyGroupTransform(
+    xEmu: number,
+    yEmu: number,
+    wEmu: number,
+    hEmu: number,
+    grp?: PptxGroupTransform
+): { xEmu: number; yEmu: number; wEmu: number; hEmu: number } {
+    if (!grp) return { xEmu, yEmu, wEmu, hEmu };
+    return {
+        xEmu: grp.offsetX + xEmu * grp.scaleX,
+        yEmu: grp.offsetY + yEmu * grp.scaleY,
+        wEmu: wEmu * grp.scaleX,
+        hEmu: hEmu * grp.scaleY,
+    };
+}
+
+/**
+ * Composes a child `<p:grpSpPr><a:xfrm>` with an optional parent group transform.
+ */
+export function composeGroupTransform(
+    grpSp: Element,
+    parent?: PptxGroupTransform
+): PptxGroupTransform | undefined {
+    const grpSpPr = grpSp.getElementsByTagNameNS('*', 'grpSpPr')[0];
+    const xfrm = grpSpPr?.getElementsByTagNameNS('*', 'xfrm')[0];
+    if (!xfrm) return parent;
+
+    const off = xfrm.getElementsByTagNameNS('*', 'off')[0];
+    const ext = xfrm.getElementsByTagNameNS('*', 'ext')[0];
+    const chOff = xfrm.getElementsByTagNameNS('*', 'chOff')[0];
+    const chExt = xfrm.getElementsByTagNameNS('*', 'chExt')[0];
+    if (!off || !ext || !chOff || !chExt) return parent;
+
+    const offX = parseInt(off.getAttribute('x') || '0', 10);
+    const offY = parseInt(off.getAttribute('y') || '0', 10);
+    const extX = parseInt(ext.getAttribute('cx') || '0', 10);
+    const extY = parseInt(ext.getAttribute('cy') || '0', 10);
+    const chOffX = parseInt(chOff.getAttribute('x') || '0', 10);
+    const chOffY = parseInt(chOff.getAttribute('y') || '0', 10);
+    const chExtX = parseInt(chExt.getAttribute('cx') || '0', 10);
+    const chExtY = parseInt(chExt.getAttribute('cy') || '0', 10);
+
+    if (chExtX <= 0 || chExtY <= 0) return parent;
+
+    const localScaleX = extX / chExtX;
+    const localScaleY = extY / chExtY;
+    const localOffsetX = offX - chOffX * localScaleX;
+    const localOffsetY = offY - chOffY * localScaleY;
+
+    if (!parent) {
+        return {
+            scaleX: localScaleX,
+            scaleY: localScaleY,
+            offsetX: localOffsetX,
+            offsetY: localOffsetY,
+        };
+    }
+
+    return {
+        scaleX: parent.scaleX * localScaleX,
+        scaleY: parent.scaleY * localScaleY,
+        offsetX: parent.offsetX + parent.scaleX * localOffsetX,
+        offsetY: parent.offsetY + parent.scaleY * localOffsetY,
+    };
 }
 
 /**
@@ -64,11 +142,19 @@ export async function processPic(
     const ext = xfrm?.getElementsByTagNameNS('*', 'ext')[0];
     if (!off || !ext) return;
 
-    const x = (parseInt(off.getAttribute('x') || '0') / ctx.slideWidth) * 100;
-    const y = (parseInt(off.getAttribute('y') || '0') / ctx.slideHeight) * 100;
-    const w = (parseInt(ext.getAttribute('cx') || '0') / ctx.slideWidth) * 100;
-    const h = (parseInt(ext.getAttribute('cy') || '0') / ctx.slideHeight) * 100;
-    const rot = parseInt(xfrm?.getAttribute('rot') || '0');
+    const mapped = applyGroupTransform(
+        parseInt(off.getAttribute('x') || '0', 10),
+        parseInt(off.getAttribute('y') || '0', 10),
+        parseInt(ext.getAttribute('cx') || '0', 10),
+        parseInt(ext.getAttribute('cy') || '0', 10),
+        ctx.groupTransform
+    );
+
+    const x = (mapped.xEmu / ctx.slideWidth) * 100;
+    const y = (mapped.yEmu / ctx.slideHeight) * 100;
+    const w = (mapped.wEmu / ctx.slideWidth) * 100;
+    const h = (mapped.hEmu / ctx.slideHeight) * 100;
+    const rot = parseInt(xfrm?.getAttribute('rot') || '0', 10);
 
     let border: { borderColor: string; borderWidth: number } | null = null;
     const spPrs = [spPr];
@@ -115,4 +201,3 @@ export async function processPic(
         ...(border ? { borderColor: border.borderColor, borderWidth: border.borderWidth } : {})
     });
 }
-

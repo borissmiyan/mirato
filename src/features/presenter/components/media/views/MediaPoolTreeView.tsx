@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Folder, FolderOpen, ChevronRight, ChevronDown, Eye, MoreVertical, Play, Pause } from 'lucide-react';

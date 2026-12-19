@@ -2,6 +2,35 @@ export default {
     "changelog": "Changelog",
     "changelog_entries": [
         {
+            "version": "v2.4.5",
+            "title": "Onboarding, Interactive Guide, Redesigned Settings & Smart Bible Search",
+            "date": "December 19, 2026",
+            "description": "A major usability and reliability update: introducing the first-run setup wizard and step-by-step interactive guide, completely redesigned Settings, a refreshed hymn picker modal, and universal smart Bible search on both desktop and mobile remote.",
+            "features": [
+                "First-run setup wizard (onboarding): pick your language, Bible translations, and only the hymnals you need — hymnal packs now download from the catalog while previously installed hymnals are safely preserved",
+                "Interactive step-by-step guide (tutorial): walkthrough hints right inside the interface covering workspace modes, Bible search, hymn themes, timeline, slide editor, countdown timer, projector output, and backing tracks (replay anytime in Settings → About)",
+                "Completely redesigned Settings: clear grouped sections (App, Library, Live & Screens, System), instant settings search, and dedicated tabs for Bible Translations, Hymns & Audio, Storage & Maintenance, and Credits & Sources",
+                "Refreshed hymn picker modal & themes: instant hymnal search, more reliable backing track (minus/plus) detection, 1-click theme selection right from the Hymns toolbar, and smoother preview",
+                "Smart Bible search on desktop & mobile remote: handles wrong keyboard layout (QWERTY ↔ Russian), letter variants, Roman numerals (I–IV), flexible punctuation (John 3.16, Joh 3,16, 1jn316, ranges, semicolon lists), natural phrasing, and word-stem matching",
+                "More reliable mobile remote: switching tabs and choosing a parallel translation from your phone now sync cleanly to the projector, pending queries recover cleanly if Wi-Fi drops, and the keyboard stays open while typing",
+                "Independent live broadcast & cleaner output: browse other sections without interrupting what is live, navigate live slides in the background (Cmd/Ctrl + Arrows), and the macOS menu bar stays hidden on the projector display",
+                "Better PowerPoint import & projector fonts: backgrounds, gradients, tables, shapes, and text styling import more faithfully, and fonts load reliably across projector and stage windows",
+                "Lighter & 100% offline-ready: smaller app footprint, faster loading, full offline operation with no required internet assets, and improved stability during long services"
+            ]
+        },
+        {
+            "version": "v2.4.4",
+            "title": "Instant Hymn Search & Smoother Timeline",
+            "date": "November 28, 2026",
+            "description": "A speed and smoothness update: searching all hymnals is now near-instant, freezes during slide editing are gone, and backing track pack recognition is more reliable.",
+            "features": [
+                "Instant startup and hymn search: the search index across thousands of hymns is saved locally and opens in a fraction of a second",
+                "Smoother editor and timeline: removed background stalls while editing slides, creating presentations, and browsing audio tracks",
+                "Steady hymn picker: the hymn list no longer disappears when switching themes or syncing hymnals in the background",
+                "Better backing track detection: minus and plus pack buttons now show reliably for every hymnal, including on Apple Silicon Macs"
+            ]
+        },
+        {
             "version": "v2.4.3",
             "title": "Instant Projector, Hymnals & Presentation Export",
             "date": "November 25, 2026",

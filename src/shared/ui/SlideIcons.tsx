@@ -50,6 +50,41 @@ export const CustomSlideIcon: React.FC<CustomIconProps> = ({ className, size }) 
     </svg>
 );
 
+export interface CustomSlidePlusIconProps extends CustomIconProps {
+    plusClassName?: string;
+}
+
+/** Custom single 16:9 slide icon with a plus badge at the bottom-right ("add new slide"). */
+export const CustomSlidePlusIcon: React.FC<CustomSlidePlusIconProps> = ({
+    className,
+    plusClassName,
+    size,
+}) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        {/* Single rounded 16:9 slide frame opening neatly at the bottom-right for the plus */}
+        <path d="M9.75 13.75H3.65A2.4 2.4 0 0 1 1.25 11.35V5.4A2.4 2.4 0 0 1 3.65 3H14.35A2.4 2.4 0 0 1 16.75 5.4V8.75" />
+        {/* Subtle slide content lines */}
+        <line x1="4.75" y1="7" x2="11.25" y2="7" />
+        <line x1="4.75" y1="9.75" x2="8.75" y2="9.75" opacity="0.7" />
+        {/* Bottom-right plus */}
+        <g className={plusClassName}>
+            <line x1="11.9" y1="13.25" x2="16.6" y2="13.25" strokeWidth="1.8" />
+            <line x1="14.25" y1="10.9" x2="14.25" y2="15.6" strokeWidth="1.8" />
+        </g>
+    </svg>
+);
+
 /** Custom rounded slide-stack icon (stacked rounded 16:9 slides) matching the app's 1.6px vector stroke style. */
 export const CustomSlideStackIcon: React.FC<CustomIconProps> = ({ className, size }) => (
     <svg
@@ -168,5 +203,111 @@ export const CustomScriptureStackIcon: React.FC<CustomIconProps> = ({ className,
         <path d="M3.5 13.35c.45.32 1 .5 1.65.5h7.7c.65 0 1.2-.18 1.65-.5" />
         {/* Bottom stacked slide edge */}
         <path d="M5.25 16.05c.38.22.82.35 1.35.35h4.8c.53 0 .97-.13 1.35-.35" />
+    </svg>
+);
+
+/** Custom vinyl record icon with a minus sign at the bottom-right (instrumental backing track / minus). */
+export const CustomVinylMinusIcon: React.FC<CustomIconProps> = ({ className, size }) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        {/* Vinyl disc opening cleanly at the bottom-right for the minus */}
+        <path d="M8.5 15.25A6.75 6.75 0 1 1 15.25 8.5" />
+        {/* Subtle vinyl groove highlight */}
+        <path d="M5.3 6.2A4.2 4.2 0 0 1 8.5 4.3" strokeWidth="1.2" opacity="0.6" />
+        {/* Center spindle label */}
+        <circle cx="8.5" cy="8.5" r="2" />
+        {/* Bottom-right minus */}
+        <line x1="11.5" y1="14" x2="16.5" y2="14" strokeWidth="1.8" />
+    </svg>
+);
+
+/** Custom vinyl record icon with a plus sign at the bottom-right (vocal track / plus). */
+export const CustomVinylPlusIcon: React.FC<CustomIconProps> = ({ className, size }) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        {/* Vinyl disc opening cleanly at the bottom-right for the plus */}
+        <path d="M8.5 15.25A6.75 6.75 0 1 1 15.25 8.5" />
+        {/* Subtle vinyl groove highlight */}
+        <path d="M5.3 6.2A4.2 4.2 0 0 1 8.5 4.3" strokeWidth="1.2" opacity="0.6" />
+        {/* Center spindle label */}
+        <circle cx="8.5" cy="8.5" r="2" />
+        {/* Bottom-right plus */}
+        <line x1="11.5" y1="14" x2="16.5" y2="14" strokeWidth="1.8" />
+        <line x1="14" y1="11.5" x2="14" y2="16.5" strokeWidth="1.8" />
+    </svg>
+);
+
+/** Custom vinyl minus icon with a top-left download arrow (download instrumental backing tracks). */
+export const CustomVinylMinusDownloadIcon: React.FC<CustomIconProps> = ({ className, size }) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        {/* Top-left download arrow */}
+        <line x1="3.75" y1="1.75" x2="3.75" y2="6.85" strokeWidth="1.6" />
+        <path d="M1.9 5.15 3.75 7l1.85-1.85" strokeWidth="1.6" />
+        {/* Vinyl disc arcs opening neatly for the top-left arrow and bottom-right minus */}
+        <path d="M8.9 3.78A5.75 5.75 0 0 1 15.22 9.9" />
+        <path d="M9.1 15.22A5.75 5.75 0 0 1 3.78 9.9" />
+        {/* Center spindle label */}
+        <circle cx="9.5" cy="9.5" r="1.75" />
+        {/* Bottom-right minus */}
+        <line x1="12" y1="14.5" x2="16.5" y2="14.5" strokeWidth="1.8" />
+    </svg>
+);
+
+/** Custom vinyl plus icon with a top-left download arrow (download vocal tracks). */
+export const CustomVinylPlusDownloadIcon: React.FC<CustomIconProps> = ({ className, size }) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        {/* Top-left download arrow */}
+        <line x1="3.75" y1="1.75" x2="3.75" y2="6.85" strokeWidth="1.6" />
+        <path d="M1.9 5.15 3.75 7l1.85-1.85" strokeWidth="1.6" />
+        {/* Vinyl disc arcs opening neatly for the top-left arrow and bottom-right plus */}
+        <path d="M8.9 3.78A5.75 5.75 0 0 1 15.22 9.9" />
+        <path d="M9.1 15.22A5.75 5.75 0 0 1 3.78 9.9" />
+        {/* Center spindle label */}
+        <circle cx="9.5" cy="9.5" r="1.75" />
+        {/* Bottom-right plus */}
+        <line x1="12" y1="14.5" x2="16.5" y2="14.5" strokeWidth="1.8" />
+        <line x1="14.25" y1="12.25" x2="14.25" y2="16.75" strokeWidth="1.8" />
     </svg>
 );

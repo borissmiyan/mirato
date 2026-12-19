@@ -7,6 +7,7 @@ interface UseTextFitOptions {
     maxFontSize?: number; // in px
     precision?: number;
     safetyMargin?: number; // in pixels
+    enabled?: boolean;
 }
 
 /**
@@ -20,12 +21,15 @@ export function useTextFit({
     maxFontSize = 1600,   // 100rem * 16
     precision = 0.5,      // 0.5px is enough for visual smoothness
     safetyMargin = 8,
+    enabled = true,
 }: UseTextFitOptions) {
     const [fontSize, setFontSize] = useState(maxFontSize);
     const [isReady, setIsReady] = useState(false);
+    const isReadyRef = useRef(false);
     const contentRef = useRef<HTMLDivElement>(null);
 
     const calculateFit = useCallback(() => {
+        if (!enabled) return;
         const container = containerRef.current;
         const content = contentRef.current;
         if (!container || !content) return;
@@ -35,6 +39,7 @@ export function useTextFit({
 
         // Защита от монтирования в скрытом превью (размеры 0х0)
         if (availableHeight <= 0 || availableWidth <= 0) {
+            isReadyRef.current = false;
             setIsReady(false);
             return;
         }
@@ -72,27 +77,44 @@ export function useTextFit({
         content.style.maxWidth = originalMaxWidth;
 
         setFontSize(lo);
+        isReadyRef.current = true;
         setIsReady(true);
-    }, [containerRef, minFontSize, maxFontSize, precision, safetyMargin]);
+    }, [containerRef, minFontSize, maxFontSize, precision, safetyMargin, enabled]);
 
     useLayoutEffect(() => {
+        if (!enabled) return;
         calculateFit();
-    }, [calculateFit, text]);
+    }, [calculateFit, text, enabled]);
 
-    // Реактивный расчет: следит за физическим размером контейнера
+    // Реактивный расчет: следит за физическим размером контейнера и показом скрытого prewarm-окна проектора
     useEffect(() => {
+        if (!enabled) return;
         const container = containerRef.current;
         if (!container) return;
 
-        let timeoutId: NodeJS.Timeout;
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        let rafId: number | undefined;
         let lastWidth = container.clientWidth;
         let lastHeight = container.clientHeight;
+
+        if (!isReadyRef.current && lastWidth > 0 && lastHeight > 0) {
+            calculateFit();
+        }
 
         const observer = new ResizeObserver((entries) => {
             const entry = entries[0];
             if (!entry) return;
 
             const { width, height } = entry.contentRect;
+            if (width <= 0 || height <= 0) return;
+
+            // If initial layout measured 0x0 (e.g. hidden prewarmed projector), fit immediately with 0ms delay
+            if (!isReadyRef.current) {
+                lastWidth = width;
+                lastHeight = height;
+                rafId = requestAnimationFrame(() => calculateFit());
+                return;
+            }
 
             // AI Performance Optimization: Only recalculate if size has changed meaningfully (> 2px)
             if (Math.abs(width - lastWidth) < 2 && Math.abs(height - lastHeight) < 2) return;
@@ -100,21 +122,30 @@ export function useTextFit({
             lastWidth = width;
             lastHeight = height;
 
-            clearTimeout(timeoutId);
+            if (timeoutId) clearTimeout(timeoutId);
 
             // Increase delay slightly for better batching
             timeoutId = setTimeout(() => {
-                requestAnimationFrame(() => calculateFit());
+                rafId = requestAnimationFrame(() => calculateFit());
             }, 200);
         });
 
         observer.observe(container);
 
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible' && !isReadyRef.current) {
+                rafId = requestAnimationFrame(() => calculateFit());
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
         return () => {
             observer.disconnect();
-            clearTimeout(timeoutId);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            if (timeoutId) clearTimeout(timeoutId);
+            if (rafId !== undefined) cancelAnimationFrame(rafId);
         };
-    }, [calculateFit, containerRef]);
+    }, [calculateFit, containerRef, enabled]);
 
 
     return { fontSize, isReady, contentRef };

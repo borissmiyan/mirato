@@ -1,8 +1,37 @@
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
 import { Verse } from '@/core/types';
 import { cn } from '@/core/utils/cn';
-import { processChildren } from '@/core/utils/markdownUtils';
+import { processVerseText } from '@/core/utils/markdownUtils';
+
+const INLINE_MD_RE = /(\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_)/g;
+
+/** Fast inline verse renderer (**bold**, *italic*, [n] notes) without full remark/rehype AST parsing per row. */
+function renderInlineVerse(text: string, isActive: boolean): React.ReactNode {
+  if (!text) return null;
+  if (!text.includes('*') && !text.includes('_')) {
+    return processVerseText(text);
+  }
+  const parts = text.split(INLINE_MD_RE);
+  if (parts.length === 1) return processVerseText(text);
+
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <span key={idx} className={cn('font-bold', isActive ? 'text-accent' : 'text-stone-100')}>
+          {processVerseText(part.slice(2, -2))}
+        </span>
+      );
+    }
+    if (((part.startsWith('*') && part.endsWith('*')) || (part.startsWith('_') && part.endsWith('_'))) && part.length > 2) {
+      return (
+        <em key={idx} className="italic opacity-90">
+          {processVerseText(part.slice(1, -1))}
+        </em>
+      );
+    }
+    return <React.Fragment key={idx}>{processVerseText(part)}</React.Fragment>;
+  });
+}
 
 export interface VerseItemProps {
   verse: Verse;
@@ -23,7 +52,10 @@ export const VerseItem = React.memo(({
   return (
     <button
       type="button"
-      onMouseDown={(e) => onMouseDown(e, verse)}
+      onMouseDown={(e) => {
+        if (e.button === 0) e.preventDefault();
+        onMouseDown(e, verse);
+      }}
       onClick={(e) => {
         // Ignore keyboard-triggered clicks (Enter/Space) since global shortcuts handle Enter
         if (e.detail === 0) return;
@@ -59,19 +91,7 @@ export const VerseItem = React.memo(({
             isHighlighted ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-100',
           )}
         >
-          <ReactMarkdown
-            components={{
-              strong: ({ children }) => (
-                <span className={cn('font-bold', isActive ? 'text-accent' : 'text-stone-100')}>
-                  {processChildren(children)}
-                </span>
-              ),
-              p: ({ children }) => <span>{processChildren(children)}</span>,
-              em: ({ children }) => <em className="italic opacity-90">{processChildren(children)}</em>,
-            }}
-          >
-            {verse.text}
-          </ReactMarkdown>
+          <span>{renderInlineVerse(verse.text, isActive)}</span>
         </div>
       </div>
     </button>

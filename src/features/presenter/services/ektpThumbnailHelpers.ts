@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import type JSZip from 'jszip';
 import { ISlide } from '@/core/types';
 import { ThumbnailService } from './ThumbnailService';

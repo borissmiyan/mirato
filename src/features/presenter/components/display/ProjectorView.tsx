@@ -141,6 +141,7 @@ const ProjectorView: React.FC = () => {
             const payload = (rawPayload ?? {}) as Record<string, unknown>;
             switch (command) {
                 case 'show-verse':
+                    setAppMode('scripture');
                     setVerse(payload.verse as Verse);
                     setMultiVerses(null);
                     setIsMultiVerseMode(false);
@@ -148,6 +149,7 @@ const ProjectorView: React.FC = () => {
                     setSlide(null);
                     break;
                 case 'show-multiverses':
+                    setAppMode('scripture');
                     setMultiVerses(payload.verses as Verse[]);
                     setIsMultiVerseMode(true);
                     setVerse(null);
@@ -156,6 +158,7 @@ const ProjectorView: React.FC = () => {
                     break;
                 case 'show-slide': {
                     const slideObj = payload.slide as ISlide;
+                    setAppMode('presentation');
                     setSlide(slideObj);
                     setVerse(null);
                     setMultiVerses(null);
@@ -288,7 +291,7 @@ const ProjectorView: React.FC = () => {
 
     return (
         <div 
-            className="w-screen h-screen overflow-hidden bg-black relative select-none"
+            className="w-screen h-dvh overflow-hidden bg-black relative select-none"
             onDoubleClick={handleDoubleClick}
         >
             {relayStream ? (

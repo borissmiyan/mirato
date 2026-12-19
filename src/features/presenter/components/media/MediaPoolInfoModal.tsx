@@ -243,7 +243,7 @@ export const MediaPoolInfoModal: React.FC<MediaPoolInfoModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="p-5 flex flex-col gap-4 text-xs max-h-[80vh] overflow-y-auto no-scrollbar">
+        <div className="p-5 flex flex-col gap-4 text-xs max-h-[80dvh] overflow-y-auto no-scrollbar">
           {/* Key Metric Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div className="bg-stone-950/50 border border-white/5 rounded-xl p-3 flex flex-col">

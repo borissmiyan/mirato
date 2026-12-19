@@ -1,10 +1,13 @@
 import JSZip from 'jszip';
 import type { IPresentationFile, ICanvasSlide } from '@/core/types';
 import { getAttr } from './pptx/pptxXmlUtils';
+import { buildMappedThemeColors } from './pptx/pptxColorUtils';
 import { extractMediaBatch, getRels } from './pptx/pptxMediaExtractor';
 import { resolveBackground } from './pptx/pptxBackgroundResolver';
-import { processPic, PptxProcessingContext } from './pptx/pptxPictureProcessor';
+import { composeGroupTransform, processPic, PptxProcessingContext } from './pptx/pptxPictureProcessor';
 import { processShape } from './pptx/pptxShapeProcessor';
+import { processConnector } from './pptx/pptxConnectorProcessor';
+import { processGraphicFrame } from './pptx/pptxTableProcessor';
 
 /**
  * Service for importing PowerPoint (.pptx) files and converting them to Ekklesia Presentation format.
@@ -59,7 +62,8 @@ export const PptxImportService = {
                 return rel ? `ppt/${getAttr(rel, 'Target')}` : null;
             }).filter(Boolean) as string[];
 
-            const themeColors: Record<string, string> = {};
+            const baseThemeColors: Record<string, string> = {};
+            let themeDoc: Document | null = null;
             let themeMajorFont = 'Inter';
             let themeMinorFont = 'Inter';
             const themeRel = presRelationships.find(r => getAttr(r, 'Type')?.endsWith('theme'));
@@ -67,7 +71,7 @@ export const PptxImportService = {
             const themeFile = zip.file(themePath);
             if (themeFile) {
                 const themeXml = await themeFile.async('string');
-                const themeDoc = parser.parseFromString(themeXml, 'application/xml');
+                themeDoc = parser.parseFromString(themeXml, 'application/xml');
                 const clrScheme = themeDoc.getElementsByTagNameNS('*', 'clrScheme')[0];
                 if (clrScheme) {
                     const colorTags = ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
@@ -76,8 +80,8 @@ export const PptxImportService = {
                         if (el) {
                             const srgb = el.getElementsByTagNameNS('*', 'srgbClr')[0];
                             const sys = el.getElementsByTagNameNS('*', 'sysClr')[0];
-                            if (srgb) themeColors[tag] = `#${srgb.getAttribute('val')}`;
-                            else if (sys) themeColors[tag] = `#${sys.getAttribute('lastClr') || (tag.startsWith('lt') ? 'ffffff' : '000000')}`;
+                            if (srgb) baseThemeColors[tag] = `#${srgb.getAttribute('val')}`;
+                            else if (sys) baseThemeColors[tag] = `#${sys.getAttribute('lastClr') || (tag.startsWith('lt') ? 'ffffff' : '000000')}`;
                         }
                     }
                 }
@@ -145,6 +149,8 @@ export const PptxImportService = {
                     }
                 }
 
+                const slideThemeColors = buildMappedThemeColors(baseThemeColors, masterDoc);
+
                 resolveBackground(
                     slide,
                     slideDoc,
@@ -155,16 +161,18 @@ export const PptxImportService = {
                     masterRels,
                     mediaMap,
                     zip,
-                    themeColors
+                    slideThemeColors,
+                    themeDoc
                 );
 
                 const ctx: PptxProcessingContext = {
                     slideWidth,
                     slideHeight,
                     slideHeightPt,
-                    themeColors,
+                    themeColors: slideThemeColors,
                     themeMajorFont,
                     themeMinorFont,
+                    themeDoc,
                     slideRelationships,
                     layoutDoc,
                     masterDoc,
@@ -173,23 +181,53 @@ export const PptxImportService = {
                     mediaMap
                 };
 
-                const spTree = slideDoc.getElementsByTagNameNS('*', 'spTree')[0];
-                if (spTree) {
-                    const children = Array.from(spTree.children);
+                const processTreeChildren = async (
+                    container: Element,
+                    currentCtx: PptxProcessingContext,
+                    baseZ: number,
+                    skipPlaceholders: boolean = false
+                ) => {
+                    const children = Array.from(container.children);
                     for (let j = 0; j < children.length; j++) {
                         const child = children[j];
                         const localName = child.localName;
+                        if (skipPlaceholders && child.getElementsByTagNameNS('*', 'ph')[0]) {
+                            continue;
+                        }
                         if (localName === 'sp') {
-                            await processShape(child, j + 1, slide, ctx);
+                            await processShape(child, baseZ + j + 1, slide, currentCtx);
+                        } else if (localName === 'cxnSp') {
+                            processConnector(child, baseZ + j + 1, slide, currentCtx);
                         } else if (localName === 'pic') {
-                            await processPic(child, j + 1, slide, ctx);
+                            await processPic(child, baseZ + j + 1, slide, currentCtx);
+                        } else if (localName === 'graphicFrame') {
+                            processGraphicFrame(child, baseZ + j + 1, slide, currentCtx);
                         } else if (localName === 'grpSp') {
-                            const grpPics = Array.from(child.getElementsByTagNameNS('*', 'pic'));
-                            const grpShapes = Array.from(child.getElementsByTagNameNS('*', 'sp'));
-                            for (const pic of grpPics) await processPic(pic, j + 1, slide, ctx);
-                            for (const sp of grpShapes) await processShape(sp, j + 1, slide, ctx);
+                            const nextTransform = composeGroupTransform(child, currentCtx.groupTransform);
+                            await processTreeChildren(child, { ...currentCtx, groupTransform: nextTransform }, baseZ + j + 1, skipPlaceholders);
                         }
                     }
+                };
+
+                // Render non-placeholder decorative elements (logos, bars, borders) from master & layout beneath slide content
+                const slideShowMaster = slideDoc.documentElement?.getAttribute('showMasterSp') !== '0';
+                const layoutShowMaster = layoutDoc?.documentElement?.getAttribute('showMasterSp') !== '0';
+                if (slideShowMaster && layoutShowMaster && masterDoc) {
+                    const masterTree = masterDoc.getElementsByTagNameNS('*', 'spTree')[0];
+                    if (masterTree) {
+                        await processTreeChildren(masterTree, { ...ctx, slideRelationships: masterRels }, -200, true);
+                    }
+                }
+                if (slideShowMaster && layoutDoc) {
+                    const layoutTree = layoutDoc.getElementsByTagNameNS('*', 'spTree')[0];
+                    if (layoutTree) {
+                        await processTreeChildren(layoutTree, { ...ctx, slideRelationships: layoutRels }, -100, true);
+                    }
+                }
+
+                const spTree = slideDoc.getElementsByTagNameNS('*', 'spTree')[0];
+                if (spTree) {
+                    await processTreeChildren(spTree, ctx, 0, false);
                 }
 
                 presentation.slides.push(slide);

@@ -1,10 +1,50 @@
 import JSZip from 'jszip';
 import type { ICanvasSlide } from '@/core/types';
-import { getAttr, resolveColor } from './pptxXmlUtils';
+import { getAttr } from './pptxXmlUtils';
+import { getDirectChild, resolveColorNode, resolveDirectFillLayer } from './pptxColorUtils';
 import { PptxMediaEntry } from './pptxMediaExtractor';
 
+function resolveBgRefFill(
+    bgRef: Element,
+    themeDoc: Document | null,
+    themeColors: Record<string, string>
+) {
+    const idxAttr = parseInt(bgRef.getAttribute('idx') || '0', 10);
+    const refColor = resolveColorNode(bgRef, themeColors);
+
+    if (themeDoc && idxAttr >= 1001) {
+        const bgFillStyleLst = themeDoc.getElementsByTagNameNS('*', 'bgFillStyleLst')[0];
+        const styleChild = bgFillStyleLst?.children[idxAttr - 1001];
+        if (styleChild) {
+            // Substitute `phClr` inside theme bgFillStyleLst with the color declared on <p:bgRef>
+            const localTheme = refColor ? { ...themeColors, phClr: refColor } : themeColors;
+            const layer = resolveDirectFillLayer(bgFillStyleLst, localTheme);
+            // Prefer exact indexed style child when available
+            const wrapper = themeDoc.createElement('wrapper');
+            wrapper.appendChild(styleChild.cloneNode(true));
+            const exact = resolveDirectFillLayer(wrapper, localTheme);
+            if (exact) return exact;
+            if (layer) return layer;
+        }
+    }
+
+    if (refColor) {
+        return {
+            id: crypto.randomUUID(),
+            type: 'color' as const,
+            visible: true,
+            opacity: 1,
+            blendMode: 'normal',
+            color: refColor,
+        };
+    }
+
+    return null;
+}
+
 /**
- * Resolves slide background override from slide, layout, or master definitions.
+ * Resolves slide background override (image, gradient, solid color, or theme bgRef)
+ * from slide, layout, or master definitions.
  */
 export function resolveBackground(
     slide: ICanvasSlide,
@@ -16,7 +56,8 @@ export function resolveBackground(
     masterRels: Record<string, string>,
     mediaMap: Map<string, PptxMediaEntry>,
     zip: JSZip,
-    themeColors: Record<string, string>
+    themeColors: Record<string, string>,
+    themeDoc: Document | null = null
 ): boolean {
     const bgs = [
         { bg: slideDoc.getElementsByTagNameNS('*', 'bg')[0], rels: slideRelationships },
@@ -27,53 +68,79 @@ export function resolveBackground(
     for (const { bg, rels } of bgs) {
         if (!bg) continue;
 
-        const blipFill = bg.getElementsByTagNameNS('*', 'bgPicProps')[0] || bg.getElementsByTagNameNS('*', 'blipFill')[0];
+        const bgPr = getDirectChild(bg, 'bgPr') || bg.getElementsByTagNameNS('*', 'bgPr')[0];
+
+        // 1. Background image (blipFill / bgPicProps) -> real slide.backgroundOverride image layer
+        const blipFill = (bgPr && (getDirectChild(bgPr, 'blipFill') || getDirectChild(bgPr, 'bgPicProps')))
+            || bg.getElementsByTagNameNS('*', 'bgPicProps')[0]
+            || bg.getElementsByTagNameNS('*', 'blipFill')[0];
         const blip = blipFill?.getElementsByTagNameNS('*', 'blip')[0];
         const rId = getAttr(blip, 'embed');
         if (rId) {
             const target = rels[rId];
             if (target) {
                 const mediaPath = target.startsWith('..') ? `ppt/${target.substring(3)}` : `ppt/${target}`;
-                const mediaFile = zip.file(mediaPath) || zip.file(`ppt/media/${target.split('/').pop()}`);
+                const fileName = target.split('/').pop();
+                const mediaFile = zip.file(mediaPath) || (fileName ? zip.file(`ppt/media/${fileName}`) : null);
 
                 if (mediaFile) {
-                    const media = mediaMap.get(mediaPath) || mediaMap.get(`ppt/media/${target.split('/').pop()}`);
+                    const media = mediaMap.get(mediaPath) || (fileName ? mediaMap.get(`ppt/media/${fileName}`) : undefined);
                     if (media) {
-                        slide.content.canvasItems = slide.content.canvasItems || [];
-                        slide.content.canvasItems.unshift({
+                        slide.backgroundOverride = [{
                             id: crypto.randomUUID(),
                             type: 'image',
-                            x: 50, y: 50,
-                            width: 100, height: 100,
-                            rotation: 0,
-                            zIndex: 0,
-                            pivotX: 50, pivotY: 50,
-                            locked: true,
                             visible: true,
-                            image: { id: media.id, isFromDb: true },
-                            fills: [],
-                            strokes: []
-                        });
+                            opacity: 1,
+                            blendMode: 'normal',
+                            image: {
+                                url: media.id,
+                                source: 'local',
+                                id: media.id,
+                                isFromDb: true,
+                            },
+                            media: {
+                                framing: 'fill',
+                            },
+                        }];
                         return true;
                     }
                 }
             }
         }
 
-        const bgPr = bg.getElementsByTagNameNS('*', 'bgPr')[0];
-        const color = resolveColor(bgPr || bg, themeColors);
-        if (color) {
-            slide.backgroundOverride = [{
-                id: crypto.randomUUID(),
-                type: 'color',
-                visible: true,
-                opacity: 1,
-                blendMode: 'normal',
-                color,
-            }];
-            return true;
+        // 2. Solid color or gradient background in <p:bgPr>
+        if (bgPr) {
+            const fillLayer = resolveDirectFillLayer(bgPr, themeColors);
+            if (fillLayer) {
+                slide.backgroundOverride = [fillLayer];
+                return true;
+            }
+        }
+
+        // 3. Theme background reference <p:bgRef idx="1001">
+        const bgRef = getDirectChild(bg, 'bgRef') || bg.getElementsByTagNameNS('*', 'bgRef')[0];
+        if (bgRef) {
+            const refLayer = resolveBgRefFill(bgRef, themeDoc, themeColors);
+            if (refLayer) {
+                slide.backgroundOverride = [refLayer];
+                return true;
+            }
         }
     }
+
+    // 4. Default PowerPoint slide background fallback (theme bg1/lt1) so dark text on default white slides stays visible
+    const fallbackBg = themeColors.bg1 || themeColors.lt1;
+    if (fallbackBg) {
+        slide.backgroundOverride = [{
+            id: crypto.randomUUID(),
+            type: 'color',
+            visible: true,
+            opacity: 1,
+            blendMode: 'normal',
+            color: fallbackBg,
+        }];
+        return true;
+    }
+
     return false;
 }
-

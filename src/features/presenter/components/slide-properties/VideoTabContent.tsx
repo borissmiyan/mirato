@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

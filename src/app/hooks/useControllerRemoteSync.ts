@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import { db } from '@/core/db';
 import { IpcService } from '@/core/services/ipcService';
 import { remoteSyncService } from '@/core/services/remoteSyncService';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
@@ -41,14 +42,30 @@ export function useControllerRemoteSync({
         const { 
             activePresentation: aPres, 
             selectedPresentation: sPres, 
-            presentationStack: pStack 
+            presentationStack: pStack,
+            liveRootPresentationId,
+            nestedPresentationsCache,
         } = usePresentationStore.getState();
+
+        // If a different presentation (or hymn) is LIVE than the one currently in preview,
+        // send the LIVE presentation to the mobile remote so it always reflects the live broadcast.
+        let remoteActivePres = aPres;
+        let remoteSelectedPres = sPres;
+        if (liveSlideId && liveRootPresentationId && liveRootPresentationId !== aPres?.id) {
+            const livePres = nestedPresentationsCache[liveRootPresentationId]
+                || (await db.presentationFiles.get(liveRootPresentationId))
+                || null;
+            if (livePres) {
+                remoteActivePres = livePres;
+                remoteSelectedPres = livePres;
+            }
+        }
 
         await remoteSyncService.updateRemoteState({
             appMode,
             activeVerse,
-            activePresentation: aPres,
-            selectedPresentation: sPres,
+            activePresentation: remoteActivePres,
+            selectedPresentation: remoteSelectedPres,
             presentationStack: pStack,
             projectorIsLive,
             liveSlideId,

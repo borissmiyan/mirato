@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useRef, useEffect, useState } from 'react';
 import { LayoutTemplate, RefreshCw, Download } from 'lucide-react';
 import { TFunction } from 'i18next';

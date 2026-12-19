@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { db } from '@/core/db';
 import { IHymnal } from '@/core/types/hymn';
 import { ISlide } from '@/core/types/presentation';
-import { useAtom } from 'jotai';
+import { useAtom, getDefaultStore } from 'jotai';
 import { hymnModalReturnStateAtom, activeHymnalIdAtom } from '@/core/store/uiAtoms';
+import { liveBroadcastModeAtom } from '@/core/store/liveSyncAtoms';
+import { PresentationService } from '@/core/services/presentationService';
 import { activeHymnThemeIdAtom } from '../store/hymnThemeAtom';
 import { HymnalInfoModal } from './HymnalInfoModal';
 import { hymnLibraryService } from '../services/hymnLibraryService';
@@ -17,8 +19,12 @@ import { materializeHymnPresentation, resolveHymnThemeFromList } from '../servic
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { LiveSyncService } from '@/core/services/liveSyncService';
 import { HymnListItem, HymnRowData } from './HymnListItem';
+import { HymnsBrowserListSkeleton, SkeletonOverlay, isForceSkeletonMode } from '@/app/components/ModeScreenSkeletons';
 
 // ─── HymnsBrowser Main ─────────────────────────────────────────────────────────
+
+// Warm in-memory snapshot so re-entering Hymns mode renders on frame 1 without waiting for Dexie
+let cachedEnabledHymnals: IHymnal[] | null = null;
 
 interface HymnsBrowserProps {
     onAddHymn?: (hymnPresentationId: string, themeId: string) => void;
@@ -57,13 +63,21 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
 
     // DB Data (only enabled hymnals are visible in browser)
     const rawHymnals = useLiveQuery(() => db.hymnals.toArray());
-    const hymnals = useMemo(() => (rawHymnals ?? []).filter(h => !h.isDisabled), [rawHymnals]);
+    const hymnals = useMemo(() => {
+        if (rawHymnals !== undefined) {
+            const enabled = rawHymnals.filter(h => !h.isDisabled);
+            cachedEnabledHymnals = enabled;
+            return enabled;
+        }
+        return cachedEnabledHymnals ?? [];
+    }, [rawHymnals]);
 
     const rawThemes = useLiveQuery(() => db.hymnThemes.toArray());
     const themes = useMemo(() => rawThemes ?? [], [rawThemes]);
 
     // Instant in-memory hymn index (~2-3 MB total, shared with HymnPickerModal)
-    const { entries: allIndexedEntries } = useHymnIndex(Boolean(activeHymnalId));
+    const { entries: allIndexedEntries, isLoading: isIndexLoading } = useHymnIndex(Boolean(activeHymnalId));
+    const isHymnsHydrating = (rawHymnals === undefined && cachedEnabledHymnals === null) || isIndexLoading;
 
     const indexedHymns = useMemo(() => {
         if (!activeHymnalId) return [];
@@ -186,6 +200,8 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
 
     // Auto-select a valid enabled hymnal if activeHymnalId is empty, disabled, or removed (preserve 'ALL')
     useEffect(() => {
+        // Never wipe activeHymnalId while Dexie is still resolving initial query
+        if (rawHymnals === undefined) return;
         if (hymnals.length === 0) {
             if (activeHymnalId) setActiveHymnalId(null);
             return;
@@ -194,7 +210,7 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
         if (!activeHymnalId || !hymnals.some(h => h.id === activeHymnalId)) {
             setActiveHymnalId(hymnals[0].id);
         }
-    }, [hymnals, activeHymnalId, setActiveHymnalId]);
+    }, [rawHymnals, hymnals, activeHymnalId, setActiveHymnalId]);
 
     useEffect(() => {
         setActiveHymnId(null);
@@ -263,7 +279,9 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
 
     const handleLiveVerse = useCallback((slideId: string) => {
         if (!activeHymnId) return;
+        getDefaultStore().set(liveBroadcastModeAtom, 'hymns');
         setLiveSlide(slideId, activeHymnId, activeHymnId, null, null);
+        void PresentationService.openProjector();
     }, [activeHymnId, setLiveSlide]);
 
     const handlePreviewVerse = useCallback((slideId: string) => {
@@ -278,7 +296,13 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
                 clearTimeout(clickTimerRef.current);
                 clickTimerRef.current = null;
             }
-            handleLiveVerse(slideId);
+            // Variant B: never hijack an active Scripture or Presentation broadcast on double-click
+            const currentLiveMode = getDefaultStore().get(liveBroadcastModeAtom);
+            if (currentLiveMode === null || currentLiveMode === 'hymns') {
+                handleLiveVerse(slideId);
+            } else {
+                handlePreviewVerse(slideId);
+            }
         } else {
             if (clickTimerRef.current) return;
             clickTimerRef.current = setTimeout(() => {
@@ -298,6 +322,13 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
                 active.getAttribute('contenteditable') === 'true'
             );
             if (isTyping) return;
+
+            // When desynced (Presentation or Scripture is live), Cmd/Ctrl+Arrows belong to global background live navigation
+            const currentLiveMode = getDefaultStore().get(liveBroadcastModeAtom);
+            const isDesynced = currentLiveMode !== null && currentLiveMode !== 'hymns';
+            if (isDesynced && (e.metaKey || e.ctrlKey) && e.key.startsWith('Arrow')) {
+                return;
+            }
 
             const isShiftOrCmd = e.shiftKey || e.metaKey || (e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown'));
             const isCtrlOnly = e.ctrlKey && !e.metaKey && !e.shiftKey;
@@ -360,14 +391,6 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
                     e.preventDefault();
                     handleLiveVerse(selectedVerseId);
                 }
-            } else if (e.key === ' ') {
-                if (selectedVerseId) {
-                    e.preventDefault();
-                    handlePreviewVerse(selectedVerseId);
-                }
-            } else if (e.key === 'Escape') {
-                setActiveHymnId(null);
-                setSelectedVerseId(null);
             }
         };
 
@@ -375,13 +398,19 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [filteredHymns, activeHymnId, verses, selectedVerseId, handleLiveVerse, handlePreviewVerse]);
 
+    const showHymnsSkeleton = isHymnsHydrating || isForceSkeletonMode();
+
     return (
-        <div className="flex flex-col h-full bg-stone-900 overflow-hidden">
+        <div className="relative flex flex-col h-full bg-stone-900 overflow-hidden">
             {!activeHymnalId ? (
-                <div className="flex flex-col items-center justify-center flex-1 text-stone-500 py-12 px-3">
-                    <CustomHymnalIcon className="w-12 h-12 mb-4 opacity-50" />
-                    <p className="text-sm text-center">{t('hymns.select_hymnal_prompt', 'Выберите сборник гимнов')}</p>
-                </div>
+                showHymnsSkeleton ? (
+                    <div className="flex-1" />
+                ) : (
+                    <div className="flex flex-col items-center justify-center flex-1 text-stone-500 py-12 px-3">
+                        <CustomHymnalIcon className="w-12 h-12 mb-4 opacity-50" />
+                        <p className="text-sm text-center">{t('hymns.select_hymnal_prompt', 'Выберите сборник гимнов')}</p>
+                    </div>
+                )
             ) : (
                 <VirtualList
                     listRef={listRef}
@@ -394,18 +423,23 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn, searchQue
                     resetKey={`${activeHymnalId}:${searchQuery}`}
                     className="px-3 py-3"
                     emptyState={
-                        <div className="flex flex-col items-center justify-center py-12 text-stone-500">
-                            <CustomHymnalIcon className="w-8 h-8 mb-3 opacity-40" />
-                            <p className="text-xs text-center">
-                                {searchQuery
-                                    ? t('hymns.no_results', 'Ничего не найдено')
-                                    : t('hymns.library_empty_desc', 'В этом сборнике нет гимнов')
-                                }
-                            </p>
-                        </div>
+                        showHymnsSkeleton ? null : (
+                            <div className="flex flex-col items-center justify-center py-12 text-stone-500">
+                                <CustomHymnalIcon className="w-8 h-8 mb-3 opacity-40" />
+                                <p className="text-xs text-center">
+                                    {searchQuery
+                                        ? t('hymns.no_results', 'Ничего не найдено')
+                                        : t('hymns.library_empty_desc', 'В этом сборнике нет гимнов')
+                                    }
+                                </p>
+                            </div>
+                        )
                     }
                 />
             )}
+            <SkeletonOverlay show={showHymnsSkeleton} className="flex flex-col">
+                <HymnsBrowserListSkeleton />
+            </SkeletonOverlay>
 
             {infoModal && (
                 <HymnalInfoModal

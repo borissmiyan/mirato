@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/core/utils/cn';
-import { IAudioScope, ISlide, ICanvasSlide, ITimerSlide, IHymnSlide, HymnalAudioVariant } from '@/core/types';
+import { IAudioScope, ISlide, ICanvasSlide, ITimerSlide } from '@/core/types';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { useModalStore, ModalType } from '@/core/store/modalStore';
 import { useSetAtom } from 'jotai';
@@ -13,7 +13,7 @@ import AudioScopeBlock from './AudioScopeBlock';
 import TimerAudioClip from './TimerAudioClip';
 import { findOverlappingScopes } from '../../utils/timelineUtils';
 import { MediaPersistenceService } from '../../services/MediaPersistenceService';
-import { buildHymnalAudioFileId } from '@/features/hymns/services/hymnalAudioCatalog';
+import { useHymnTimelineVirtualScopes } from './hooks/useHymnTimelineVirtualScopes';
 
 /** Width of each slide tile in the timeline (matches SlideTimeline w-32 = 128px) */
 const TILE_WIDTH = 128;
@@ -65,12 +65,14 @@ const AudioTrack: React.FC<AudioTrackProps> = ({ visualTimeline, readOnly = fals
         return Array.from(ids);
     }, [activePresentationId, selectedPresentationId, visualTimeline]);
 
+    const activePresentationIdsKey = activePresentationIds.join(',');
+
     // Live query for all audio scopes in these presentations
     const liveDbScopes = useLiveQuery(
         () => activePresentationIds.length > 0 
             ? db.audioScopes.where('presentationId').anyOf(activePresentationIds).toArray() 
             : [],
-        [activePresentationIds]
+        [activePresentationIdsKey]
     );
     const dbScopes = useMemo(() => liveDbScopes || [], [liveDbScopes]);
 
@@ -89,108 +91,13 @@ const AudioTrack: React.FC<AudioTrackProps> = ({ visualTimeline, readOnly = fals
         return scopes;
     }, [dbScopes, slideToIndexMap]);
 
-    // Fetch referenced hymn presentations for IHymnSlide runs on the timeline
-    const hymnPresIds = useMemo(() => {
-        const ids = new Set<string>();
-        visualTimeline.forEach(item => {
-            if (item.slide?.type === 'hymn') {
-                const hs = item.slide as IHymnSlide;
-                if (hs.includeAudio !== false && hs.hymnPresentationId) {
-                    ids.add(hs.hymnPresentationId);
-                }
-            }
-        });
-        return Array.from(ids);
-    }, [visualTimeline]);
-
-    const referencedHymns = useLiveQuery(
-        () => hymnPresIds.length > 0 ? db.presentationFiles.where('id').anyOf(hymnPresIds).toArray() : [],
-        [hymnPresIds]
+    const { hymnVirtualScopes, handleSwitchHymnRunVariant } = useHymnTimelineVirtualScopes(
+        activePresentationId,
+        activePresentation,
+        visualTimeline,
+        allScopes,
+        updatePresentationSlides
     );
-
-    // Group contiguous IHymnSlide runs into single virtual audio clips so users see Minus/Plus & can switch via right-click
-    const hymnVirtualScopes = useMemo(() => {
-        if (!referencedHymns || referencedHymns.length === 0) return [];
-        const hymnMap = new Map(referencedHymns.map(p => [p.id, p]));
-        const runs: Array<{
-            scope: IAudioScope;
-            startIdx: number;
-            endIdx: number;
-            slideIds: string[];
-        }> = [];
-
-        let i = 0;
-        while (i < visualTimeline.length) {
-            const item = visualTimeline[i];
-            if (item.slide?.type !== 'hymn') {
-                i++;
-                continue;
-            }
-            const firstSlide = item.slide as IHymnSlide;
-            if (firstSlide.includeAudio === false) {
-                i++;
-                continue;
-            }
-            const pres = hymnMap.get(firstSlide.hymnPresentationId);
-            if (!pres?.hymnalId || typeof pres.metadata?.hymnOrder !== 'number') {
-                i++;
-                continue;
-            }
-            const startIdx = i;
-            const slideIds = [firstSlide.id];
-            const variant: HymnalAudioVariant = firstSlide.audioVariant === 'plus' ? 'plus' : 'minus';
-            let j = i + 1;
-            while (j < visualTimeline.length) {
-                const next = visualTimeline[j];
-                if (
-                    next.slide?.type === 'hymn'
-                    && (next.slide as IHymnSlide).hymnPresentationId === firstSlide.hymnPresentationId
-                    && (next.slide as IHymnSlide).includeAudio !== false
-                ) {
-                    slideIds.push(next.slide.id);
-                    j++;
-                } else {
-                    break;
-                }
-            }
-            const endIdx = j - 1;
-            // Skip if an explicit DB audio scope already overlaps this run
-            const overlapped = allScopes.some(s => s.startIdx <= endIdx && s.endIdx >= startIdx);
-            if (!overlapped) {
-                runs.push({
-                    startIdx,
-                    endIdx,
-                    slideIds,
-                    scope: {
-                        id: `hymn-ref-audio:${firstSlide.id}:${variant}`,
-                        presentationId: activePresentationId || '',
-                        startSlideId: firstSlide.id,
-                        endSlideId: visualTimeline[endIdx].slide!.id,
-                        fileId: buildHymnalAudioFileId(pres.hymnalId, pres.metadata.hymnOrder, variant),
-                        fileName: `${pres.name} (${variant === 'plus' ? '+' : '-'}).ogg`,
-                        volume: 1,
-                        loop: false,
-                        strategy: firstSlide.audioStrategy ?? 'auto',
-                        audioVariant: variant,
-                    },
-                });
-            }
-            i = j;
-        }
-        return runs;
-    }, [referencedHymns, visualTimeline, allScopes, activePresentationId]);
-
-    const handleSwitchHymnRunVariant = useCallback(async (slideIds: string[], targetVariant: HymnalAudioVariant) => {
-        if (!activePresentationId || !activePresentation?.slides) return;
-        const idSet = new Set(slideIds);
-        const updatedSlides = activePresentation.slides.map(slide => {
-            if (slide.type === 'hymn' && idSet.has(slide.id)) {
-                return { ...slide, audioVariant: targetVariant };
-            }
-            return slide;
-        });
-        await updatePresentationSlides(activePresentationId, updatedSlides);
-    }, [activePresentationId, activePresentation?.slides, updatePresentationSlides]);
 
     const [isDraggingOver, setIsDraggingOver] = React.useState(false);
 
@@ -421,16 +328,16 @@ const AudioTrack: React.FC<AudioTrackProps> = ({ visualTimeline, readOnly = fals
                 />
             ))}
 
-            {hymnVirtualScopes.map(({ scope, startIdx, endIdx, slideIds }) => (
+            {hymnVirtualScopes.map((run) => (
                 <AudioScopeBlock
-                    key={scope.id}
-                    scope={scope}
-                    startIdx={startIdx}
-                    endIdx={endIdx}
+                    key={run.scope.id}
+                    scope={run.scope}
+                    startIdx={run.startIdx}
+                    endIdx={run.endIdx}
                     visualTimeline={visualTimeline}
                     tileGap={TILE_GAP}
                     readOnly={true}
-                    onSwitchAudioVariant={(targetVariant) => handleSwitchHymnRunVariant(slideIds, targetVariant)}
+                    onSwitchAudioVariant={(targetVariant) => handleSwitchHymnRunVariant(run, targetVariant)}
                 />
             ))}
         </div>

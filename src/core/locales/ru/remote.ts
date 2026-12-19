@@ -37,5 +37,11 @@ export default {
     "previous_slide": "Предыдущий слайд",
     "next_slide": "Следующий слайд",
     "blackout_char": "Ч",
-    "whiteout_char": "Б"
+    "whiteout_char": "Б",
+    "bible_search_placeholder": "Ин 3.16, Рим 8:28-39 или слова стиха...",
+    "bible_search_aria": "Поиск стихов Библии",
+    "clear_search": "Очистить поиск",
+    "bible_search_error": "Ошибка поиска. Проверьте связь с ПК.",
+    "bible_search_empty": "Ничего не найдено",
+    "bible_search_hint": "Например: «Ин 3.16», «Рим 8:28-39», «Пс 22, Пс 90» или слова из стиха"
 };

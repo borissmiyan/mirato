@@ -36,7 +36,7 @@ export interface HymnPickerFooterProps {
     onPickerOpenChange?: (isOpen: boolean) => void;
 }
 
-const formatHymnCount = (count: number, language?: string): string => {
+const formatHymnCount = (count: number, uiLocale: string, language?: string): string => {
     const mod10 = count % 10;
     const mod100 = count % 100;
     const word = mod10 === 1 && mod100 !== 11
@@ -44,7 +44,7 @@ const formatHymnCount = (count: number, language?: string): string => {
         : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20))
             ? 'гимна'
             : 'гимнов';
-    return language ? `${count} ${word} • ${language.toUpperCase()}` : `${count.toLocaleString('ru-RU')} ${word}`;
+    return language ? `${count} ${word} • ${language.toUpperCase()}` : `${count.toLocaleString(uiLocale)} ${word}`;
 };
 
 /**
@@ -57,7 +57,8 @@ export const HymnPickerList: React.FC<HymnPickerListProps> = ({
     selectedHymnPresId,
     onSelectHymn,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const uiLocale = i18n.language || 'en';
     const isAllSelected = !selectedHymnalId || selectedHymnalId === 'ALL';
 
     const getHymnKey = useCallback((h: HymnRowItem) => h.id, []);
@@ -147,7 +148,8 @@ export const HymnPickerFooter: React.FC<HymnPickerFooterProps> = ({
     onSelectHymnalId,
     onPickerOpenChange,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const uiLocale = i18n.language || 'en';
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [triggerRect, setTriggerRect] = useState<DOMRect | null>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -186,9 +188,9 @@ export const HymnPickerFooter: React.FC<HymnPickerFooterProps> = ({
                 }
                 subtitle={
                     isAllSelected
-                        ? formatHymnCount(totalHymnsCount)
+                        ? formatHymnCount(totalHymnsCount, uiLocale)
                         : activeHymnal
-                            ? formatHymnCount(activeHymnal.itemCount, activeHymnal.language || 'ru')
+                            ? formatHymnCount(activeHymnal.itemCount, uiLocale, activeHymnal.language || 'ru')
                             : t('hymns.title', 'Гимны')
                 }
                 coverImageUrl={isAllSelected ? undefined : activeHymnal?.coverImageUrl}

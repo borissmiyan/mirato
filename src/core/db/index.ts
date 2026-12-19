@@ -1,8 +1,8 @@
+// @harness-ignore: storage-cleanup (offline-first desktop app without cloud auth/logout; see .planning/CONTEXT.md)
 import Dexie, { type EntityTable } from 'dexie';
 import { Verse, Book, Translation, IBlock, IPresentationFile, IServiceFile, ITemplate, ILogoEntry, IBackgroundEntry, IMediaItem, IMediaBin, IPresentationBin, IAudioScope } from '../types';
 import { IHymnTheme, IHymnal, IHymnStableIdMap } from '../types/hymn';
 import { IErrorLog } from '../types/error';
-import { INITIAL_DATA } from '../data/bibleData';
 import { extractWords } from '@/features/search/utils/bibleSearchUtils';
 import { DEFAULT_BLOCKS, DEFAULT_TEMPLATES } from '../data/presentationData';
 
@@ -102,9 +102,36 @@ export class ScriptureDatabase extends Dexie {
         this._isInitializing = true;
         try {
             await this.sanitize();
+            await this.cleanupDummyKjvTranslation();
             await this.reindexVerses();
         } finally {
             this._isInitializing = false;
+        }
+    }
+
+    /**
+     * One-time cleanup of the legacy 3-verse dummy KJV placeholder translation.
+     * Never removes a real imported KJV/KJV+ translation (> 15 verses).
+     */
+    private async cleanupDummyKjvTranslation() {
+        try {
+            const done = await this.settings.get('dummy_kjv_cleaned_v1');
+            if (done?.value === true) return;
+
+            const kjv = await this.translations.get('KJV');
+            if (kjv) {
+                const verseCount = await this.verses.where('translationId').equals('KJV').count();
+                if (verseCount <= 15) {
+                    await this.transaction('rw', [this.verses, this.books, this.translations], async () => {
+                        await this.verses.where('translationId').equals('KJV').delete();
+                        await this.books.where('translationId').equals('KJV').delete();
+                        await this.translations.delete('KJV');
+                    });
+                }
+            }
+            await this.settings.put({ key: 'dummy_kjv_cleaned_v1', value: true });
+        } catch (err) {
+            console.error('[DB] Dummy KJV cleanup failed:', err);
         }
     }
 
@@ -266,21 +293,8 @@ export class ScriptureDatabase extends Dexie {
     }
 
     async seed() {
-        // Individual checks for each core table to ensure survivors from older versions get new metadata
-        const transCount = await this.translations.count();
-        if (transCount === 0) {
-            await this.transaction('rw', [this.verses, this.books, this.translations], async () => {
-                await this.translations.add(INITIAL_DATA.translation);
-                await this.books.bulkAdd(INITIAL_DATA.books);
-                // Tokenize initial verses
-                const versesWithWords = INITIAL_DATA.verses.map(v => ({
-                    ...v,
-                    words: extractWords(v.text)
-                }));
-                await this.verses.bulkAdd(versesWithWords);
-            });
-        }
-
+        // Bible translations are now installed via Onboarding (online catalog or offline .mrta/.SQLite3)
+        // rather than seeding a 3-verse dummy KJV placeholder.
         const blocksCount = await this.blocks.count();
         if (blocksCount === 0) {
             await this.blocks.bulkAdd(DEFAULT_BLOCKS);

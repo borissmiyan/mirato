@@ -16,13 +16,18 @@ export const useDisplayStore = create<DisplayState>((set) => ({
             const electron = window.electron;
 
             // Initial aspect ratio fetch if possible
-            electron.ipcRenderer.invoke<Array<{ bounds: { x: number; y: number; width: number; height: number } }>>('get-displays').then((displays) => {
-                const external = displays?.find(d => d.bounds.x !== 0 || d.bounds.y !== 0);
-                const target = external || displays?.[0];
-                if (target) {
-                    set({ aspectRatio: target.bounds.width / target.bounds.height });
+            void (async () => {
+                try {
+                    const displays = await electron.ipcRenderer.invoke<Array<{ bounds: { x: number; y: number; width: number; height: number } }>>('get-displays');
+                    const external = displays?.find(d => d.bounds.x !== 0 || d.bounds.y !== 0);
+                    const target = external || displays?.[0];
+                    if (target) {
+                        set({ aspectRatio: target.bounds.width / target.bounds.height });
+                    }
+                } catch (err) {
+                    console.warn('[displayStore] Failed to fetch initial displays:', err);
                 }
-            });
+            })();
 
             // Listen for changes
             const removeListener = electron.ipcRenderer.on('on-aspect-ratio-changed', (ratio: unknown) => {

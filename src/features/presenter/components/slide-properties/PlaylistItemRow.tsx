@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React from 'react';
 import { cn } from '@/core/utils/cn';
 import { useLiveQuery } from 'dexie-react-hooks';

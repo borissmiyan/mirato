@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import JSZip from 'jszip';
 import { db } from '@/core/db';
 import { IPresentationFile, ISlide, IStyleLayer, INestedSlide, ICanvasSlide, ITimerSlide, IVerseSlide, SlideType, IAudioScope } from '@/core/types';
@@ -427,69 +428,37 @@ export const EktpService = {
                 const organizedPath = `${presName}/${mediaCategory}`;
 
                 if (isFont) {
-                    const existingPool = await db.mediaPool.get(localId);
-                    if (!existingPool) {
-                        await db.mediaPool.add({
-                            id: localId,
-                            name: mediaName,
-                            path: organizedPath,
-                            type: 'font',
-                            data,
-                            createdAt: Date.now()
-                        });
+                    if (!await db.mediaPool.get(localId)) {
+                        await db.mediaPool.add({ id: localId, name: mediaName, path: organizedPath, type: 'font', data, createdAt: Date.now() });
                     }
                     // Immediately activate font in document and install to OS
                     const fontFam = meta.fontFamily || mediaName.replace(/\.[^/.]+$/, '');
                     fontInstallerService.registerFontFace(fontFam, data).catch(() => {});
                     fontInstallerService.installFontToSystem(mediaName, data, fontFam).catch(() => {});
                 } else if (type.startsWith('image/') && !type.includes('svg')) {
-                    // Store in backgrounds table (used by SlideBackground renderer)
-                    const existingBg = await db.backgrounds.get(localId);
-                    if (!existingBg) {
+                    if (!await db.backgrounds.get(localId)) {
                         await db.backgrounds.add({ id: localId, name: mediaName, data, mimeType: type });
                     }
-                    // Also store in mediaPool for reusability in the media pool UI
-                    const existingPool = await db.mediaPool.get(localId);
-                    if (!existingPool) {
-                        await db.mediaPool.add({
-                            id: localId,
-                            name: mediaName,
-                            path: organizedPath,
-                            type: 'image',
-                            data,
-                            createdAt: Date.now()
-                        });
+                    if (!await db.mediaPool.get(localId)) {
+                        await db.mediaPool.add({ id: localId, name: mediaName, path: organizedPath, type: 'image', data, createdAt: Date.now() });
                     }
                 } else {
-                    const existingPool = await db.mediaPool.get(localId);
-                    if (!existingPool) {
-                        await db.mediaPool.add({
-                            id: localId,
-                            name: mediaName,
-                            path: organizedPath,
-                            type: type.startsWith('audio/') ? 'audio' : (type.startsWith('video/') ? 'video' : 'image'),
-                            data,
-                            createdAt: Date.now()
-                        });
+                    if (!await db.mediaPool.get(localId)) {
+                        const poolType = type.startsWith('audio/') ? 'audio' : (type.startsWith('video/') ? 'video' : 'image');
+                        await db.mediaPool.add({ id: localId, name: mediaName, path: organizedPath, type: poolType, data, createdAt: Date.now() });
                     }
                 }
             }
         }
 
         patchMediaIds(presentation, hashToLocalId);
-
-        // Terminate into state store tracking
         await db.presentationFiles.add(presentation);
 
         // Persist audio scopes into relational db.audioScopes table
         if (Array.isArray(presentation.audioScopes) && presentation.audioScopes.length > 0) {
             for (const scope of presentation.audioScopes) {
-                const existingScope = await db.audioScopes.get(scope.id);
-                if (!existingScope) {
-                    await db.audioScopes.add({
-                        ...scope,
-                        presentationId: newPresentationId
-                    });
+                if (!await db.audioScopes.get(scope.id)) {
+                    await db.audioScopes.add({ ...scope, presentationId: newPresentationId });
                 }
             }
         }

@@ -44,7 +44,8 @@ export const wakeLockService = {
 
         try {
             if (enabled) {
-                if (!wakeLock) {
+                const isVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
+                if (!wakeLock && isVisible) {
                     wakeLock = await navigator.wakeLock.request('screen');
                     console.log('[WakeLockService] Web wake lock acquired');
                     
@@ -73,7 +74,12 @@ export const wakeLockService = {
                 }
             }
         } catch (error) {
-            console.error('[WakeLockService] Failed to set Web wake lock:', error);
+            const errorName = error instanceof Error ? error.name : (error as { name?: string } | null)?.name;
+            if (errorName === 'NotAllowedError') {
+                console.warn('[WakeLockService] Web wake lock permission denied:', error);
+            } else {
+                console.error('[WakeLockService] Failed to set Web wake lock:', error);
+            }
         }
     },
 

@@ -62,14 +62,29 @@ export async function executePresentationHotkeys(
     const isCanvasTarget = !isTimelineHovered && (area === 'canvas' || isPreviewHovered);
 
     const {
-        previewSlideId, liveSlideId, selectedPresentationId, duplicateSlide, duplicateSlides,
+        previewSlideId, liveSlideId, selectedPresentationId, activePresentationId,
+        navigationParentSlideId, presentationStack,
+        duplicateSlide, duplicateSlides,
         duplicateCanvasItems, duplicateAudioScope, moveSlide, moveSlides,
         removeSlide, removeSlides, removeCanvasItem, selectedSlideIds,
         selectedAudioScopeId, removeAudioScope, addCanvasItem
     } = usePresentationStore.getState();
 
-    // Built-in bundled hymns are strictly read-only — block all editing/deletion/reordering hotkeys
-    if (selectedPresentationId && await isBuiltInHymnPresentation(selectedPresentationId)) {
+    const isSelectedBuiltInHymn = Boolean(selectedPresentationId && await isBuiltInHymnPresentation(selectedPresentationId));
+    const rootContainerSlideId = (presentationStack && presentationStack.length > 0)
+        ? presentationStack[0].parentNestedSlideId
+        : navigationParentSlideId;
+    const isNestedInsideEditableRoot = Boolean(
+        isSelectedBuiltInHymn
+        && activePresentationId
+        && activePresentationId !== selectedPresentationId
+        && rootContainerSlideId
+        && !(await isBuiltInHymnPresentation(activePresentationId))
+    );
+
+    // Built-in bundled hymns opened directly (Hymns mode) are strictly read-only.
+    // When embedded inside an editable presentation timeline, allow reordering/deleting the container slide.
+    if (isSelectedBuiltInHymn && !isNestedInsideEditableRoot) {
         return false;
     }
 
@@ -87,6 +102,12 @@ export async function executePresentationHotkeys(
         } else if (area === 'audio' && selectedAudioScopeId) {
             const newId = await duplicateAudioScope(selectedAudioScopeId);
             if (newId) usePresentationStore.getState().selectAudioScope(newId);
+            return true;
+        } else if ((isTimelineHovered || area === 'timeline') && isNestedInsideEditableRoot && activePresentationId && rootContainerSlideId) {
+            e.preventDefault?.();
+            confirmSlideDeletionIfNeeded([rootContainerSlideId], liveSlideId, () =>
+                removeSlide(activePresentationId, rootContainerSlideId)
+            );
             return true;
         } else if ((isTimelineHovered || area === 'timeline') && selectedPresentationId) {
             if (selectedSlideIds.length > 0) {
@@ -319,6 +340,11 @@ export async function executePresentationHotkeys(
                 : (e.altKey || e.shiftKey ? 'front' : 'forward');
             await reorderCanvasLayers(previewSlideId, selectedCanvasItemIds, action);
             return true;
+        } else if (isNestedInsideEditableRoot && activePresentationId && rootContainerSlideId) {
+            e.preventDefault?.();
+            const direction = isLeft ? (e.shiftKey ? 'start' : 'back') : (e.shiftKey ? 'end' : 'forth');
+            await moveSlide(activePresentationId, rootContainerSlideId, direction);
+            return true;
         } else if (selectedPresentationId) {
             e.preventDefault?.();
             const direction = isLeft ? (e.shiftKey ? 'start' : 'back') : (e.shiftKey ? 'end' : 'forth');
@@ -343,6 +369,12 @@ export async function executePresentationHotkeys(
         } else if (area === 'audio' && selectedAudioScopeId) {
             e.preventDefault?.();
             await removeAudioScope(selectedAudioScopeId);
+            return true;
+        } else if ((isTimelineHovered || area === 'timeline') && isNestedInsideEditableRoot && activePresentationId && rootContainerSlideId) {
+            e.preventDefault?.();
+            confirmSlideDeletionIfNeeded([rootContainerSlideId], liveSlideId, () =>
+                removeSlide(activePresentationId, rootContainerSlideId)
+            );
             return true;
         } else if ((isTimelineHovered || area === 'timeline') && selectedPresentationId) {
             e.preventDefault?.();

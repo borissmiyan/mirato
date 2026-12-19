@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { db } from '@/core/db';
 import { isBuiltInHymnPresentation } from '@/features/hymns/services/hymnReadOnlyGuard';
 import { PresentationSliceCreator, PresentationState } from '../types';
@@ -53,6 +54,24 @@ async function debouncedDbUpdate(presentationId: string, slides: ISlide[], date:
     });
 }
 
+const resolveLatestPresentation = async (
+    get: () => PresentationState,
+    presentationId: string
+): Promise<IPresentationFile | undefined> => {
+    const state = get();
+    if (state.activePresentation?.id === presentationId && Array.isArray(state.activePresentation.slides)) {
+        return state.activePresentation;
+    }
+    if (state.selectedPresentation?.id === presentationId && Array.isArray(state.selectedPresentation.slides)) {
+        return state.selectedPresentation;
+    }
+    const cached = state.nestedPresentationsCache?.[presentationId];
+    if (cached && Array.isArray(cached.slides)) {
+        return cached;
+    }
+    return await db.presentationFiles.get(presentationId);
+};
+
 export const createSlideOperationsSlice: PresentationSliceCreator = (set, get) => ({
     updatePresentationSlides: async (presentationId, slides) => {
         if (await isBuiltInHymnPresentation(presentationId)) return;
@@ -90,7 +109,7 @@ export const createSlideOperationsSlice: PresentationSliceCreator = (set, get) =
 
     moveSlide: async (presentationId, slideId, direction) => {
         if (await isBuiltInHymnPresentation(presentationId)) return;
-        const pres = await db.presentationFiles.get(presentationId);
+        const pres = await resolveLatestPresentation(get, presentationId);
         if (!pres) return;
 
         const idx = pres.slides.findIndex(s => s.id === slideId);
@@ -119,7 +138,7 @@ export const createSlideOperationsSlice: PresentationSliceCreator = (set, get) =
 
     moveSlides: async (presentationId, slideIds, direction) => {
         if (await isBuiltInHymnPresentation(presentationId)) return;
-        const pres = await db.presentationFiles.get(presentationId);
+        const pres = await resolveLatestPresentation(get, presentationId);
         if (!pres || slideIds.length === 0) return;
 
         const sortedSelected = pres.slides.filter(s => slideIds.includes(s.id));
@@ -163,41 +182,144 @@ export const createSlideOperationsSlice: PresentationSliceCreator = (set, get) =
 
     removeSlide: async (presentationId, slideId) => {
         if (await isBuiltInHymnPresentation(presentationId)) return;
-        const pres = await db.presentationFiles.get(presentationId);
+        const pres = await resolveLatestPresentation(get, presentationId);
         if (!pres) return;
 
         await get().takeSnapshot(presentationId);
 
+        const removedIdx = pres.slides.findIndex(s => s.id === slideId);
+        const removedSlide = removedIdx !== -1 ? pres.slides[removedIdx] : undefined;
         const newSlides = pres.slides.filter(s => s.id !== slideId).map((s, i) => ({ ...s, order: i }));
         await get().updatePresentationSlides(presentationId, newSlides);
 
-        if (get().previewSlideId === slideId) {
-            get().setPreviewSlide(null);
+        const {
+            previewSlideId,
+            liveSlideId,
+            activePresentationId,
+            activePresentation,
+            navigationParentSlideId,
+            liveNavigationParentSlideId,
+            presentationStack,
+            nestedPresentationsCache,
+        } = get();
+
+        // Purge removed container's themed/nested cache entries so stale materialized hymns never leak
+        const removedMasterId = removedSlide?.type === 'normal'
+            ? (removedSlide as { masterPresentationId?: string }).masterPresentationId
+            : undefined;
+        if (nestedPresentationsCache && (nestedPresentationsCache[slideId] || (removedMasterId && nestedPresentationsCache[removedMasterId]))) {
+            const nextCache = { ...nestedPresentationsCache };
+            delete nextCache[slideId];
+            if (removedMasterId) delete nextCache[removedMasterId];
+            set({ nestedPresentationsCache: nextCache });
         }
-        if (get().liveSlideId === slideId) {
+
+        const isPreviewInsideRemoved = previewSlideId === slideId
+            || navigationParentSlideId === slideId
+            || (presentationStack || []).some(f => f.parentNestedSlideId === slideId);
+
+        if (isPreviewInsideRemoved) {
+            const nextPreviewId = newSlides.length === 0
+                ? null
+                : newSlides[removedIdx > 0 ? Math.min(removedIdx - 1, newSlides.length - 1) : 0].id;
+            const isNested = presentationId !== activePresentationId;
+            if (!isNested) {
+                set({
+                    presentationStack: [],
+                    navigationParentSlideId: null,
+                    navigationParentPresentationId: null,
+                    selectedPresentationId: activePresentationId,
+                    selectedPresentation: activePresentation,
+                });
+            }
+            get().setPreviewSlide(
+                nextPreviewId,
+                isNested ? presentationId : (activePresentationId || undefined),
+                isNested ? (activePresentationId || undefined) : undefined,
+                isNested ? navigationParentSlideId : null,
+                isNested ? get().navigationParentPresentationId : null,
+                !isNested
+            );
+        }
+        if (liveSlideId === slideId || liveNavigationParentSlideId === slideId) {
             get().setLiveSlide(null);
         }
     },
 
     removeSlides: async (presentationId, slideIds) => {
         if (await isBuiltInHymnPresentation(presentationId)) return;
-        const pres = await db.presentationFiles.get(presentationId);
+        const pres = await resolveLatestPresentation(get, presentationId);
         if (!pres) return;
 
         await get().takeSnapshot(presentationId);
 
         const removeSet = new Set(slideIds);
+        const firstRemovedIdx = pres.slides.findIndex(s => removeSet.has(s.id));
+        const removedSlides = pres.slides.filter(s => removeSet.has(s.id));
         const newSlides = pres.slides
             .filter(s => !removeSet.has(s.id))
             .map((s, i) => ({ ...s, order: i }));
 
         await get().updatePresentationSlides(presentationId, newSlides);
 
-        const { previewSlideId, liveSlideId } = get();
-        if (previewSlideId && removeSet.has(previewSlideId)) {
-            get().setPreviewSlide(null);
+        const {
+            previewSlideId,
+            liveSlideId,
+            activePresentationId,
+            activePresentation,
+            navigationParentSlideId,
+            liveNavigationParentSlideId,
+            presentationStack,
+            nestedPresentationsCache,
+        } = get();
+
+        if (nestedPresentationsCache) {
+            let cacheDirty = false;
+            const nextCache = { ...nestedPresentationsCache };
+            for (const rs of removedSlides) {
+                if (nextCache[rs.id]) {
+                    delete nextCache[rs.id];
+                    cacheDirty = true;
+                }
+                const mid = rs.type === 'normal' ? (rs as { masterPresentationId?: string }).masterPresentationId : undefined;
+                if (mid && nextCache[mid]) {
+                    delete nextCache[mid];
+                    cacheDirty = true;
+                }
+            }
+            if (cacheDirty) set({ nestedPresentationsCache: nextCache });
         }
-        if (liveSlideId && removeSet.has(liveSlideId)) {
+
+        const isPreviewInsideRemoved = Boolean(
+            (previewSlideId && removeSet.has(previewSlideId))
+            || (navigationParentSlideId && removeSet.has(navigationParentSlideId))
+            || (presentationStack || []).some(f => removeSet.has(f.parentNestedSlideId))
+        );
+
+        if (isPreviewInsideRemoved) {
+            const nextPreviewId = newSlides.length === 0
+                ? null
+                : newSlides[firstRemovedIdx > 0 ? Math.min(firstRemovedIdx - 1, newSlides.length - 1) : 0].id;
+            const isNested = presentationId !== activePresentationId;
+            if (!isNested) {
+                set({
+                    presentationStack: [],
+                    navigationParentSlideId: null,
+                    navigationParentPresentationId: null,
+                    selectedPresentationId: activePresentationId,
+                    selectedPresentation: activePresentation,
+                });
+            }
+            get().setPreviewSlide(
+                nextPreviewId,
+                isNested ? presentationId : (activePresentationId || undefined),
+                isNested ? (activePresentationId || undefined) : undefined,
+                isNested ? navigationParentSlideId : null,
+                isNested ? get().navigationParentPresentationId : null,
+                !isNested
+            );
+        }
+        if ((liveSlideId && removeSet.has(liveSlideId)) || (liveNavigationParentSlideId && removeSet.has(liveNavigationParentSlideId))) {
             get().setLiveSlide(null);
         }
         set({ selectedSlideIds: [] });

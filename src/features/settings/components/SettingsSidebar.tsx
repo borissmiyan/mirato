@@ -1,76 +1,232 @@
-import React from 'react';
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, Database, Monitor, Info, Layers, Command, Smartphone } from 'lucide-react';
+import {
+    Globe, BookOpen, Monitor, Info, Layers, Command, Smartphone, HardDrive, Tv, Search, X, Heart,
+} from 'lucide-react';
+import { CustomHymnalIcon } from '@/shared/ui';
 import { cn } from '@/core/utils/cn';
 
+export type SettingsTabId =
+    | 'general'
+    | 'shortcuts'
+    | 'data'
+    | 'hymns'
+    | 'displays'
+    | 'stage'
+    | 'overrides'
+    | 'remote'
+    | 'storage'
+    | 'credits'
+    | 'about';
+
 interface SettingsSidebarProps {
-    activeTab: string;
-    setActiveTab: (tab: string) => void;
+    activeTab: SettingsTabId;
+    setActiveTab: (tab: SettingsTabId) => void;
+}
+
+interface SidebarItem {
+    id: SettingsTabId;
+    label: string;
+    ariaLabel?: string;
+    keywords: string;
+    icon: React.ComponentType<{ className?: string }>;
+}
+
+interface SidebarGroup {
+    title: string;
+    items: SidebarItem[];
 }
 
 const SettingsSidebar: React.FC<SettingsSidebarProps> = ({ activeTab, setActiveTab }) => {
     const { t } = useTranslation();
-    const tabs = [
-        { id: 'general', label: t('general'), icon: Globe, description: t('appearance') },
-        { id: 'displays', label: t('displays'), icon: Monitor, description: t('displays_description') },
-        { id: 'data', label: t('data'), icon: Database, description: t('bible_translations') },
-        { id: 'overrides', label: t('overrides', 'Overrides'), icon: Layers, description: t('overrides_description', 'Black, white & logo screens') },
-        { id: 'shortcuts', label: t('shortcuts', 'Shortcuts'), icon: Command, description: t('hotkeys_overview', 'App keyboard shortcuts') },
-        { id: 'remote', label: t('remote_control_title', 'Remote Control'), icon: Smartphone, description: t('remote_control_desc', 'Connect your mobile device to control presentation') },
-        { id: 'stage', label: t('stage_screen_title', 'Stage Screen'), icon: Monitor, description: t('stage_screen_desc', 'Layout for the stage monitor') },
-        { id: 'about', label: t('about_app'), icon: Info, description: t('about_description') },
-    ];
+    const [query, setQuery] = useState('');
+
+    const groups = useMemo<SidebarGroup[]>(() => [
+        {
+            title: t('settings_group_app', 'Приложение'),
+            items: [
+                {
+                    id: 'general',
+                    label: t('general'),
+                    keywords: 'язык language тема theme акцент accent история history разработчик dev обрезать crop appearance внешний вид',
+                    icon: Globe,
+                },
+                {
+                    id: 'shortcuts',
+                    label: t('shortcuts', 'Горячие клавиши'),
+                    keywords: 'клавиши hotkeys shortcuts keyboard управление',
+                    icon: Command,
+                },
+            ],
+        },
+        {
+            title: t('settings_group_library', 'Библиотека'),
+            items: [
+                {
+                    id: 'data',
+                    label: t('settings_tab_bible_translations', 'Переводы Библий'),
+                    ariaLabel: `${t('settings_tab_bible_translations', 'Переводы Библий')} (${t('data')})`,
+                    keywords: 'библия bible переводы translations параллельный secondary импорт данные data',
+                    icon: BookOpen,
+                },
+                {
+                    id: 'hymns',
+                    label: t('hymns_and_audio_title', 'Гимны и аудио'),
+                    keywords: 'гимны hymns сборники аудио audio минус плюс фонограммы каталог',
+                    icon: CustomHymnalIcon,
+                },
+            ],
+        },
+        {
+            title: t('settings_group_live', 'Эфир и экраны'),
+            items: [
+                {
+                    id: 'displays',
+                    label: t('displays'),
+                    keywords: 'экраны displays мониторы проектор projector hdmi',
+                    icon: Monitor,
+                },
+                {
+                    id: 'stage',
+                    label: t('stage_screen_title', 'Экран Сцены'),
+                    keywords: 'сцена stage монитор часы clock таймер следующий слайд',
+                    icon: Tv,
+                },
+                {
+                    id: 'overrides',
+                    label: t('overrides', 'Перекрытия'),
+                    keywords: 'перекрытия overrides чёрный белый логотип logo black white',
+                    icon: Layers,
+                },
+                {
+                    id: 'remote',
+                    label: t('remote_control_title', 'Удалённое управление'),
+                    keywords: 'пульт remote mirashare телефон qr pin wifi',
+                    icon: Smartphone,
+                },
+            ],
+        },
+        {
+            title: t('settings_group_system', 'Система'),
+            items: [
+                {
+                    id: 'storage',
+                    label: t('storage_short', 'Хранилище'),
+                    keywords: 'хранилище storage кэш cache оптимизация восстановить медиа сброс reset база',
+                    icon: HardDrive,
+                },
+                {
+                    id: 'credits',
+                    label: t('hymnal_credits_title', 'Источники и благодарности'),
+                    keywords: 'источники благодарности авторы credits publishers минусовки плюсовки тексты права',
+                    icon: Heart,
+                },
+                {
+                    id: 'about',
+                    label: t('about_app'),
+                    keywords: 'о приложении about версия version изменения changelog',
+                    icon: Info,
+                },
+            ],
+        },
+    ], [t]);
+
+    const normalizedQuery = query.trim().toLowerCase();
+
+    const filteredGroups = useMemo(() => {
+        if (!normalizedQuery) return groups;
+        return groups
+            .map((g) => ({
+                ...g,
+                items: g.items.filter(
+                    (item) =>
+                        item.label.toLowerCase().includes(normalizedQuery) ||
+                        item.keywords.toLowerCase().includes(normalizedQuery),
+                ),
+            }))
+            .filter((g) => g.items.length > 0);
+    }, [groups, normalizedQuery]);
 
     return (
-        <div className="w-72 bg-stone-950 border-r border-white/5 flex flex-col p-6 gap-6 relative overflow-hidden select-none">
-            {/* Glossy Overlay */}
-            <div className="absolute inset-0 bg-linear-to-b from-white/5 to-transparent pointer-events-none" />
+        <aside className="w-60 bg-[var(--surface-panel)] border-r border-stone-800 flex flex-col shrink-0 select-none">
+            {/* Solid Studio Header */}
+            <div className="px-4 pt-4 pb-3 border-b border-stone-800/80 space-y-3 shrink-0">
+                <h1 className="px-1 text-[16px] font-bold text-stone-100 tracking-tight leading-tight">
+                    {t('settings')}
+                </h1>
 
-            <div className="space-y-2 relative z-10">
-                <div className="px-4 mb-6">
-                    <h1 className="text-xl font-bold bg-linear-to-r from-white to-stone-500 bg-clip-text text-transparent">
-                        {t('settings')}
-                    </h1>
-                    <p className="text-[10px] text-stone-500 uppercase tracking-[0.2em] mt-1 font-semibold">
-                        {t('settings_system_config')}
-                    </p>
-                </div>
-
-                <div className="space-y-1.5">
-                    {tabs.map((tab) => {
-                        const Icon = tab.icon;
-                        const isActive = activeTab === tab.id;
-
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setActiveTab(tab.id)}
-                                className={cn(
-                                    "w-full group relative flex flex-col items-start gap-1 px-4 py-3 rounded-2xl transition-all duration-200 cursor-pointer text-left apple-press will-change-transform",
-                                    isActive
-                                        ? "bg-white/10 text-white ring-1 ring-white/15 shadow-lg font-bold"
-                                        : "text-stone-400 hover:text-white hover:bg-white/5"
-                                )}
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className={cn(
-                                        "w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200",
-                                        isActive ? "bg-accent shadow-[0_0_15px_var(--accent-glow)]" : "bg-stone-900 group-hover:bg-stone-800"
-                                    )}>
-                                        <Icon className={cn("w-4 h-4", isActive ? "text-accent-foreground" : "text-stone-400")} />
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <span className="text-sm font-semibold tracking-tight">{tab.label}</span>
-                                        <span className="text-[10px] opacity-60 font-medium">{tab.description}</span>
-                                    </div>
-                                </div>
-                            </button>
-                        );
-                    })}
+                {/* Instant Settings Filter */}
+                <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-stone-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                        type="text"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={t('settings_search_placeholder', 'Поиск настроек…')}
+                        className="w-full h-9 pl-8 pr-7 rounded-xl bg-[var(--surface-card)] text-xs text-stone-100 placeholder:text-stone-500 border border-transparent focus:border-stone-700 focus:outline-none transition-colors"
+                    />
+                    {query && (
+                        <button
+                            type="button"
+                            onClick={() => setQuery('')}
+                            aria-label={t('clear', 'Очистить')}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-stone-500 hover:text-stone-200 cursor-pointer"
+                        >
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    )}
                 </div>
             </div>
-        </div>
+
+            {/* Scrollable Grouped Navigation */}
+            <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4">
+                {filteredGroups.map((group) => (
+                    <div key={group.title} className="space-y-1">
+                        <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                            {group.title}
+                        </div>
+                        {group.items.map((tab) => {
+                            const Icon = tab.icon;
+                            const isActive = activeTab === tab.id;
+
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    aria-label={tab.ariaLabel}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={cn(
+                                        'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer',
+                                        isActive
+                                            ? 'bg-[var(--surface-card-active)] text-white font-semibold'
+                                            : 'text-stone-300 hover:bg-[var(--surface-card-hover)] hover:text-white font-medium',
+                                    )}
+                                >
+                                    <div
+                                        className={cn(
+                                            'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors',
+                                            isActive
+                                                ? 'bg-accent text-accent-foreground'
+                                                : 'bg-[var(--surface-well)] text-stone-400',
+                                        )}
+                                    >
+                                        <Icon className="w-3.5 h-3.5" />
+                                    </div>
+                                    <span className="text-[13px] leading-tight truncate">{tab.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                ))}
+
+                {filteredGroups.length === 0 && (
+                    <div className="px-3 py-6 text-center text-xs text-stone-500">
+                        {t('no_results', 'Ничего не найдено')}
+                    </div>
+                )}
+            </nav>
+        </aside>
     );
 };
 

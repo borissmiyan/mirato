@@ -312,7 +312,7 @@ const StageView: React.FC = () => {
     };
 
     return (
-        <div className="w-screen h-screen overflow-hidden bg-stone-950 relative">
+        <div className="w-screen h-dvh overflow-hidden bg-stone-950 relative">
             <div 
                 className="w-full h-full p-8 grid"
                 style={{
@@ -324,12 +324,12 @@ const StageView: React.FC = () => {
                 {layout.map(renderCard)}
             </div>
 
-            {/* AirDeck PIN Floating Badge for Speaker */}
+            {/* MiraShare PIN Floating Badge for Speaker */}
             {serverInfo?.pin && !relayStream && (
                 <div className="absolute top-4 right-4 z-50 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-stone-900/90 border border-amber-500/30 text-stone-200 shadow-2xl backdrop-blur-xl animate-in fade-in">
                     <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0" />
                     <div className="flex items-center gap-2">
-                        <span className="text-xs uppercase tracking-widest text-stone-400 font-bold">AirDeck PIN:</span>
+                        <span className="text-xs uppercase tracking-widest text-stone-400 font-bold">MiraShare PIN:</span>
                         <span className="px-2.5 py-0.5 rounded-xl bg-black font-sans tabular-nums font-black text-white text-base tracking-widest border border-white/10">
                             {serverInfo.pin}
                         </span>

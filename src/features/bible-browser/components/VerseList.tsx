@@ -11,7 +11,8 @@ import { VerseItem } from './VerseItem';
 import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
 import TranslationPicker from '@/shared/ui/TranslationPicker';
 import IconButton from '@/shared/ui/IconButton';
-import { CustomScriptureStackIcon, EmptyState, Badge, NavigationSelectorCard, VirtualList, VirtualListHandle } from '@/shared/ui';
+import { CustomScriptureStackIcon, EmptyState, Badge, NavigationSelectorCard } from '@/shared/ui';
+import { VerseListSkeleton, SkeletonOverlay, isForceSkeletonMode } from '@/app/components/ModeScreenSkeletons';
 import { getBookName } from '@/core/data/bookData';
 import { cn } from '@/core/utils/cn';
 
@@ -20,42 +21,32 @@ const VerseList: React.FC = () => {
   const {
     activeVerse,
     clickVerse,
-    commitToProjector,
     currentBookId,
     currentChapter,
     updateVerseText,
     currentTranslationId,
     secondTranslationId,
     setSecondTranslation,
-    navigateNext,
-    navigatePrev,
     selectedVerses,
-    setSelectedVerses,
     toggleVerseSelection,
     selectVerseRange,
     isMultiVerseMode,
-    projectorIsLive,
     exitMultiVerseMode,
     lastClickedVerseId,
     setLastClickedVerseId,
   } = useBibleStore(useShallow(s => ({
     activeVerse: s.activeVerse,
     clickVerse: s.clickVerse,
-    commitToProjector: s.commitToProjector,
     currentBookId: s.currentBookId,
     currentChapter: s.currentChapter,
     updateVerseText: s.updateVerseText,
     currentTranslationId: s.currentTranslationId,
     secondTranslationId: s.secondTranslationId,
     setSecondTranslation: s.setSecondTranslation,
-    navigateNext: s.navigateNext,
-    navigatePrev: s.navigatePrev,
     selectedVerses: s.selectedVerses,
-    setSelectedVerses: s.setSelectedVerses,
     toggleVerseSelection: s.toggleVerseSelection,
     selectVerseRange: s.selectVerseRange,
     isMultiVerseMode: s.isMultiVerseMode,
-    projectorIsLive: s.projectorIsLive,
     exitMultiVerseMode: s.exitMultiVerseMode,
     lastClickedVerseId: s.lastClickedVerseId,
     setLastClickedVerseId: s.setLastClickedVerseId,
@@ -81,64 +72,26 @@ const VerseList: React.FC = () => {
   );
   const verses = useMemo(() => liveVerses || [], [liveVerses]);
 
-  const listRef = useRef<VirtualListHandle>(null);
-
-  const getItemKey = useCallback(
-    (verse: Verse, index: number) =>
-      verse.id ?? `${verse.translationId}-${verse.bookId}-${verse.chapter}-${verse.verseNumber}-${index}`,
-    []
-  );
-
-  const estimateSize = useCallback(
-    (index: number) => {
-      const textLen = verses[index]?.text?.length ?? 80;
-      const estimatedLines = Math.max(1, Math.ceil(textLen / 42));
-      return 34 + estimatedLines * 29;
-    },
-    [verses]
-  );
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const hasScrolledOnceRef = useRef(false);
 
   const activeVerseId = activeVerse?.id;
   useEffect(() => {
-    if (activeVerseId) {
-      const idx = verses.findIndex(v => v.id === activeVerseId);
-      if (idx !== -1) {
-        listRef.current?.scrollToIndex(idx, 'center', 'smooth');
-      }
+    if (!activeVerseId || !scrollContainerRef.current) return;
+    const el = scrollContainerRef.current.querySelector(`[data-verse-id="${activeVerseId}"]`);
+    if (el instanceof HTMLElement) {
+      el.scrollIntoView({ block: 'center', behavior: hasScrolledOnceRef.current ? 'smooth' : 'instant' });
+      hasScrolledOnceRef.current = true;
     }
   }, [activeVerseId, verses]);
 
-  const lang = useMemo(() => i18n.language?.substring(0, 2) || 'en', [i18n.language]);
-
-  // ─── Keyboard ────────────────────────────────────────────────────────────
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (editingId !== null) return;
-      const target = e.target;
-      if (target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [currentTranslationId, currentBookId, currentChapter]);
 
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        commitToProjector();
-        return;
-      }
-
-      if (isMultiVerseMode || selectedVerses.length >= 2) {
-        if (e.key.startsWith('Arrow')) return;
-      }
-
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        navigateNext();
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        navigatePrev();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [editingId, selectedVerses, isMultiVerseMode, commitToProjector, navigateNext, navigatePrev]);
+  const lang = useMemo(() => i18n.language?.substring(0, 2) || 'en', [i18n.language]);
 
   // ─── Clicks ───────────────────────────────────────────────────────────────
   const handleSelect = useCallback((verse: Verse, e: React.MouseEvent) => {
@@ -215,7 +168,7 @@ const VerseList: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-stone-900 border-r border-white/5 overflow-hidden">
-      <div className="p-4 border-b border-white/5 flex justify-between items-center bg-stone-950">
+      <div className="p-4 border-b border-white/5 flex justify-between items-center bg-stone-900">
         <div className="flex items-center gap-2">
           <div className="p-1.5 bg-accent/20 rounded-xl">
             <CustomScriptureStackIcon className="w-4 h-4 text-accent" />
@@ -225,45 +178,55 @@ const VerseList: React.FC = () => {
         <Badge size="xs" variant="secondary">{verses.length}</Badge>
       </div>
 
-      <VirtualList
-        listRef={listRef}
-        items={verses}
-        getItemKey={getItemKey}
-        estimateItemHeight={estimateSize}
-        gap={6}
-        overscan={8}
-        resetKey={`${currentTranslationId}:${currentBookId}:${currentChapter}`}
-        className={cn('px-2.5 py-2.5', isDragging && 'select-none is-dragging')}
-        renderItem={(verse) =>
-          editingId === verse.id ? (
-            <VerseEditor
-              verse={verse}
-              onSave={handleSave}
-              onCancel={() => setEditingId(null)}
-            />
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          ref={scrollContainerRef}
+          className={cn('flex-1 min-h-0 overflow-y-auto px-2.5 py-2.5 space-y-1.5 select-none', isDragging && 'is-dragging')}
+        >
+          {verses.length === 0 && liveVerses !== undefined ? (
+            <div className="py-16">
+              <EmptyState
+                icon={List}
+                title={t('no_verses_found', 'No verses found for this chapter')}
+                size="sm"
+                border="none"
+              />
+            </div>
           ) : (
-            <VerseItem
-              verse={verse}
-              isActive={activeVerse?.id === verse.id}
-              isSelected={selectedVerses.some(v => v.id === verse.id)}
-              onSelect={handleSelect}
-              onMouseDown={handleMouseDown}
-              onMouseEnter={handleMouseEnter}
-              onContextMenu={handleContextMenu}
-            />
-          )
-        }
-        emptyState={
-          <div className="py-16">
-            <EmptyState
-              icon={List}
-              title={t('no_verses_found', 'No verses found for this chapter')}
-              size="sm"
-              border="none"
-            />
-          </div>
-        }
-      />
+            verses.map((verse, index) => {
+              const key = verse.id ?? `${verse.translationId}-${verse.bookId}-${verse.chapter}-${verse.verseNumber}-${index}`;
+              return (
+                <div
+                  key={key}
+                  data-verse-id={verse.id}
+                  style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 72px' }}
+                >
+                  {editingId === verse.id ? (
+                    <VerseEditor
+                      verse={verse}
+                      onSave={handleSave}
+                      onCancel={() => setEditingId(null)}
+                    />
+                  ) : (
+                    <VerseItem
+                      verse={verse}
+                      isActive={activeVerse?.id === verse.id}
+                      isSelected={selectedVerses.some(v => v.id === verse.id)}
+                      onSelect={handleSelect}
+                      onMouseDown={handleMouseDown}
+                      onMouseEnter={handleMouseEnter}
+                      onContextMenu={handleContextMenu}
+                    />
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+        <SkeletonOverlay show={liveVerses === undefined || isForceSkeletonMode()} className="flex flex-col">
+          <VerseListSkeleton />
+        </SkeletonOverlay>
+      </div>
 
       <div className="shrink-0 p-3 border-t border-white/5 bg-[#141210] relative z-30">
         {secondTranslationId ? (

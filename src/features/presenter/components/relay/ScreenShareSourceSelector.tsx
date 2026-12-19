@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cast, Monitor, AppWindow, RefreshCw, Tv } from 'lucide-react';

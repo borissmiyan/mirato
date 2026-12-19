@@ -310,4 +310,3 @@ export const AudioTabContent: React.FC<IAudioTabContentProps> = ({
     );
 };
 
-export default AudioTabContent;

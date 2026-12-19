@@ -1,0 +1,258 @@
+import type { AppMode } from '@/core/types';
+
+export interface TourStep {
+    id: string;
+    /** CSS selector for the element to spotlight (usually `[data-tour="..."]`). */
+    selector: string;
+    /** Optional appMode to switch into automatically when entering this step. */
+    ensureMode?: AppMode;
+    /** Whether to ensure the Welcome Presentation is opened & active for this step. */
+    ensureWelcomePresentation?: boolean;
+    /** Optional slide index (0-based) to select inside the Welcome Presentation. */
+    selectSlideIndex?: number;
+    /** Whether to open the Slide Design Panel on this step. */
+    ensureDesignPanel?: boolean;
+    /** If true, clicking directly on the spotlighted element advances the tour. */
+    advanceOnTargetClick?: boolean;
+    titleKey: string;
+    titleRu: string;
+    titleEn: string;
+    bodyKey: string;
+    bodyRu: string;
+    bodyEn: string;
+    actionHintRu?: string;
+    actionHintEn?: string;
+}
+
+/**
+ * Granular live interactive tour where every mentioned control has its own
+ * dedicated spotlight step targeting that exact UI element.
+ */
+export const INTERACTIVE_TOUR_STEPS: TourStep[] = [
+    {
+        id: 'mode-switcher',
+        selector: '[data-tour="mode-switcher"]',
+        ensureMode: 'scripture',
+        ensureDesignPanel: false,
+        titleKey: 'tour_step_modes_title',
+        titleRu: 'Переключение режимов',
+        titleEn: 'Switch Workspace Modes',
+        bodyKey: 'tour_step_modes_body',
+        bodyRu: 'Здесь вы переключаетесь между тремя главными разделами Mirato. Church Edition: Библией, Гимнами и Презентациями.',
+        bodyEn: 'Switch between the three core Mirato. Church Edition workspaces: Scripture, Hymns, and Presentations.',
+    },
+    {
+        id: 'bible-search',
+        selector: '[data-tour="bible-search"]',
+        ensureMode: 'scripture',
+        titleKey: 'tour_step_bible_search_title',
+        titleRu: 'Быстрый поиск по Библии',
+        titleEn: 'Instant Bible Search',
+        bodyKey: 'tour_step_bible_search_body',
+        bodyRu: 'Введите книгу, главу и стих — даже слитно без пробелов (например, «ин316») или любое слово — Mirato мгновенно найдёт нужные места Писания.',
+        bodyEn: 'Type a book, chapter, and verse—even without spaces (e.g. “jn316”)—or any phrase, and Mirato finds matching passages instantly.',
+    },
+    {
+        id: 'verse-list',
+        selector: '[data-tour="verse-list"]',
+        ensureMode: 'scripture',
+        titleKey: 'tour_step_verse_list_title',
+        titleRu: 'Список стихов',
+        titleEn: 'Verse List',
+        bodyKey: 'tour_step_verse_list_body',
+        bodyRu: 'Один клик по стиху показывает его на предпросмотре, а двойной клик — сразу выводит на экран проектора.',
+        bodyEn: 'Single-click any verse to preview it; double-click to send it directly to the projector.',
+    },
+    {
+        id: 'translation-selector',
+        selector: '[data-tour="translation-selector"]',
+        ensureMode: 'scripture',
+        titleKey: 'tour_step_translation_title',
+        titleRu: 'Переводы Библии',
+        titleEn: 'Bible Translations',
+        bodyKey: 'tour_step_translation_body',
+        bodyRu: 'Нажмите здесь, чтобы переключиться между установленными переводами Библии. Рядом справа можно добавить второй перевод для параллельного показа.',
+        bodyEn: 'Click here to switch between installed Bible translations. Right beside it you can add a second translation for parallel display.',
+    },
+    {
+        id: 'hymns-list',
+        selector: '[data-tour="sidebar-area"]',
+        ensureMode: 'hymns',
+        titleKey: 'tour_step_hymns_list_title',
+        titleRu: 'Поиск и список гимнов',
+        titleEn: 'Hymn Search & List',
+        bodyKey: 'tour_step_hymns_list_body',
+        bodyRu: 'В режиме гимнов ищите нужную песню по номеру или строчке из текста и выбирайте её из списка для вывода на экран.',
+        bodyEn: 'In Hymns mode, search any song by number or lyric line and select it from the list to display.',
+    },
+    {
+        id: 'hymn-theme-picker',
+        selector: '[data-tour="hymn-theme-picker"]',
+        ensureMode: 'hymns',
+        titleKey: 'tour_step_hymn_theme_title',
+        titleRu: 'Темы оформления гимнов',
+        titleEn: 'Hymn Visual Themes',
+        bodyKey: 'tour_step_hymn_theme_body',
+        bodyRu: 'Здесь в один клик меняется тема оформления гимнов — фон, шрифт и расположение текста на экране проектора.',
+        bodyEn: 'Switch the visual theme for hymns in 1 click here—background, typography, and layout on the projector.',
+    },
+    {
+        id: 'hymnal-selector',
+        selector: '[data-tour="hymnal-selector"]',
+        ensureMode: 'hymns',
+        titleKey: 'tour_step_hymnal_selector_title',
+        titleRu: 'Переключение сборников',
+        titleEn: 'Switch Hymnals',
+        bodyKey: 'tour_step_hymnal_selector_body',
+        bodyRu: 'Нажмите здесь, чтобы выбрать конкретный сборник гимнов или включить поиск сразу по всем установленным сборникам.',
+        bodyEn: 'Click here to pick a specific hymnal or search across all installed hymnals at once.',
+    },
+    {
+        id: 'welcome-service',
+        selector: '[data-tour="service-selector"]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 0,
+        ensureDesignPanel: false,
+        titleKey: 'tour_step_service_title',
+        titleRu: 'Служение — это ваш проект',
+        titleEn: 'Services Are Your Projects',
+        bodyKey: 'tour_step_service_body',
+        bodyRu: 'Служение — это папка-проект для всего субботнего богослужения, внутри которого собраны ваши презентации, объявления и гимны. Здесь вы переключаетесь между служениями.',
+        bodyEn: 'A Service is a project container for your entire Sabbath worship, holding all presentations, announcements, and hymns together. Switch services right here.',
+    },
+    {
+        id: 'presentations-list',
+        selector: '[data-tour="presentations-list"]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 0,
+        ensureDesignPanel: false,
+        titleKey: 'tour_step_presentations_title',
+        titleRu: 'Презентации внутри служения',
+        titleEn: 'Presentations Inside a Service',
+        bodyKey: 'tour_step_presentations_body',
+        bodyRu: 'В этой колонке хранятся отдельные презентации, шаблоны и медиафайлы. Мы уже открыли для вас учебную презентацию «Добро пожаловать в Mirato».',
+        bodyEn: 'This column holds individual presentations, reusable templates, and media assets. We already opened the “Welcome to Mirato” demo presentation for you.',
+    },
+    {
+        id: 'slide-timeline',
+        selector: '[data-timeline-root]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 0,
+        titleKey: 'tour_step_timeline_title',
+        titleRu: 'Таймлайн слайдов',
+        titleEn: 'Slide Timeline',
+        bodyKey: 'tour_step_timeline_body',
+        bodyRu: 'Внизу показаны все слайды презентации: титульный слайд, фото с цитатой, карточки с фигурами и таймер. Кликайте по ним или листайте стрелками клавиатуры.',
+        bodyEn: 'All slides appear here: hero title, photo with quote, vector shape cards, and countdown timer. Click any slide or use arrow keys.',
+    },
+    {
+        id: 'photo-slide-preview',
+        selector: '[data-tour="slide-stage"]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 1,
+        titleKey: 'tour_step_photo_title',
+        titleRu: 'Фотографии и карточки поверх фона',
+        titleEn: 'Photos & Overlay Cards',
+        bodyKey: 'tour_step_photo_body',
+        bodyRu: 'В Mirato можно комбинировать фоновые фото, карточки со скруглением и типографику с тенями — прямо без сторонних редакторов.',
+        bodyEn: 'Combine background photography, rounded cards, and shadowed typography directly inside Mirato without external tools.',
+    },
+    {
+        id: 'shapes-slide-preview',
+        selector: '[data-tour="slide-stage"]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 2,
+        titleKey: 'tour_step_shapes_title',
+        titleRu: 'Векторные фигуры и структура проповеди',
+        titleEn: 'Vector Shapes & Sermon Layouts',
+        bodyKey: 'tour_step_shapes_body',
+        bodyRu: 'Используйте шестиугольники, кольца, звёзды и карточки, чтобы делать наглядные слайды для проповедей и объявлений.',
+        bodyEn: 'Use polygons, rings, stars, and cards to build clear, engaging sermon outlines and church announcements.',
+    },
+    {
+        id: 'open-design-panel',
+        selector: '[data-tour="toolbar-design-panel"]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 2,
+        ensureDesignPanel: false,
+        advanceOnTargetClick: true,
+        titleKey: 'tour_step_editor_btn_title',
+        titleRu: 'Откройте редактор слайда',
+        titleEn: 'Open the Slide Editor',
+        bodyKey: 'tour_step_editor_btn_body',
+        bodyRu: 'Нажмите на эту кнопку палитры, чтобы открыть панель редактирования: слои, фигуры, шрифты, цвета и добавление фото.',
+        bodyEn: 'Click this palette button to open the Slide Design Panel: layers, shapes, fonts, colors, and image tools.',
+        actionHintRu: 'Кликните по подсвеченной кнопке (или «Далее»)',
+        actionHintEn: 'Click the highlighted button (or Next)',
+    },
+    {
+        id: 'canvas-editing',
+        selector: '[data-tour="slide-stage"]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 2,
+        ensureDesignPanel: true,
+        titleKey: 'tour_step_canvas_title',
+        titleRu: 'Свободное редактирование на холсте',
+        titleEn: 'Direct Canvas Editing',
+        bodyKey: 'tour_step_canvas_body',
+        bodyRu: 'Попробуйте кликнуть и перетащить любую фигуру или текст прямо сейчас! Двойной клик по тексту позволяет изменить слова, а справа настраиваются слои и эффекты.',
+        bodyEn: 'Try clicking and dragging any shape or text box right now! Double-click text to edit wording, and use the right panel for layers and effects.',
+    },
+    {
+        id: 'timer-slide',
+        selector: '[data-tour="slide-stage"]',
+        ensureMode: 'presentation',
+        ensureWelcomePresentation: true,
+        selectSlideIndex: 3,
+        ensureDesignPanel: false,
+        titleKey: 'tour_step_timer_title',
+        titleRu: 'Встроенный таймер обратного отсчёта',
+        titleEn: 'Built-in Countdown Timer',
+        bodyKey: 'tour_step_timer_body',
+        bodyRu: 'Слайд-таймер идеально подходит перед началом субботнего богослужения — он отсчитывает время и может автоматически переключить следующий слайд.',
+        bodyEn: 'Timer slides are ideal before Sabbath worship starts—counting down smoothly and optionally advancing to the next slide.',
+    },
+    {
+        id: 'toolbar-projector',
+        selector: '[data-tour="toolbar-projector"]',
+        ensureMode: 'presentation',
+        ensureDesignPanel: false,
+        titleKey: 'tour_step_projector_title',
+        titleRu: 'Вывод на экран проектора',
+        titleEn: 'Live Projector Output',
+        bodyKey: 'tour_step_projector_body',
+        bodyRu: 'Эта кнопка открывает или закрывает окно проектора на втором экране во весь экран (горячая клавиша Enter / Esc).',
+        bodyEn: 'This button opens or closes the fullscreen projector window on your second display (shortcut Enter / Esc).',
+    },
+    {
+        id: 'toolbar-overrides',
+        selector: '[data-tour="toolbar-overrides"]',
+        ensureMode: 'presentation',
+        ensureDesignPanel: false,
+        titleKey: 'tour_step_overrides_title',
+        titleRu: 'Мгновенное управление эфиром',
+        titleEn: 'Instant Screen Overrides',
+        bodyKey: 'tour_step_overrides_body',
+        bodyRu: 'Три кнопки экстренного управления проектором: «Ч» (B) — чёрный экран, «Б» (W) — белый экран, и иконка логотипа (L) — заставка церкви.',
+        bodyEn: 'Three instant override controls for the projector: Blackout (B), Whiteout (W), and Church Logo (L).',
+    },
+    {
+        id: 'settings-and-packs',
+        selector: '[data-tour="settings-btn"]',
+        ensureMode: 'presentation',
+        ensureDesignPanel: false,
+        titleKey: 'tour_step_settings_title',
+        titleRu: 'Настройки, минусовки и сборники',
+        titleEn: 'Settings, Backing Tracks & Packs',
+        bodyKey: 'tour_step_settings_body',
+        bodyRu: 'В Настройках вы всегда можете докачать новые сборники гимнов, переводы Библии и минусовки (.mrta), а также снова запустить это обучение.',
+        bodyEn: 'Open Settings anytime to download more hymnals, Bible translations, and backing tracks (.mrta), or replay this tour.',
+    },
+];

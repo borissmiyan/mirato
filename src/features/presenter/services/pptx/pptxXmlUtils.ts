@@ -1,4 +1,6 @@
-export const BASE_WIDTH = 1920;
+import { getDirectChild, resolveColorNode } from './pptxColorUtils';
+
+const BASE_WIDTH = 1920;
 export const BASE_HEIGHT = 1080;
 
 /**
@@ -22,30 +24,28 @@ export function getAttr(el: Element | null | undefined, attrName: string): strin
 }
 
 /**
- * Resolves color from DrawingML solidFill elements against document theme colors.
+ * Resolves color from a direct `<a:solidFill>` child (or direct color node inside `<a:fontRef>`),
+ * respecting `<a:noFill/>` and DrawingML color transforms (`lumMod`, `lumOff`, `tint`, `shade`, `alpha`).
  */
 export function resolveColor(element: Element | undefined | null, themeColors: Record<string, string>): string | null {
     if (!element) return null;
-    const solidFill = element.getElementsByTagNameNS('*', 'solidFill')[0];
-    if (!solidFill) return null;
+    if (getDirectChild(element, 'noFill')) return null;
 
-    const srgbClr = solidFill.getElementsByTagNameNS('*', 'srgbClr')[0];
-    const schemeClr = solidFill.getElementsByTagNameNS('*', 'schemeClr')[0];
-
-    if (srgbClr) {
-        const val = srgbClr.getAttribute('val');
-        return val ? `#${val}` : null;
-    } else if (schemeClr) {
-        const val = schemeClr.getAttribute('val');
-        if (!val) return null;
-        if (themeColors[val]) return themeColors[val];
-        const fallbacks: Record<string, string> = {
-            'bg1': '#ffffff', 'lt1': '#ffffff', 'lt2': '#ffffff',
-            'tx1': '#000000', 'dk1': '#000000', 'dk2': '#000000',
-            'accent1': '#4472c4', 'accent2': '#ed7d31'
-        };
-        return fallbacks[val] || null;
+    const directSolidFill = getDirectChild(element, 'solidFill');
+    if (directSolidFill) {
+        return resolveColorNode(directSolidFill, themeColors);
     }
+
+    // Support direct color child nodes (e.g. inside `<a:fontRef>` or `<p:bgRef>`)
+    if (
+        getDirectChild(element, 'srgbClr')
+        || getDirectChild(element, 'schemeClr')
+        || getDirectChild(element, 'prstClr')
+        || getDirectChild(element, 'sysClr')
+    ) {
+        return resolveColorNode(element, themeColors);
+    }
+
     return null;
 }
 
@@ -53,9 +53,9 @@ export function resolveColor(element: Element | undefined | null, themeColors: R
  * Resolves fontRef style color defined on shape level.
  */
 export function resolveShapeStyleColor(sp: Element, themeColors: Record<string, string>): string | null {
-    const style = sp.getElementsByTagNameNS('*', 'style')[0];
+    const style = getDirectChild(sp, 'style') || sp.getElementsByTagNameNS('*', 'style')[0];
     if (!style) return null;
-    const fontRef = style.getElementsByTagNameNS('*', 'fontRef')[0];
+    const fontRef = getDirectChild(style, 'fontRef') || style.getElementsByTagNameNS('*', 'fontRef')[0];
     return fontRef ? resolveColor(fontRef, themeColors) : null;
 }
 
@@ -69,14 +69,57 @@ export function resolveBorder(
     themeColors: Record<string, string>
 ): { borderColor: string; borderWidth: number } | null {
     if (!spPrEl) return null;
-    const ln = spPrEl.getElementsByTagNameNS('*', 'ln')[0];
-    if (!ln) return null;
+    const ln = getDirectChild(spPrEl, 'ln') || spPrEl.getElementsByTagNameNS('*', 'ln')[0];
+    if (!ln || getDirectChild(ln, 'noFill')) return null;
     const wAttr = ln.getAttribute('w');
-    const borderWidth = wAttr ? Math.max(1, Math.round((parseInt(wAttr) / slideHeight) * baseHeight)) : 0;
-    if (borderWidth === 0) return null;
+    const borderWidth = wAttr ? Math.max(1, Math.round((parseInt(wAttr, 10) / slideHeight) * baseHeight)) : 1;
     const borderColor = resolveColor(ln, themeColors);
     if (!borderColor) return null;
     return { borderColor, borderWidth };
+}
+
+/**
+ * Extracts the paragraph properties (`<a:lvlNpPr>` / `<a:defPPr>`) from slideMaster `<p:txStyles>`
+ * (`titleStyle` / `bodyStyle` / `otherStyle`) for a given placeholder type, optional idx, and paragraph level.
+ */
+export function resolveMasterTextStylePPr(
+    masterDoc: Document | null,
+    phType: string | null | undefined,
+    level: number = 0,
+    phIdx?: string | null
+): Element | null {
+    if (!masterDoc) return null;
+    const txStyles = masterDoc.getElementsByTagNameNS('*', 'txStyles')[0];
+    if (!txStyles) return null;
+
+    const norm = (phType || '').toLowerCase();
+    const styleTag = (norm === 'title' || norm === 'ctrtitle')
+        ? 'titleStyle'
+        : (norm === 'body' || norm === 'subtitle' || norm === 'obj' || (!norm && Boolean(phIdx)))
+            ? 'bodyStyle'
+            : 'otherStyle';
+
+    const styleEl = getDirectChild(txStyles, styleTag) || txStyles.getElementsByTagNameNS('*', styleTag)[0];
+    if (!styleEl) return null;
+
+    const lvlNum = Math.max(1, Math.min(9, level + 1));
+    return getDirectChild(styleEl, `lvl${lvlNum}pPr`)
+        || getDirectChild(styleEl, 'lvl1pPr')
+        || getDirectChild(styleEl, 'defPPr');
+}
+
+/**
+ * Extracts the default run properties (`<a:defRPr>`) from slideMaster `<p:txStyles>`
+ * (`titleStyle` / `bodyStyle` / `otherStyle`) for a given placeholder type and paragraph level.
+ */
+export function resolveMasterTextStyleRPr(
+    masterDoc: Document | null,
+    phType: string | null | undefined,
+    level: number = 0,
+    phIdx?: string | null
+): Element | null {
+    const lvlEl = resolveMasterTextStylePPr(masterDoc, phType, level, phIdx);
+    return lvlEl ? getDirectChild(lvlEl, 'defRPr') : null;
 }
 
 export interface ParsedFormatting {
@@ -87,10 +130,13 @@ export interface ParsedFormatting {
     rColor: string | null;
     rSize: number | null;
     rFont: string | null;
+    rCap: 'all' | 'small' | 'none' | null;
 }
 
 /**
- * Resolves hierarchical font styling and formatting flags from runs and paragraph defaults.
+ * Resolves hierarchical font styling and formatting flags from runs, paragraph defaults,
+ * placeholder inheritance, and slide master txStyles — ensuring explicit run-level flags
+ * are never overwritten by inherited parent defaults.
  */
 export function parseFormatting(
     rPr: Element | null,
@@ -99,61 +145,94 @@ export function parseFormatting(
     inheritedSps: Element[],
     themeMajorFont: string,
     themeMinorFont: string,
-    themeColors: Record<string, string>
+    themeColors: Record<string, string>,
+    masterTxStyleRPr: Element | null = null
 ): ParsedFormatting {
-    let rBold = false;
-    let rItalic = false;
-    let rUnderline = false;
-    let rStrike = false;
+    let rBold: boolean | null = null;
+    let rItalic: boolean | null = null;
+    let rUnderline: boolean | null = null;
+    let rStrike: boolean | null = null;
     let rColor: string | null = null;
     let rSize: number | null = null;
     let rFont: string | null = null;
+    let rCap: 'all' | 'small' | 'none' | null = null;
 
     const checkEl = (el: Element | null | undefined) => {
         if (!el) return;
-        const b = el.getAttribute('b');
-        if (b === '1' || b === 'true') rBold = true;
-        else if (b === '0' || b === 'false') rBold = false;
 
-        const i = el.getAttribute('i');
-        if (i === '1' || i === 'true') rItalic = true;
-        else if (i === '0' || i === 'false') rItalic = false;
+        if (rBold === null) {
+            const b = el.getAttribute('b');
+            if (b === '1' || b === 'true') rBold = true;
+            else if (b === '0' || b === 'false') rBold = false;
+        }
 
-        const u = el.getAttribute('u');
-        if (u && u !== 'none') rUnderline = true;
-        else if (u === 'none') rUnderline = false;
+        if (rItalic === null) {
+            const i = el.getAttribute('i');
+            if (i === '1' || i === 'true') rItalic = true;
+            else if (i === '0' || i === 'false') rItalic = false;
+        }
 
-        const strike = el.getAttribute('strike');
-        if (strike && strike !== 'noStrike') rStrike = true;
-        else if (strike === 'noStrike') rStrike = false;
+        if (rUnderline === null) {
+            const u = el.getAttribute('u');
+            if (u && u !== 'none') rUnderline = true;
+            else if (u === 'none') rUnderline = false;
+        }
 
-        const sz = el.getAttribute('sz');
-        if (sz && !rSize) rSize = parseInt(sz) / 100;
+        if (rStrike === null) {
+            const strike = el.getAttribute('strike');
+            if (strike && strike !== 'noStrike') rStrike = true;
+            else if (strike === 'noStrike') rStrike = false;
+        }
 
-        const latin = el.getElementsByTagNameNS('*', 'latin')[0];
-        const typeface = latin?.getAttribute('typeface');
-        if (typeface && !rFont) {
-            if (typeface.startsWith('+mj')) {
-                rFont = themeMajorFont;
-            } else if (typeface.startsWith('+mn')) {
-                rFont = themeMinorFont;
-            } else {
-                rFont = typeface;
+        if (rCap === null) {
+            const cap = el.getAttribute('cap');
+            if (cap === 'all' || cap === 'small' || cap === 'none') {
+                rCap = cap;
             }
         }
 
-        if (!rColor) {
+        if (rSize === null) {
+            const sz = el.getAttribute('sz');
+            if (sz) {
+                const parsed = parseInt(sz, 10) / 100;
+                if (Number.isFinite(parsed) && parsed > 0) rSize = parsed;
+            }
+        }
+
+        if (rFont === null) {
+            const fontEl = getDirectChild(el, 'latin')
+                || getDirectChild(el, 'cs')
+                || getDirectChild(el, 'ea')
+                || el.getElementsByTagNameNS('*', 'latin')[0];
+            const typeface = fontEl?.getAttribute('typeface');
+            if (typeface) {
+                if (typeface.startsWith('+mj')) {
+                    rFont = themeMajorFont;
+                } else if (typeface.startsWith('+mn')) {
+                    rFont = themeMinorFont;
+                } else {
+                    rFont = typeface;
+                }
+            }
+        }
+
+        if (rColor === null) {
             rColor = resolveColor(el, themeColors);
         }
     };
 
+    // Strict specificity order: run -> paragraph default -> endPara -> layout/master placeholders -> master txStyles
     checkEl(rPr);
-    checkEl(endParaRPr);
     checkEl(defRPr);
+    checkEl(endParaRPr);
 
     for (const sp of inheritedSps) {
         const inheritedTxBody = sp.getElementsByTagNameNS('*', 'txBody')[0];
         if (inheritedTxBody) {
+            const lstStyle = getDirectChild(inheritedTxBody, 'lstStyle');
+            const lvl1 = lstStyle ? getDirectChild(lstStyle, 'lvl1pPr') : null;
+            checkEl(lvl1 ? getDirectChild(lvl1, 'defRPr') : null);
+
             const bodyPara = inheritedTxBody.getElementsByTagNameNS('*', 'p')[0];
             const bodyDefRPr = bodyPara?.getElementsByTagNameNS('*', 'pPr')[0]?.getElementsByTagNameNS('*', 'defRPr')[0];
             checkEl(bodyDefRPr);
@@ -161,11 +240,21 @@ export function parseFormatting(
             const bodyRPr = bodyPara?.getElementsByTagNameNS('*', 'rPr')[0];
             checkEl(bodyRPr);
         }
-        if (!rColor) {
+        if (rColor === null) {
             rColor = resolveShapeStyleColor(sp, themeColors);
         }
     }
 
-    return { rBold, rItalic, rUnderline, rStrike, rColor, rSize, rFont };
-}
+    checkEl(masterTxStyleRPr);
 
+    return {
+        rBold: rBold ?? false,
+        rItalic: rItalic ?? false,
+        rUnderline: rUnderline ?? false,
+        rStrike: rStrike ?? false,
+        rColor,
+        rSize,
+        rFont,
+        rCap,
+    };
+}

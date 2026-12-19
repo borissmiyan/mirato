@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { useEffect, useState } from 'react';
 import { db } from '@/core/db';
 import { ICanvasSlide } from '@/core/types';
@@ -201,6 +202,6 @@ export function useHymnIndex(enabled = true): { entries: IndexedHymnEntry[]; isL
 
     return {
         entries: cachedEntries ?? [],
-        isLoading: cachedEntries === null,
+        isLoading: cachedEntries === null || (isCacheStale && cachedEntries.length === 0),
     };
 }

@@ -31,6 +31,8 @@ const PresentationSelector: React.FC<PresentationSelectorProps> = ({ className }
         activeServiceId,
         activePresentation,
         activePresentationId,
+        liveSlideId,
+        liveRootPresentationId,
         setActivePresentation,
         setActiveService,
         createPresentation,
@@ -42,6 +44,8 @@ const PresentationSelector: React.FC<PresentationSelectorProps> = ({ className }
             activeServiceId: s.activeServiceId,
             activePresentation: s.activePresentation,
             activePresentationId: s.activePresentationId,
+            liveSlideId: s.liveSlideId,
+            liveRootPresentationId: s.liveRootPresentationId,
             setActivePresentation: s.setActivePresentation,
             setActiveService: s.setActiveService,
             createPresentation: s.createPresentation,
@@ -354,6 +358,7 @@ const PresentationSelector: React.FC<PresentationSelectorProps> = ({ className }
                                     <PresentationListItem
                                         pres={pres}
                                         isActive={activePresentationId === pres.id}
+                                        isLive={Boolean(liveSlideId && liveRootPresentationId === pres.id)}
                                         isRenaming={renamingId === pres.id}
                                         renameValue={renameValue}
                                         setRenameValue={setRenameValue}

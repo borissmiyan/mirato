@@ -349,7 +349,7 @@ export const CanvasQuickActionsModal: React.FC = () => {
               setSelectedIndex(0);
             }}
             placeholder={t('quick_actions_placeholder', 'Поиск действия, инструмента или команды…')}
-            className="flex-1 bg-transparent text-sm text-stone-100 placeholder:text-stone-500 outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm text-stone-100 placeholder:text-stone-500 outline-none"
           />
           <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/10 text-stone-400 border border-white/10">
             Esc

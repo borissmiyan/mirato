@@ -60,6 +60,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = React.memo(({
             <p
               className="text-xs text-stone-500 line-clamp-2 leading-relaxed"
               // audit-ignore: sanitized with DOMPurify
+              // @harness-ignore: unsafe-html (sanitized via DOMPurify sanitizeHtml)
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(res.highlightedText) }}
             />
           </button>

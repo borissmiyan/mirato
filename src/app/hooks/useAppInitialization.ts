@@ -48,11 +48,12 @@ export function useAppInitialization(themeAccent: string) {
                 // Extra tick for smooth UI transition
                 await new Promise(r => setTimeout(r, 300));
 
-                // Phase 4: Store State Restoration
+                // Phase 4: Store State Restoration (preserve exact service, presentation & slide from previous session)
                 const { 
                     activeServiceId, 
                     activePresentationId, 
-                    selectedPresentationId, 
+                    selectedPresentationId,
+                    previewSlideId: persistedPreviewSlideId,
                     setActiveService, 
                     setActivePresentation, 
                     activeService, 
@@ -61,16 +62,22 @@ export function useAppInitialization(themeAccent: string) {
                 } = usePresentationStore.getState();
 
                 if (activeServiceId && !activeService) {
-                    await setActiveService(activeServiceId);
-                }
-                setProgress(90);
-
-                if (activePresentationId && !activePresentation) {
+                    await setActiveService(activeServiceId, activePresentationId);
+                } else if (activePresentationId && !activePresentation) {
                     await setActivePresentation(activePresentationId);
+                }
+                setProgress(92);
+
+                const afterRestore = usePresentationStore.getState();
+                if (persistedPreviewSlideId && afterRestore.activePresentation?.slides?.some(s => s.id === persistedPreviewSlideId)) {
+                    usePresentationStore.setState({
+                        previewSlideId: persistedPreviewSlideId,
+                        selectedSlideIds: [persistedPreviewSlideId],
+                    });
                 }
                 setProgress(95);
 
-                if (selectedPresentationId && !selectedPresentation && selectedPresentationId !== activePresentationId) {
+                if (selectedPresentationId && !selectedPresentation && selectedPresentationId !== afterRestore.activePresentationId) {
                     const { setPreviewSlide } = usePresentationStore.getState();
                     const previewSlideId = usePresentationStore.getState().previewSlideId;
                     setPreviewSlide(previewSlideId, selectedPresentationId);
@@ -124,7 +131,9 @@ export function useAppInitialization(themeAccent: string) {
                                     pending.conflict ? 'replace' : 'create_new'
                                 );
                                 localStorage.setItem('dev-full-hymns-ver', seedVersion);
-                                await usePresentationStore.getState().setActiveService(importedId);
+                                if (!usePresentationStore.getState().activeServiceId) {
+                                    await usePresentationStore.getState().setActiveService(importedId);
+                                }
                             }
                         } catch (seedErr) {
                             console.warn('[DevFullHymns] Failed to auto-import 1-385 .mrt service:', seedErr);

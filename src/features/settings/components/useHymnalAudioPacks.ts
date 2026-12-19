@@ -93,6 +93,7 @@ export function useHymnalAudioPacks() {
             parts: pack.parts,
         });
         if (res.success) {
+            audioService.dispose();
             toast.success(
                 variant === 'plus'
                     ? t('hymnal_audio_plus_installed', 'Плюсовки установлены')
@@ -122,6 +123,7 @@ export function useHymnalAudioPacks() {
         const key = getAudioPackStorageKey(pack.hymnalId, variant);
         const res = await api.installFromFile(pack.hymnalId, pack.version, variant);
         if (res.success) {
+            audioService.dispose();
             toast.success(
                 variant === 'plus'
                     ? t('hymnal_audio_plus_installed', 'Плюсовки установлены')
@@ -161,7 +163,7 @@ export function useHymnalAudioPacks() {
             confirmLabel: t('delete', 'Удалить'),
             onSelection: async (confirmed: boolean) => {
                 if (!confirmed) return;
-                audioService.stopAll(0);
+                audioService.dispose();
                 let removed = 0;
                 for (const pack of packs) {
                     const res = await api.removePack(pack.hymnalId, pack.variant ?? 'minus');
@@ -182,6 +184,7 @@ export function useHymnalAudioPacks() {
         isLoading,
         installedMap,
         progressMap,
+        refreshInstalled,
         downloadPack,
         downloadPacks,
         installFromFile,

@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cast, Monitor, Tv, X } from 'lucide-react';
@@ -316,7 +317,7 @@ export const WirelessRelayModal: React.FC<WirelessRelayModalProps> = React.memo(
                 <WirelessRelaySidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
                 {/* Main Content Area */}
-                <div className="flex-1 flex flex-col relative z-10 bg-black/20 overflow-hidden">
+                <div className="flex-1 flex flex-col relative z-10 bg-black/20 overflow-hidden min-w-0">
                     {/* Integrated Header */}
                     <div className="h-24 px-8 flex items-center justify-between border-b border-white/5 bg-stone-950 relative overflow-hidden group/header shrink-0">
                         <div className="absolute -top-10 left-10 w-40 h-20 bg-accent/10 blur-[60px] rounded-full pointer-events-none" />
@@ -336,7 +337,7 @@ export const WirelessRelayModal: React.FC<WirelessRelayModalProps> = React.memo(
                             <div className="flex flex-col">
                                 <div className="flex items-center gap-2 mb-0.5">
                                     <span className="text-[10px] font-bold text-stone-500 uppercase tracking-[0.3em]">
-                                        AirDeck
+                                        MiraShare
                                     </span>
                                     <span className="w-1 h-1 rounded-full bg-stone-800" />
                                     <span className="text-[10px] font-bold text-accent uppercase tracking-[0.3em]">
@@ -361,7 +362,7 @@ export const WirelessRelayModal: React.FC<WirelessRelayModalProps> = React.memo(
                     </div>
 
                     {/* Scrollable Content Body */}
-                    <div className="flex-1 overflow-y-auto p-8">
+                    <div className="flex-1 overflow-y-auto p-8 min-h-0">
                         {activeTab === 'receiver' ? (
                             <ReceiverTab
                                 isReceiverActive={isReceiverActive}

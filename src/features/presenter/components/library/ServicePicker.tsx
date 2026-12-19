@@ -317,7 +317,7 @@ const ServicePicker: React.FC<ServicePickerProps> = ({
                 )}
 
                 {/* Services List — native scroll container avoids ResizeObserver/virtualizer height oscillation */}
-                <div className="flex-1 overflow-y-auto no-scrollbar p-1.5 flex flex-col gap-0.5 min-h-[120px]">
+                <div className="flex-1 overflow-y-auto no-scrollbar p-1.5 flex flex-col gap-0.5 min-h-[120px] min-h-0">
                     {liveServices === undefined ? null : filteredServices.length === 0 ? (
                         <div className="py-8 flex flex-col items-center justify-center gap-2.5">
                             <CustomServiceIcon className="w-8 h-8 text-stone-500/60" />

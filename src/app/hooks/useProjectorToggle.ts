@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
+import { getDefaultStore } from 'jotai';
 import { db } from '@/core/db';
+import { liveBroadcastModeAtom } from '@/core/store/uiAtoms';
 import { useBibleStore } from '@/features/bible-browser/store/bibleStore';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { LiveSyncService } from '@/core/services/liveSyncService';
@@ -8,6 +10,7 @@ interface ProjectorToggleProps {
     appMode: 'scripture' | 'presentation' | 'hymns';
     projectorOpen: boolean;
     projectorIsLive: boolean;
+    isMultiVerseMode: boolean;
     liveSlideId: string | null;
     previewSlideId: string | null;
     closeProjector: () => void;
@@ -21,16 +24,22 @@ export function useProjectorToggle({
     appMode,
     projectorOpen,
     projectorIsLive,
+    isMultiVerseMode,
     liveSlideId,
     previewSlideId,
     closeProjector,
     openProjector
 }: ProjectorToggleProps): () => Promise<void> {
     return useCallback(async () => {
-        const isLiveNow = projectorOpen && (appMode === 'scripture' ? projectorIsLive : !!liveSlideId);
-        const isCurrentPreviewLive = appMode === 'scripture'
-            ? projectorIsLive
-            : (liveSlideId && previewSlideId ? liveSlideId === previewSlideId : !!liveSlideId);
+        const store = getDefaultStore();
+        const liveBroadcastMode = store.get(liveBroadcastModeAtom);
+        const isModeDesynced = liveBroadcastMode !== null && liveBroadcastMode !== appMode;
+        const isScriptureLive = projectorIsLive || isMultiVerseMode;
+
+        const isLiveNow = projectorOpen && (appMode === 'scripture' ? isScriptureLive : !!liveSlideId);
+        const isCurrentPreviewLive = !isModeDesynced && (appMode === 'scripture'
+            ? isScriptureLive
+            : (liveSlideId && previewSlideId ? liveSlideId === previewSlideId : !!liveSlideId));
 
         if (isLiveNow && isCurrentPreviewLive) {
             closeProjector();
@@ -44,6 +53,7 @@ export function useProjectorToggle({
                 bibleState.commitToProjector();
             }
         } else {
+            store.set(liveBroadcastModeAtom, appMode);
             const presStore = usePresentationStore.getState();
             let targetSlideId = presStore.previewSlideId || presStore.activePresentation?.slides?.[0]?.id || presStore.selectedPresentation?.slides?.[0]?.id;
             let pres = presStore.selectedPresentation || presStore.activePresentation;
@@ -110,7 +120,7 @@ export function useProjectorToggle({
                     resolvedPresId,
                     freshStore.activePresentationId || undefined,
                     targetParentSlideId,
-                    freshStore.navigationParentPresentationId
+                    targetParentSlideId ? freshStore.navigationParentPresentationId : null
                 );
                 if (slide) {
                     LiveSyncService.showSlide(
@@ -124,6 +134,6 @@ export function useProjectorToggle({
         }
 
         await openProjector();
-    }, [appMode, projectorOpen, projectorIsLive, liveSlideId, previewSlideId, closeProjector, openProjector]);
+    }, [appMode, projectorOpen, projectorIsLive, isMultiVerseMode, liveSlideId, previewSlideId, closeProjector, openProjector]);
 }
 

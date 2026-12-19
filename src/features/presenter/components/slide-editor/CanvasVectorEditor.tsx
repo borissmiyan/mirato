@@ -1,4 +1,5 @@
 import React, { memo, useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, Plus } from 'lucide-react';
 import { ICanvasItem, ICanvasSlide, IVectorNode } from '@/core/types';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
@@ -33,6 +34,7 @@ export const CanvasVectorEditor: React.FC<CanvasVectorEditorProps> = memo(({
   canvasScale,
   onDone,
 }) => {
+  const { t } = useTranslation();
   const safeScale = canvasScale > 0 ? canvasScale : 1;
   const counterScale = 1 / safeScale;
 
@@ -370,14 +372,14 @@ export const CanvasVectorEditor: React.FC<CanvasVectorEditorProps> = memo(({
         className="absolute -top-10 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-900 border border-accent/40 shadow-xl pointer-events-auto select-none"
         style={{ transform: `translateX(-50%) scale(${counterScale})`, transformOrigin: 'bottom center' }}
       >
-        <span className="text-[11px] font-semibold text-stone-200">Режим вектора</span>
+        <span className="text-[11px] font-semibold text-stone-200">{t('vector_mode', 'Vector Mode')}</span>
         <button
           onClick={handleDone}
           className="flex items-center gap-1 ml-1.5 px-2 py-0.5 rounded-full bg-accent text-accent-foreground text-[10px] font-bold hover:brightness-110 active:scale-95 transition-all cursor-pointer"
-          title="Готово (Enter / Esc)"
+          title={t('done_enter_esc', 'Done (Enter / Esc)')}
         >
           <Check className="w-3 h-3" />
-          <span>Готово</span>
+          <span>{t('done', 'Done')}</span>
         </button>
       </div>
 
@@ -445,7 +447,7 @@ export const CanvasVectorEditor: React.FC<CanvasVectorEditorProps> = memo(({
             transform: `translate(-50%, -50%) scale(${counterScale})`,
           }}
           onPointerDown={(e) => handleInsertNode(e, hoverSplit)}
-          title="Вставить опорную точку (Click to split segment)"
+          title={t('insert_anchor_point', 'Insert anchor point (Click to split segment)')}
         >
           <Plus className="w-2.5 h-2.5 stroke-[3]" />
         </div>

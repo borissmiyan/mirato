@@ -7,6 +7,7 @@ import { cn } from '@/core/utils/cn';
 import { useTranslation } from 'react-i18next';
 import { Translation, Book, Verse } from '@/core/types/bible';
 import { RemoteOverrides } from './RemoteOverrides';
+import { RemoteBibleSearchBar, RemoteBibleSearchResults } from './RemoteBibleSearch';
 import { Button } from '@/shared/ui/Button';
 
 interface IBibleBrowserProps {
@@ -46,6 +47,7 @@ export const BibleBrowser: React.FC<IBibleBrowserProps> = ({
   const [selectedVerseItems, setSelectedVerseItems] = useState<Verse[]>([]);
   const [isParallelMode, setIsParallelMode] = useState(false);
   const [isSelectingParallel, setIsSelectingParallel] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Scrolling Refs
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -163,66 +165,69 @@ export const BibleBrowser: React.FC<IBibleBrowserProps> = ({
     return 'VERSE';
   }, [selectedTranslation, selectedBook, selectedChapter, isSelectingParallel]);
 
-  // Header / Breadcrumbs component
-  const Breadcrumbs = () => (
-    <div className="flex flex-col gap-3 mb-5 animate-in fade-in slide-in-from-top-4 duration-300 shrink-0">
+  // Stable header JSX (never defined as an inline component so <input> keeps focus while typing)
+  const headerContent = (
+    <div className="flex flex-col gap-3 mb-4 shrink-0">
       {onOverrideToggle && (
         <RemoteOverrides 
           activeOverride={activeOverride} 
           activeLogoUrl={activeLogoUrl} 
           onOverrideToggle={onOverrideToggle} 
-          className="mb-2"
+          className="mb-1"
         />
       )}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-        <button 
-          type="button"
-          onClick={() => { setSelectedTranslation(null); setSelectedBook(null); setSelectedChapter(null); setVerses([]); setIsSelectingParallel(false); }}
-          className={cn(
-            "flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all shrink-0 apple-press cursor-pointer",
-            currentStage === 'TRANSLATION' || isSelectingParallel ? "bg-accent/15 border-accent/40 text-accent font-bold" : "bg-stone-900/60 border-white/5 text-stone-400 font-medium"
+      <RemoteBibleSearchBar query={searchQuery} onQueryChange={setSearchQuery} loading={false} />
+      {searchQuery.trim().length === 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button 
+            type="button"
+            onClick={() => { setSelectedTranslation(null); setSelectedBook(null); setSelectedChapter(null); setVerses([]); setIsSelectingParallel(false); }}
+            className={cn(
+              "flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all shrink-0 apple-press cursor-pointer",
+              currentStage === 'TRANSLATION' || isSelectingParallel ? "bg-accent/15 border-accent/40 text-accent font-bold" : "bg-stone-900/60 border-white/5 text-stone-400 font-medium"
+            )}
+          >
+            <Languages size={14} />
+            <span className="text-[10px] uppercase tracking-widest">{selectedTranslation?.id || t('remote.bible')}</span>
+          </button>
+
+          {selectedTranslation && !isSelectingParallel && (
+            <>
+              <ChevronRight size={12} className="text-stone-700 shrink-0" />
+              <button 
+                type="button"
+                onClick={() => { setSelectedBook(null); setSelectedChapter(null); setVerses([]); }}
+                className={cn(
+                  "flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all shrink-0 apple-press cursor-pointer",
+                  currentStage === 'BOOK' ? "bg-accent/15 border-accent/40 text-accent font-bold" : "bg-stone-900/60 border-white/5 text-stone-400 font-medium"
+                )}
+              >
+                <LibraryBig size={14} />
+                <span className="text-[10px] uppercase tracking-widest truncate max-w-[90px]">{selectedBook?.name || t('remote.books')}</span>
+              </button>
+            </>
           )}
-        >
-          <Languages size={14} />
-          <span className="text-[10px] uppercase tracking-widest">{selectedTranslation?.id || t('remote.bible')}</span>
-        </button>
 
-        {selectedTranslation && !isSelectingParallel && (
-          <>
-            <ChevronRight size={12} className="text-stone-700 shrink-0" />
-            <button 
-              type="button"
-              onClick={() => { setSelectedBook(null); setSelectedChapter(null); setVerses([]); }}
-              className={cn(
-                "flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all shrink-0 apple-press cursor-pointer",
-                currentStage === 'BOOK' ? "bg-accent/15 border-accent/40 text-accent font-bold" : "bg-stone-900/60 border-white/5 text-stone-400 font-medium"
-              )}
-            >
-              <LibraryBig size={14} />
-              <span className="text-[10px] uppercase tracking-widest truncate max-w-[90px]">{selectedBook?.name || t('remote.books')}</span>
-            </button>
-          </>
-        )}
+          {selectedBook && !isSelectingParallel && (
+            <>
+              <ChevronRight size={12} className="text-stone-700 shrink-0" />
+              <button 
+                type="button"
+                onClick={() => { setSelectedChapter(null); setVerses([]); }}
+                className={cn(
+                  "flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all shrink-0 apple-press cursor-pointer",
+                  currentStage === 'CHAPTER' ? "bg-accent/15 border-accent/40 text-accent font-bold" : "bg-stone-900/60 border-white/5 text-stone-400 font-medium"
+                )}
+              >
+                <Hash size={14} />
+                <span className="text-[10px] uppercase tracking-widest">{selectedChapter || t('remote.chapters_short')}</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
-        {selectedBook && !isSelectingParallel && (
-          <>
-            <ChevronRight size={12} className="text-stone-700 shrink-0" />
-            <button 
-              type="button"
-              onClick={() => { setSelectedChapter(null); setVerses([]); }}
-              className={cn(
-                "flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all shrink-0 apple-press cursor-pointer",
-                currentStage === 'CHAPTER' ? "bg-accent/15 border-accent/40 text-accent font-bold" : "bg-stone-900/60 border-white/5 text-stone-400 font-medium"
-              )}
-            >
-              <Hash size={14} />
-              <span className="text-[10px] uppercase tracking-widest">{selectedChapter || t('remote.chapters_short')}</span>
-            </button>
-          </>
-        )}
-      </div>
-
-      {currentStage === 'VERSE' && (
+      {searchQuery.trim().length === 0 && currentStage === 'VERSE' && (
         <div className="flex items-center justify-between gap-2">
           <div className="flex gap-2">
             <button 
@@ -263,57 +268,67 @@ export const BibleBrowser: React.FC<IBibleBrowserProps> = ({
     </div>
   );
 
-  // --- RENDERERS ---
+  // --- STAGE BODY ---
+  const renderBody = () => {
+    if (searchQuery.trim().length > 0) {
+      return (
+        <RemoteBibleSearchResults
+          query={searchQuery}
+          onQueryChange={setSearchQuery}
+          translationId={selectedTranslation?.id}
+          currentBookId={selectedBook?.bookId}
+          onQuery={onQuery}
+          onSelectVerses={onSelect}
+        />
+      );
+    }
 
-  if (currentStage === 'TRANSLATION' || currentStage === 'SELECT_PARALLEL') {
-    const title = isSelectingParallel ? t('remote.select_parallel') : t('remote.select_translation');
-    return (
-      <div className="flex-1 overflow-y-auto w-full flex flex-col pt-2 min-h-0">
-        <Breadcrumbs />
-        <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-accent/60 mb-3 px-1">{title}</h2>
-        {loading ? (
-          <div className="flex-1 flex items-center justify-center p-20"><Loader2 className="animate-spin text-accent w-10 h-10" /></div>
-        ) : (
-          <div ref={scrollRef} className="flex-1 overflow-y-auto grid grid-cols-1 gap-2.5 pb-20">
-            {translations
-              .filter(t => !isSelectingParallel || t.id !== selectedTranslation?.id)
-              .map((t, idx) => (
-              <button 
-                type="button"
-                key={t.id}
-                onClick={() => handleSelectTranslation(t)}
- className="w-full p-4 bg-stone-900 border border-white/5 rounded-2xl flex items-center justify-between apple-press transition-all cursor-pointer animate-in fade-in slide-in-from-bottom-2"
-                style={{ animationDelay: `${idx * 40}ms`, animationFillMode: 'both' }}
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-11 h-11 bg-stone-950/60 rounded-xl flex items-center justify-center border border-white/5">
-                    <Languages size={20} className="text-accent" />
+    if (currentStage === 'TRANSLATION' || currentStage === 'SELECT_PARALLEL') {
+      const title = isSelectingParallel ? t('remote.select_parallel') : t('remote.select_translation');
+      return (
+        <>
+          <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-accent/60 mb-3 px-1">{title}</h2>
+          {loading ? (
+            <div className="flex-1 flex items-center justify-center p-20"><Loader2 className="animate-spin text-accent w-10 h-10" /></div>
+          ) : (
+            <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 gap-2.5 pb-20">
+              {translations
+                .filter(t => !isSelectingParallel || t.id !== selectedTranslation?.id)
+                .map((t, idx) => (
+                <button 
+                  type="button"
+                  key={t.id}
+                  onClick={() => handleSelectTranslation(t)}
+                  className="w-full p-4 bg-stone-900 border border-white/5 rounded-2xl flex items-center justify-between apple-press transition-all cursor-pointer animate-in fade-in slide-in-from-bottom-2"
+                  style={{ animationDelay: `${idx * 40}ms`, animationFillMode: 'both' }}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-11 h-11 bg-stone-950/60 rounded-xl flex items-center justify-center border border-white/5">
+                      <Languages size={20} className="text-accent" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-accent/70 mb-0.5">{t.id.toUpperCase()}</p>
+                      <span className="font-bold text-base text-stone-100">{t.name}</span>
+                    </div>
                   </div>
-                  <div className="text-left">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-accent/70 mb-0.5">{t.id.toUpperCase()}</p>
-                    <span className="font-bold text-base text-stone-100">{t.name}</span>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-stone-600" />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
+                  <ChevronRight size={18} className="text-stone-600" />
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      );
+    }
 
-  if (currentStage === 'BOOK') {
-    return (
-      <div className="flex-1 min-h-0 flex flex-col w-full pt-2">
-        <Breadcrumbs />
-        <div ref={scrollRef} className="flex-1 overflow-y-auto grid grid-cols-1 gap-2.5 pb-20 align-top content-start">
+    if (currentStage === 'BOOK') {
+      return (
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 gap-2.5 pb-20 align-top content-start">
           {books.map((b, idx) => (
             <button 
               type="button"
               key={b.id}
               onClick={() => handleSelectBook(b)}
- className="w-full p-4 bg-stone-900 border border-white/5 rounded-2xl flex items-center justify-between apple-press transition-all cursor-pointer animate-in fade-in slide-in-from-bottom-2 group"
+              className="w-full p-4 bg-stone-900 border border-white/5 rounded-2xl flex items-center justify-between apple-press transition-all cursor-pointer animate-in fade-in slide-in-from-bottom-2 group"
               style={{ animationDelay: `${(idx % 20) * 15}ms`, animationFillMode: 'both' }}
             >
               <div className="flex items-center gap-4">
@@ -331,120 +346,129 @@ export const BibleBrowser: React.FC<IBibleBrowserProps> = ({
             </button>
           ))}
         </div>
-      </div>
-    );
-  }
+      );
+    }
 
-  if (currentStage === 'CHAPTER') {
-    return (
-      <div className="flex-1 min-h-0 flex flex-col w-full pt-2">
-        <Breadcrumbs />
-        <div ref={scrollRef} className="flex-1 overflow-y-auto grid grid-cols-4 gap-2.5 pb-20 content-start">
+    if (currentStage === 'CHAPTER') {
+      return (
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto grid grid-cols-4 gap-2.5 pb-20 content-start">
           {chapters.map((c, idx) => (
             <button 
               type="button"
               key={c}
               onClick={() => handleSelectChapter(c)}
- className="aspect-square bg-stone-900 border border-white/5 rounded-2xl flex items-center justify-center font-bold text-xl active:bg-accent active:text-accent-foreground apple-press transition-all text-stone-300 animate-in fade-in zoom-in-95 cursor-pointer"
+              className="aspect-square bg-stone-900 border border-white/5 rounded-2xl flex items-center justify-center font-bold text-xl active:bg-accent active:text-accent-foreground apple-press transition-all text-stone-300 animate-in fade-in zoom-in-95 cursor-pointer"
               style={{ animationDelay: `${(idx % 20) * 15}ms`, animationFillMode: 'both' }}
             >
               {c}
             </button>
           ))}
         </div>
-      </div>
-    );
-  }
+      );
+    }
 
-  // VERSE STAGE
+    // VERSE STAGE
+    return (
+      <>
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto space-y-2.5 pb-24 pr-1">
+          {loading ? (
+            <div className="flex justify-center py-20"><Loader2 className="animate-spin text-accent w-10 h-10" /></div>
+          ) : (
+            verses.map((v, idx) => {
+              const isSelected = selectedVerseItems.some(item => item.id === v.id);
+              const parallelVerse = parallelVerses[v.verseNumber];
+
+              return (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  key={v.id}
+                  onClick={() => toggleVerse(v)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleVerse(v);
+                    }
+                  }}
+                  className={cn(
+                    "w-full p-4 border transition-all flex flex-col gap-2.5 text-left apple-press rounded-2xl group relative overflow-hidden cursor-pointer",
+                    isSelected 
+                      ? "bg-accent/15 border-accent/40 shadow-sm shadow-accent/10" 
+                      : "bg-stone-900/50 border-white/5 hover:border-white/10"
+                  )}
+                  style={{ animationDelay: `${(idx % 12) * 25}ms`, animationFillMode: 'both' }}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <span className={cn(
+                      "font-black text-xs shrink-0 pt-0.5 transition-colors",
+                      isSelected ? "text-accent" : "text-stone-500"
+                    )}>
+                      {v.verseNumber}
+                    </span>
+                    <div className="flex flex-col gap-3 w-full">
+                      <span className={cn(
+                        "leading-relaxed font-medium transition-colors text-sm",
+                        isSelected ? "text-white font-bold" : "text-stone-200"
+                      )}>
+                        {v.text}
+                      </span>
+                      
+                      {isParallelMode && parallelVerse && (
+                        <div className="pt-2.5 border-t border-white/5 flex flex-col gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsParallelMode(false);
+                              setSecondTranslation(null);
+                              onCommand?.('BIBLE_PARALLEL_SELECT', { translationId: null });
+                            }}
+                            className="px-2.5 py-1 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 flex items-center gap-1 transition-colors self-start mb-0.5"
+                          >
+                            <X size={10} />
+                            <span className="text-[9px] font-black uppercase tracking-widest">{secondTranslation?.id?.toUpperCase()}</span>
+                          </button>
+                          <span className="text-stone-400 font-medium italic leading-relaxed text-xs">
+                            {parallelVerse.text}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {isSelectMode && isSelected && (
+                    <div className="absolute top-3.5 right-3.5 text-accent animate-in zoom-in-50 duration-200">
+                      <CheckCircle2 size={16} fill="currentColor" className="text-accent-foreground" />
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Selection Action Bar */}
+        {isSelectMode && selectedVerseItems.length > 0 && (
+          <div className="absolute bottom-4 left-0 right-0 z-50 px-4 animate-in slide-in-from-bottom-6 duration-300">
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full h-14 justify-center uppercase tracking-[0.2em] text-xs font-black shadow-2xl"
+              onClick={handleProjectSelected}
+            >
+              {selectedVerseItems.length === 1 
+                ? t('remote.project_verse') 
+                : t('remote.project_verses', { count: selectedVerseItems.length })}
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  };
+
   return (
     <div className="flex-1 min-h-0 flex flex-col w-full pt-2 relative">
-      <Breadcrumbs />
-      
-      <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-2.5 pb-24 pr-1">
-        {loading ? (
-          <div className="flex justify-center py-20"><Loader2 className="animate-spin text-accent w-10 h-10" /></div>
-        ) : (
-          verses.map((v, idx) => {
-            const isSelected = selectedVerseItems.some(item => item.id === v.id);
-            const parallelVerse = parallelVerses[v.verseNumber];
-
-            return (
-              <button 
-                type="button"
-                key={v.id}
-                onClick={() => toggleVerse(v)}
-                className={cn(
-"w-full p-4 border transition-all flex flex-col gap-2.5 text-left apple-press rounded-2xl group relative overflow-hidden cursor-pointer",
-                  isSelected 
-                    ? "bg-accent/15 border-accent/40 shadow-sm shadow-accent/10" 
-                    : "bg-stone-900/50 border-white/5 hover:border-white/10"
-                )}
-                style={{ animationDelay: `${(idx % 12) * 25}ms`, animationFillMode: 'both' }}
-              >
-                <div className="flex items-start gap-3.5">
-                  <span className={cn(
-                    "font-black text-xs shrink-0 pt-0.5 transition-colors",
-                    isSelected ? "text-accent" : "text-stone-500"
-                  )}>
-                    {v.verseNumber}
-                  </span>
-                  <div className="flex flex-col gap-3 w-full">
-                    <span className={cn(
-                      "leading-relaxed font-medium transition-colors text-sm",
-                      isSelected ? "text-white font-bold" : "text-stone-200"
-                    )}>
-                      {v.text}
-                    </span>
-                    
-                    {isParallelMode && parallelVerse && (
-                      <div className="pt-2.5 border-t border-white/5 flex flex-col gap-1">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setIsParallelMode(false);
-                            setSecondTranslation(null);
-                            onCommand?.('BIBLE_PARALLEL_SELECT', { translationId: null });
-                          }}
-                          className="px-2.5 py-1 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 flex items-center gap-1 transition-colors self-start mb-0.5"
-                        >
-                          <X size={10} />
-                          <span className="text-[9px] font-black uppercase tracking-widest">{secondTranslation?.id?.toUpperCase()}</span>
-                        </button>
-                        <span className="text-stone-400 font-medium italic leading-relaxed text-xs">
-                          {parallelVerse.text}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                {isSelectMode && isSelected && (
-                  <div className="absolute top-3.5 right-3.5 text-accent animate-in zoom-in-50 duration-200">
-                    <CheckCircle2 size={16} fill="currentColor" className="text-accent-foreground" />
-                  </div>
-                )}
-              </button>
-            );
-          })
-        )}
-      </div>
-
-      {/* Selection Action Bar */}
-      {isSelectMode && selectedVerseItems.length > 0 && (
-        <div className="absolute bottom-4 left-0 right-0 z-50 px-4 animate-in slide-in-from-bottom-6 duration-300">
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-full h-14 justify-center uppercase tracking-[0.2em] text-xs font-black shadow-2xl"
-            onClick={handleProjectSelected}
-          >
-            {selectedVerseItems.length === 1 
-              ? t('remote.project_verse') 
-              : t('remote.project_verses', { count: selectedVerseItems.length })}
-          </Button>
-        </div>
-      )}
+      {headerContent}
+      {renderBody()}
     </div>
   );
 };

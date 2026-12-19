@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import JSZip from 'jszip';
 import { db } from '@/core/db';
 import { 

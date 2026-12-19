@@ -16,7 +16,7 @@ import { usePresentationStore } from '@/features/presenter/store/presentationSto
 import { DEFAULT_HYMN_THEME, getHymnThemeSwatchBackground } from '@/features/hymns/services/hymnThemeConstants';
 import { Button, Tooltip } from '@/shared/ui';
 import { cn } from '@/core/utils/cn';
-import { CustomTimelineIcon, CustomSlideIcon, CustomSlideStackIcon } from './TimelineIcons';
+import { CustomTimelineIcon, CustomSlideIcon, CustomSlidePlusIcon, CustomSlideStackIcon } from './TimelineIcons';
 
 interface TimelineToolbarProps {
     t: TFunction;
@@ -63,7 +63,7 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
                 className="w-5 h-5 rounded-md border border-white/15 flex items-center justify-center text-[10px] font-bold shrink-0 leading-none"
                 style={{ background: bg, color, fontFamily }}
             >
-                А
+                {t('font_preview_char', 'A')}
             </span>
         );
         const list: DropdownOption[] = [
@@ -171,7 +171,7 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
             {/* Right side: Direct 1-click Hymn Theme Selector (Hymns mode) + Quick Add Toolbar */}
             <div className="flex items-center gap-2">
                 {appMode === 'hymns' && (
-                    <div className="w-52">
+                    <div data-tour="hymn-theme-picker" className="w-52">
                         <DropdownSelector
                             size="xs"
                             searchable
@@ -194,7 +194,7 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
                                 onClick={(e) => handleAddSlide('default', e)}
                                 className="shadow-xs"
                             >
-                                <Plus className="w-4 h-4" />
+                                <CustomSlidePlusIcon className="w-4 h-4" />
                             </Button>
                         </Tooltip>
 
@@ -281,4 +281,3 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
     );
 };
 
-export default TimelineToolbar;

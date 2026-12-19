@@ -4,6 +4,7 @@ import { useAtom } from 'jotai';
 import { importCollisionModalAtom } from '@/core/store/uiAtoms';
 import { AlertTriangle, CheckCircle2, X, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from '@/core/utils/toast';
 import { cn } from '@/core/utils/cn';
 import { db } from '@/core/db';
 import { Button, IconButton } from '@/shared/ui';
@@ -30,6 +31,7 @@ export const ImportCollisionModal: React.FC = () => {
             setModalState({ isOpen: false, existingId: null, newDirName: null });
         } catch (e) {
             console.error('Failed to rollback conflicting folder', e);
+            toast.error(t('error', 'Error'), t('hymnal_rollback_failed', 'Failed to rollback conflicting hymnal folder'));
         } finally {
             setIsProcessing(false);
         }
@@ -49,6 +51,7 @@ export const ImportCollisionModal: React.FC = () => {
             setModalState({ isOpen: false, existingId: null, newDirName: null });
         } catch (e) {
             console.error('Failed to replace hymnal:', e);
+            toast.error(t('error', 'Error'), t('hymnal_replace_failed', 'Failed to replace hymnal'));
         } finally {
             setIsProcessing(false);
         }
@@ -61,7 +64,7 @@ export const ImportCollisionModal: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-500" />
                         <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                            Конфликт сборников
+                            {t('hymnal_conflict_title', 'Hymnal Conflict')}
                         </h3>
                     </div>
                     <IconButton
@@ -76,13 +79,13 @@ export const ImportCollisionModal: React.FC = () => {
 
                 <div className="px-6 py-6">
                     <p className="text-sm text-stone-400 font-medium leading-relaxed mb-4">
-                        Сборник с таким ID уже установлен. Вы хотите заменить его новым? 
+                        {t('hymnal_conflict_desc', 'A hymnal with this ID is already installed. Do you want to replace it with the new one?')}
                     </p>
                     <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex gap-3">
                         <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
                         <div className="text-xs text-amber-200/80 leading-relaxed">
-                            <p>Старая версия будет удалена, а новая добавлена.</p>
-                            <p className="mt-1">Гимны в существующих служениях автоматически переключатся на новую версию, если структура файлов не изменилась.</p>
+                            <p>{t('hymnal_conflict_note_1', 'The old version will be removed and the new one added.')}</p>
+                            <p className="mt-1">{t('hymnal_conflict_note_2', 'Hymns in existing services will automatically switch to the new version if the file structure is unchanged.')}</p>
                         </div>
                     </div>
                 </div>
@@ -106,7 +109,7 @@ export const ImportCollisionModal: React.FC = () => {
                         leftIcon={!isProcessing ? <CheckCircle2 className="w-3.5 h-3.5" /> : undefined}
                         className="text-[10px] font-bold uppercase tracking-widest px-4"
                     >
-                        <span>Заменить</span>
+                        <span>{t('replace', 'Replace')}</span>
                     </Button>
                 </div>
             </div>

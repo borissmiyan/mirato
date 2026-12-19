@@ -17,7 +17,7 @@ export interface PresentationPickerListProps {
  * Virtualized presentation list rendered inside PickerModalShell's sidebarBody.
  * Styled identically to HymnPickerList for consistent navigation across all pickers.
  */
-export const PresentationPickerSidebar: React.FC<PresentationPickerListProps> = ({
+const PresentationPickerSidebar: React.FC<PresentationPickerListProps> = ({
     searchQuery,
     availablePresentations,
     selectedPresentationId,

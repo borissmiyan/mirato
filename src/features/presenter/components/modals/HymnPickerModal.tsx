@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -9,6 +9,7 @@ import { ISlide, IHymnSlide } from '@/core/types';
 import { SOURCE_THEME_ID } from '@/core/types/hymn';
 import { DEFAULT_HYMN_THEME } from '@/features/hymns/services/hymnThemeService';
 import { getHymnThemeSwatchBackground } from '@/features/hymns/services/hymnThemeConstants';
+import { resolveCanonicalAudioHymnalId } from '@/features/hymns/services/hymnalAudioCatalog';
 import { getOrderedHymnSlides } from '@/features/hymns/services/hymnMigrationUtils';
 import { useHymnIndex } from '@/features/hymns/services/hymnIndexCache';
 import { useContainFit } from '@/core/hooks/useContainFit';
@@ -22,7 +23,7 @@ import { HymnPickerAudioControls, useHymnPickerAudio } from './HymnPickerAudioCo
 import { cn } from '@/core/utils/cn';
 import { HymnPickerList, HymnPickerFooter, HymnRowItem } from './HymnPickerSidebar';
 
-export const HymnPickerModal: React.FC = () => {
+const HymnPickerModal: React.FC = () => {
     const { t, i18n } = useTranslation();
     const isRu = i18n.language?.startsWith('ru');
     const closeModal = useModalStore(s => s.closeModal);
@@ -149,8 +150,23 @@ export const HymnPickerModal: React.FC = () => {
         [isOpen, selectedHymnPresId]
     ) ?? null;
 
-    // Check if audio pack & specific minus/plus tracks are installed on disk for the selected hymn
-    const activeHymnalIdForAudio = activeHymnPres?.hymnalId || (selectedHymnalId !== 'ALL' ? selectedHymnalId : undefined);
+    // Check if audio pack & specific minus/plus tracks are installed on disk for the selected hymn.
+    // Resolve canonical audio pack ID by hymnal name fallback so legacy/custom hymnal IDs still match disk audio packs.
+    const selectedHymnRow = useMemo(
+        () => (selectedHymnPresId ? filteredHymns.find(h => h.presentationId === selectedHymnPresId) : undefined),
+        [filteredHymns, selectedHymnPresId]
+    );
+    const rawHymnalIdForAudio = activeHymnPres?.hymnalId
+        || selectedHymnRow?.hymnalId
+        || (selectedHymnalId !== 'ALL' ? selectedHymnalId : undefined);
+    const activeHymnalRecord = rawHymnalIdForAudio ? hymnalsMap.get(rawHymnalIdForAudio) : undefined;
+    const activeHymnalIdForAudio = resolveCanonicalAudioHymnalId(
+        rawHymnalIdForAudio,
+        activeHymnalRecord?.name || selectedHymnRow?.hymnalName
+    );
+    const resolvedHymnNumber = typeof activeHymnPres?.metadata?.hymnOrder === 'number'
+        ? activeHymnPres.metadata.hymnOrder
+        : (selectedHymnRow?.number && /^\d+$/.test(selectedHymnRow.number) ? Number(selectedHymnRow.number) : undefined);
     const {
         audioMode,
         effectiveAudioVariant,
@@ -158,7 +174,12 @@ export const HymnPickerModal: React.FC = () => {
         availableVariants,
         handleAudioModeChange,
         handleAudioVariantChange,
-    } = useHymnPickerAudio(isOpen, activeHymnalIdForAudio, activeHymnPres?.metadata?.hymnOrder);
+    } = useHymnPickerAudio(
+        isOpen,
+        activeHymnalIdForAudio,
+        resolvedHymnNumber,
+        activeHymnPres?.name || selectedHymnRow?.title
+    );
 
     const verses: ISlide[] = useMemo(() => {
         if (!activeHymnPres) return [];
@@ -194,6 +215,24 @@ export const HymnPickerModal: React.FC = () => {
     }, [activeHymnPres, currentVerse, selectedThemeId, selectedVerseIndex]);
 
     const { width: fitWidth, height: fitHeight, containerRef } = useContainFit(16 / 9, 32);
+    const trayRef = useRef<HTMLDivElement>(null);
+
+    // Smoothly center the selected mini-slide inside the tray (clamped to [0, maxScroll])
+    useEffect(() => {
+        const container = trayRef.current;
+        if (!container) return;
+        const activeEl = container.querySelector<HTMLElement>(`[data-tray-slide-index="${selectedVerseIndex}"]`);
+        if (!activeEl) return;
+        const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+        if (maxScroll <= 0) return;
+        const containerRect = container.getBoundingClientRect();
+        const elRect = activeEl.getBoundingClientRect();
+        const relativeLeft = elRect.left - containerRect.left + container.scrollLeft;
+        const desiredLeft = relativeLeft - (container.clientWidth / 2) + (elRect.width / 2);
+        const targetScrollLeft = Math.max(0, Math.min(maxScroll, desiredLeft));
+        if (Math.abs(container.scrollLeft - targetScrollLeft) < 2) return;
+        container.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
+    }, [selectedVerseIndex, activeHymnPres?.id]);
 
     const themeOptions: DropdownOption[] = useMemo(() => {
         const dbDefault = (rawThemes || []).find(th => !!th.isDefault) || DEFAULT_HYMN_THEME;
@@ -202,7 +241,7 @@ export const HymnPickerModal: React.FC = () => {
                 className="w-5 h-5 rounded-md border border-white/15 flex items-center justify-center text-[10px] font-bold shrink-0 leading-none"
                 style={{ background: bg, color, fontFamily }}
             >
-                А
+                {t('font_preview_char', 'A')}
             </span>
         );
 
@@ -268,11 +307,26 @@ export const HymnPickerModal: React.FC = () => {
     ]);
 
     const handleModalKeyDown = useCallback((e: KeyboardEvent) => {
+        const target = e.target as HTMLElement | null;
+        const isTypingInInput = Boolean(
+            target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        );
+        const canStepSlides = (!isTypingInInput || !searchQuery) && verses.length > 1;
+        if (e.key === 'ArrowRight' && canStepSlides) {
+            e.preventDefault();
+            setSelectedVerseIndex((prev) => Math.min(verses.length - 1, prev + 1));
+            return;
+        }
+        if (e.key === 'ArrowLeft' && canStepSlides) {
+            e.preventDefault();
+            setSelectedVerseIndex((prev) => Math.max(0, prev - 1));
+            return;
+        }
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (!searchQuery && selectedHymnPresId))) {
             e.preventDefault();
             handleInsert();
         }
-    }, [handleInsert, searchQuery, selectedHymnPresId]);
+    }, [handleInsert, searchQuery, selectedHymnPresId, verses.length]);
 
     const handleClose = useCallback(() => {
         closeModal(ModalType.HYMN_PICKER);
@@ -335,21 +389,15 @@ export const HymnPickerModal: React.FC = () => {
             contentHeaderRight={
                 <div className="w-56">
                     <DropdownSelector
-                        size="xs"
-                        searchable
+                        size="xs" searchable
                         searchPlaceholder={t('search_themes', 'Поиск темы...')}
-                        value={selectedThemeId}
-                        options={themeOptions}
-                        onChange={setSelectedThemeId}
+                        value={selectedThemeId} options={themeOptions} onChange={setSelectedThemeId}
                         placeholder={t('hymn_theme', 'Тема оформления')}
                     />
                 </div>
             }
             preview={
-                <div
-                    ref={containerRef}
-                    className="flex-1 flex flex-col items-center justify-center relative overflow-hidden group/main-preview p-6 min-h-0"
-                >
+                <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center relative overflow-hidden group/main-preview p-6 min-h-0">
                     {!activeHymnPres || !previewHymnSlide ? (
                         <div className="text-stone-600 flex flex-col items-center gap-4">
                             <div className="w-16 h-16 rounded-2xl bg-white/[0.03] flex items-center justify-center border border-white/5">
@@ -363,16 +411,8 @@ export const HymnPickerModal: React.FC = () => {
                         const w = fitWidth || 800;
                         const h = fitHeight || Math.round(w / (16 / 9));
                         return (
-                            <div
-                                className="relative shadow-[0_24px_70px_rgba(0,0,0,0.75)] rounded-xl overflow-hidden border border-white/10 shrink-0"
-                                style={{ width: w, height: h }}
-                            >
-                                <HymnSlideRenderer
-                                    slide={previewHymnSlide}
-                                    scale={w / 1920}
-                                    sourcePresentation={activeHymnPres}
-                                    themeOverride={resolvedPreviewTheme}
-                                />
+                            <div className="relative shadow-[0_24px_70px_rgba(0,0,0,0.75)] rounded-xl overflow-hidden border border-white/10 shrink-0" style={{ width: w, height: h }}>
+                                <HymnSlideRenderer slide={previewHymnSlide} scale={w / 1920} sourcePresentation={activeHymnPres} themeOverride={resolvedPreviewTheme} />
                             </div>
                         );
                     })()}
@@ -380,49 +420,27 @@ export const HymnPickerModal: React.FC = () => {
             }
             tray={
                 verses.length > 0 && activeHymnPres ? (
-                    <div className="h-[100px] shrink-0 bg-[#141210] border-t border-white/[0.06] flex items-center px-6 gap-2.5 overflow-x-auto no-scrollbar">
+                    <div ref={trayRef} className="h-[100px] shrink-0 bg-[#141210] border-t border-white/[0.06] flex items-center px-6 gap-2.5 overflow-x-auto no-scrollbar">
                         {verses.map((verse, index) => {
                             const isCurrent = selectedVerseIndex === index;
                             const miniSlide: IHymnSlide = {
-                                id: verse.id,
-                                type: 'hymn',
-                                order: index,
-                                blockId: 'default',
-                                templateId: '',
-                                hymnPresentationId: activeHymnPres.id,
-                                sourceSlideId: verse.id,
-                                themeId: selectedThemeId || 'default',
-                                duration: 0,
-                                transition: { type: 'none', duration: 0.5 }
+                                id: verse.id, type: 'hymn', order: index, blockId: 'default', templateId: '',
+                                hymnPresentationId: activeHymnPres.id, sourceSlideId: verse.id,
+                                themeId: selectedThemeId || 'default', duration: 0, transition: { type: 'none', duration: 0.5 }
                             };
-
                             return (
                                 <button
-                                    key={verse.id}
-                                    type="button"
+                                    key={verse.id} type="button" data-tray-slide-index={index}
                                     onClick={() => setSelectedVerseIndex(index)}
                                     className={cn(
                                         "relative h-[68px] aspect-video rounded-lg border overflow-hidden shrink-0 transition-all cursor-pointer group apple-press",
-                                        isCurrent
-                                            ? "border-accent ring-2 ring-accent/30 shadow-lg shadow-black/50"
-                                            : "border-white/10 hover:border-white/25 opacity-65 hover:opacity-100 bg-black"
+                                        isCurrent ? "border-accent ring-2 ring-accent/30 shadow-lg shadow-black/50" : "border-white/10 hover:border-white/25 opacity-65 hover:opacity-100 bg-black"
                                     )}
                                 >
                                     <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                                        <HymnSlideRenderer
-                                            slide={miniSlide}
-                                            scale={121 / 1920}
-                                            sourcePresentation={activeHymnPres}
-                                            themeOverride={resolvedPreviewTheme}
-                                        />
+                                        <HymnSlideRenderer slide={miniSlide} scale={121 / 1920} sourcePresentation={activeHymnPres} themeOverride={resolvedPreviewTheme} />
                                     </div>
-
-                                    <div className={cn(
-                                        "absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold z-10 tabular-nums leading-none",
-                                        isCurrent
-                                            ? "bg-accent text-stone-950"
-                                            : "bg-black/70 text-stone-300 border border-white/10"
-                                    )}>
+                                    <div className={cn("absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold z-10 tabular-nums leading-none", isCurrent ? "bg-accent text-stone-950" : "bg-black/70 text-stone-300 border border-white/10")}>
                                         {index + 1}
                                     </div>
                                 </button>
@@ -434,28 +452,16 @@ export const HymnPickerModal: React.FC = () => {
             footerLeft={
                 selectedHymnPresId ? (
                     <HymnPickerAudioControls
-                        audioPackInstalled={audioPackInstalled}
-                        availableVariants={availableVariants}
-                        audioMode={audioMode}
-                        audioVariant={effectiveAudioVariant}
-                        onAudioModeChange={handleAudioModeChange}
-                        onAudioVariantChange={handleAudioVariantChange}
+                        audioPackInstalled={audioPackInstalled} availableVariants={availableVariants}
+                        audioMode={audioMode} audioVariant={effectiveAudioVariant}
+                        onAudioModeChange={handleAudioModeChange} onAudioVariantChange={handleAudioVariantChange}
                     />
                 ) : (
-                    <span className="text-xs text-stone-500">
-                        {t('select_hymn_to_preview', 'Выберите гимн для просмотра')}
-                    </span>
+                    <span className="text-xs text-stone-500">{t('select_hymn_to_preview', 'Выберите гимн для просмотра')}</span>
                 )
             }
             footerRight={
-                <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleInsert}
-                    disabled={!selectedHymnPresId}
-                    leftIcon={<Plus className="w-4 h-4" />}
-                    className="px-5 font-bold tracking-wide shrink-0"
-                >
+                <Button variant="primary" size="sm" onClick={handleInsert} disabled={!selectedHymnPresId} leftIcon={<Plus className="w-4 h-4" />} className="px-5 font-bold tracking-wide shrink-0">
                     {t('add_to_timeline', 'Добавить на таймлайн')}
                 </Button>
             }

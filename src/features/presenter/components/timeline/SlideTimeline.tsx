@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
+import { useShallow } from 'zustand/react/shallow';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
 import { CustomHymnStackIcon, CustomSlideStackIcon } from '@/shared/ui/SlideIcons';
@@ -9,12 +10,8 @@ import { ICanvasSlide, INestedSlide, ISlide, IPresentationFile } from '@/core/ty
 import { useModalStore } from '@/core/store/modalStore';
 import { useAtom, useSetAtom } from 'jotai';
 import { appModeAtom, isTimelineHoveredAtom, latestInteractionAreaAtom, selectedCanvasItemIdsAtom, selectedTransitionSlideIdAtom, slideDesignPanelOpenAtom } from '@/core/store/uiAtoms';
-import { 
-    DndContext, 
-    DragOverlay, 
-    MeasuringStrategy,
-    DropAnimation
-} from '@dnd-kit/core';
+import { liveBroadcastModeAtom } from '@/core/store/liveSyncAtoms';
+import { DndContext, DragOverlay, MeasuringStrategy, DropAnimation } from '@dnd-kit/core';
 import { TrackContainerHandle } from './TrackContainer';
 
 // Modularized Components & Hooks
@@ -34,7 +31,10 @@ import AudioTrack from './AudioTrack';
 import { LiveMediaToolbar } from '../display/LiveMediaToolbar';
 
 import { horizontalCollisionDetection } from './utils/horizontalCollisionDetection';
+import { isForceSkeletonMode } from '@/app/components/ModeScreenSkeletons';
 import { cn } from '@/core/utils/cn';
+
+const EMPTY_SLIDES: ISlide[] = [];
 
 interface SlideTimelineProps {
     openProjector?: () => Promise<void>;
@@ -46,46 +46,42 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
     const { t, i18n } = useTranslation();
     const lang = i18n.language?.substring(0, 2) || 'en';
     
-    // Store State & Actions
-    // Actions (Stable selectors - no re-render)
-    const setPreviewSlide = usePresentationStore(s => s.setPreviewSlide);
-    const setLiveSlide = usePresentationStore(s => s.setLiveSlide);
-    const updatePresentationSlides = usePresentationStore(s => s.updatePresentationSlides);
-    const updateSlideBackground = usePresentationStore(s => s.updateSlideBackground);
-    const toggleSlideExpansion = usePresentationStore(s => s.toggleSlideExpansion);
-    const duplicateSlide = usePresentationStore(s => s.duplicateSlide);
-    const duplicateSlides = usePresentationStore(s => s.duplicateSlides);
-    const removeSlide = usePresentationStore(s => s.removeSlide);
-    const removeSlides = usePresentationStore(s => s.removeSlides);
-    const addPresentationToTimeline = usePresentationStore(s => s.addPresentationToTimeline);
-    const setSelectedSlideIds = usePresentationStore(s => s.setSelectedSlideIds);
-    const toggleSlideSelection = usePresentationStore(s => s.toggleSlideSelection);
-    const clearSelection = usePresentationStore(s => s.clearSelection);
-    const copySlides = usePresentationStore(s => s.copySlides);
-    const pasteSlides = usePresentationStore(s => s.pasteSlides);
-    const selectAudioScope = usePresentationStore(s => s.selectAudioScope);
-    const takeSnapshot = usePresentationStore(s => s.takeSnapshot);
-
-    // Dynamic State (Granular selectors)
-    const activePresentationId = usePresentationStore(s => s.activePresentationId);
-    const previewSlideId = usePresentationStore(s => s.previewSlideId);
-    const liveSlideId = usePresentationStore(s => s.liveSlideId);
-    const selectedSlideIds = usePresentationStore(s => s.selectedSlideIds);
-    const selectedPresentationId = usePresentationStore(s => s.selectedPresentationId);
-    const selectedPresentation = usePresentationStore(s => s.selectedPresentation);
-    const navigationParentSlideId = usePresentationStore(s => s.navigationParentSlideId);
-    const activePresentation = usePresentationStore(s => s.activePresentation);
-    const pasteAudioScope = usePresentationStore(s => s.pasteAudioScope);
+    // Store State & Actions (Single shallow subscription)
+    const {
+        setPreviewSlide, setLiveSlide, updatePresentationSlides, updateSlideBackground,
+        toggleSlideExpansion, duplicateSlide, duplicateSlides, removeSlide, removeSlides,
+        addPresentationToTimeline, setSelectedSlideIds, toggleSlideSelection, clearSelection,
+        copySlides, pasteSlides, selectAudioScope, takeSnapshot,
+        activePresentationId, previewSlideId, liveSlideId, selectedSlideIds,
+        selectedPresentationId, selectedPresentation, navigationParentSlideId,
+        activePresentation, pasteAudioScope, selectedAudioId,
+        copyAudioScope, duplicateAudioScope,
+    } = usePresentationStore(useShallow(s => ({
+        setPreviewSlide: s.setPreviewSlide, setLiveSlide: s.setLiveSlide,
+        updatePresentationSlides: s.updatePresentationSlides, updateSlideBackground: s.updateSlideBackground,
+        toggleSlideExpansion: s.toggleSlideExpansion, duplicateSlide: s.duplicateSlide,
+        duplicateSlides: s.duplicateSlides, removeSlide: s.removeSlide, removeSlides: s.removeSlides,
+        addPresentationToTimeline: s.addPresentationToTimeline, setSelectedSlideIds: s.setSelectedSlideIds,
+        toggleSlideSelection: s.toggleSlideSelection, clearSelection: s.clearSelection,
+        copySlides: s.copySlides, pasteSlides: s.pasteSlides, selectAudioScope: s.selectAudioScope,
+        takeSnapshot: s.takeSnapshot, activePresentationId: s.activePresentationId,
+        previewSlideId: s.previewSlideId, liveSlideId: s.liveSlideId,
+        selectedSlideIds: s.selectedSlideIds, selectedPresentationId: s.selectedPresentationId,
+        selectedPresentation: s.selectedPresentation, navigationParentSlideId: s.navigationParentSlideId,
+        activePresentation: s.activePresentation, pasteAudioScope: s.pasteAudioScope,
+        selectedAudioId: s.selectedAudioScopeId, copyAudioScope: s.copyAudioScope,
+        duplicateAudioScope: s.duplicateAudioScope,
+    })));
 
     const openModal = useModalStore(s => s.openModal);
     const trackRef = useRef<TrackContainerHandle>(null);
-    
+
     // UI State Atoms
     const [appMode] = useAtom(appModeAtom);
+    const setLiveBroadcastMode = useSetAtom(liveBroadcastModeAtom);
     const [isTimelineHovered, setIsHovered] = useAtom(isTimelineHoveredAtom);
     const isTimelineHoveredRef = useRef(false);
     const [selectedTransId, setTransEditId] = useAtom(selectedTransitionSlideIdAtom);
-    const selectedAudioId = usePresentationStore(s => s.selectedAudioScopeId);
     const [designPanelOpen] = useAtom(slideDesignPanelOpenAtom);
     const setLatestArea = useSetAtom(latestInteractionAreaAtom);
     const setSelectedCanvasItemIds = useSetAtom(selectedCanvasItemIdsAtom);
@@ -130,18 +126,24 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
     const presentation = useMemo(() => {
         if (!rawPresentation) return undefined;
         const isHymnPres = Boolean(rawPresentation.hymnalId || rawPresentation.metadata?.isHymnLibraryItem);
+        const isLibraryOnlyHymn = isHymnPres && !rawPresentation.serviceId;
         if (appMode === 'hymns' && !isHymnPres) return undefined;
-        if (appMode === 'presentation' && isHymnPres && !navigationParentSlideId) return undefined;
+        if (appMode === 'presentation' && isLibraryOnlyHymn && !navigationParentSlideId) return undefined;
         return rawPresentation;
     }, [rawPresentation, appMode, navigationParentSlideId]);
     const presentationHymnal = useLiveQuery(() => (presentation?.hymnalId ? db.hymnals.get(presentation.hymnalId) : undefined), [presentation?.hymnalId]);
-    const isBuiltInHymnReadOnly = Boolean((presentation?.hymnalId || presentation?.metadata?.isHymnLibraryItem) && presentationHymnal?.isBuiltIn !== false);
+    const isBuiltInHymnReadOnly = Boolean(
+        !presentation?.serviceId &&
+        (presentation?.hymnalId || presentation?.metadata?.isHymnLibraryItem) &&
+        presentationHymnal?.isBuiltIn !== false
+    );
+    const presentationSlides = presentation?.slides ?? EMPTY_SLIDES;
     useEffect(() => {
-        if (!dragActiveRef.current) setLocalSlides(presentation?.slides || []);
-    }, [presentation?.slides]);
+        if (!dragActiveRef.current) setLocalSlides(presentationSlides);
+    }, [presentationSlides]);
 
     const presentationsMap = useExpandedPresentationsMap(
-        presentation?.slides || [],
+        presentationSlides,
         navigationParentSlideId
     );
 
@@ -150,7 +152,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
 
     // Custom Hooks Logic Extraction
     const { visualTimeline } = useTimelineLayout({
-        slides: presentation?.slides || [],
+        slides: presentationSlides,
         activePresentationId,
         presentationsMap
     });
@@ -165,7 +167,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
     } = useTimelineOperations({
         activePresentationId,
         presentation,
-        slides: presentation?.slides || [],
+        slides: presentationSlides,
         previewSlideId,
         templatesMap,
         blocksMap,
@@ -200,19 +202,11 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
         disabled: isBuiltInHymnReadOnly
     });
 
-    /** Apple ProMotion spring curve for drag overlay landing smoothly into the target slot */
     const timelineDropAnimation: DropAnimation = React.useMemo(() => ({
         duration: 220,
         easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-        sideEffects: () => {
-            return () => {
-                handleDropComplete();
-            };
-        },
+        sideEffects: () => () => { handleDropComplete(); },
     }), [handleDropComplete]);
-
-    const copyAudioScope = usePresentationStore(s => s.copyAudioScope);
-    const duplicateAudioScope = usePresentationStore(s => s.duplicateAudioScope);
 
     const noop = useCallback(() => {}, []);
     const asyncNoopVoid = useCallback(async () => {}, []);
@@ -282,7 +276,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
         // Critical: Never auto-scroll timeline while dragging or dropping slides, and only scroll
         // when previewSlideId or navigationParentSlideId actually changes.
         if (activeId || droppingId) return;
-        if (!autoFollow || !previewSlideId) return;
+        if (!previewSlideId) return;
         const scrollKey = `${previewSlideId}:${navigationParentSlideId || ''}`;
         if (lastScrolledPreviewIdRef.current === scrollKey) return;
         lastScrolledPreviewIdRef.current = scrollKey;
@@ -317,7 +311,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
         setTransEditId(null);
         selectAudioScope(null);
         setSelectedCanvasItemIds([]);
-        setAutoFollow(false);
+        setAutoFollow(true);
     }, [toggleSlideSelection, setPreviewSlide, activePresentationId, setTransEditId, selectAudioScope, setSelectedCanvasItemIds]);
 
     const handleLive = useCallback(async (id: string | null, pid?: string, rootId?: string, parentId?: string | null) => {
@@ -325,6 +319,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
             setLiveSlide(null);
             return;
         }
+        setLiveBroadcastMode('presentation');
         const item = visualTimeline.find(i => i.id === id);
         if (item?.slide?.blockId === 'master-presentation') {
             const masterPresId = item.slide.type === 'normal'
@@ -346,7 +341,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
              setLiveSlide(id, pid, rootId, parentId);
         }
         if (openProjector) await openProjector();
-    }, [setPreviewSlide, setLiveSlide, openProjector, visualTimeline, activePresentationId, presentationsMap]);
+    }, [setPreviewSlide, setLiveSlide, setLiveBroadcastMode, openProjector, visualTimeline, activePresentationId, presentationsMap]);
 
     // Height calculation: compact mode is 168px (64px header + 16px top + 72px slide + 16px bottom), expanded is 308px
     const timelineHeight = timelineMode === 'compact' ? 168 : 308;
@@ -382,7 +377,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
                 openModal={openModal}
             />
 
-            <div className="flex bg-stone-950/20 overflow-hidden flex-1 relative">
+            <div className="flex bg-stone-950/20 overflow-hidden flex-1 relative min-w-0">
                 <TimelineTrackHeaders t={t} hasSlides={localSlides.length > 0} type={timelineMode === 'compact' ? 'slides' : 'both'} />
                 
                 <DndContext
@@ -401,6 +396,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
                 >
                     <TimelineSlideTrack
                         disabled={!activePresentationId || isBuiltInHymnReadOnly}
+                        isLoading={Boolean(activePresentationId && !rawPresentation) || isForceSkeletonMode()}
                         localSlides={localSlides}
                         visualTimeline={visualTimeline}
                         handleDragStart={handleDragStart}

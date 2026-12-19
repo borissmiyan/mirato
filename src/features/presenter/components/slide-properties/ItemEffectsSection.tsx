@@ -167,7 +167,7 @@ const EffectRow: React.FC<{
         <Icon className={cn("w-3.5 h-3.5", effect.type.includes('shadow') && "rotate-45")} />
       </Button>
 
-      <span className="flex-1 text-[10px] font-bold text-stone-300 uppercase tracking-widest truncate select-none">
+      <span className="flex-1 text-[10px] font-bold text-stone-300 uppercase tracking-widest truncate select-none min-w-0">
         {t(effect.type.replace('-', '_'))}
       </span>
 

@@ -1,7 +1,7 @@
 {
   "name": "mirato",
   "private": true,
-  "version": "2.4.4",
+  "version": "2.4.5",
   "description": "Mirato — Premium Bible presentation and worship software",
   "author": "Boris Smiyan <borissmiyan@gmail.com>",
   "license": "GPL-3.0-or-later",
@@ -13,13 +13,13 @@
     "build": "tsc && vite build && electron-builder --publish never",
     "build:renderer": "tsc && vite build",
     "test:pre-push": "npm run check",
-    "build:mac": "tsc && vite build && electron-builder --mac",
+    "build:mac": "node scripts/build-release.mjs mac",
     "build:mac-modern": "node scripts/build-mac.js modern",
     "build:mac-legacy": "node scripts/build-mac.js legacy",
     "build:mac-all": "npm run build:mac-modern && npm run build:mac-legacy",
-    "build:win": "tsc && vite build && electron-builder --win",
-    "build:linux": "tsc && vite build && electron-builder --linux",
-    "build:all": "tsc && vite build && electron-builder -mwl",
+    "build:win": "node scripts/build-release.mjs win",
+    "build:linux": "node scripts/build-release.mjs linux",
+    "build:all": "node scripts/build-release.mjs all",
     "preview": "vite preview",
     "test": "vitest",
     "test:ui": "vitest --ui",
@@ -36,16 +36,28 @@
     "check:memo": "node scripts/verify-memoization.mjs",
     "check:design": "node scripts/verify-design-system.mjs",
     "check:security:antipatterns": "node scripts/verify-security-antipatterns.mjs",
-    "check:dead-code": "knip",
+    "check:dead-code": "node scripts/verify-dead-code.mjs",
     "check:schema-drift": "node scripts/verify-schema-drift.mjs",
     "check:debug-leftovers": "node scripts/verify-no-debug-leftovers.mjs",
     "check:large-files": "node scripts/verify-no-large-files.mjs",
     "check:component-budget": "node scripts/verify-component-budget.mjs",
+    "check:test-quality": "node scripts/verify-test-quality.mjs",
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:smoke": "playwright test --project=chromium e2e/01-startup-and-persistence.spec.ts e2e/09-projector-live-render.spec.ts",
+    "test:e2e:electron": "playwright test --project=electron",
+    "test:e2e:ui": "playwright test --ui",
     "test:flaky": "node scripts/test-flaky.mjs",
     "test:mutate": "stryker run",
     "check:security:snyk": "snyk test",
     "verify:remote": "node scripts/verify-remote-ci.mjs",
-    "push:verify": "node scripts/verify-remote-ci.mjs --push"
+    "push:verify": "node scripts/verify-remote-ci.mjs --push",
+    "check:supabase-compliance": "node scripts/verify-supabase-compliance.mjs",
+    "db:pull-schema": "node scripts/sync-schema-snapshot.mjs",
+    "check:harness": "node scripts/harness-run.mjs",
+    "harness:profile": "node scripts/harness-profile.mjs --write",
+    "harness:probe": "node scripts/harness-probe.mjs",
+    "harness:learn": "node scripts/harness-learn.mjs",
+    "harness:run": "node scripts/harness-run.mjs"
   },
   "build": {
     "appId": "com.mirato.app",
@@ -105,14 +117,6 @@
         "filter": [
           "**/*.mrtmp",
           "**/*.ektmp"
-        ]
-      },
-      {
-        "from": "bundled-hymnals/",
-        "to": "bundled-hymnals/",
-        "filter": [
-          "**/*.mrtp",
-          "**/*.ektp"
         ]
       }
     ],
@@ -226,6 +230,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.1.18",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

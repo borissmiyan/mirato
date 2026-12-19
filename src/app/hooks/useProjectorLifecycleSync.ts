@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { getDefaultStore } from 'jotai';
 import { IpcService } from '@/core/services/ipcService';
 import { LiveSyncService } from '@/core/services/liveSyncService';
 import { useBibleStore } from '@/features/bible-browser/store/bibleStore';
@@ -8,7 +9,7 @@ import { usePresenterStore } from '@/features/presenter/store/presenterStore';
 import { db } from '@/core/db';
 import { toast } from '@/core/utils/toast';
 import { ILogo } from '@/core/types';
-import { OverrideType } from '@/core/store/uiAtoms';
+import { liveBroadcastModeAtom, OverrideType } from '@/core/store/uiAtoms';
 import { TFunction } from 'i18next';
 
 interface ProjectorLifecycleSyncProps {
@@ -17,8 +18,8 @@ interface ProjectorLifecycleSyncProps {
     activeLogo: ILogo | null;
     appMode: 'scripture' | 'presentation' | 'hymns';
     setProjectorOpen: (open: boolean) => void;
-    handleNext: (detached?: boolean, preferLiveAnchor?: boolean) => Promise<void>;
-    handlePrev: (detached?: boolean, preferLiveAnchor?: boolean) => Promise<void>;
+    handleNext: (detached?: boolean, preferLiveAnchor?: boolean, targetModeOverride?: 'scripture' | 'presentation' | 'hymns') => Promise<void>;
+    handlePrev: (detached?: boolean, preferLiveAnchor?: boolean, targetModeOverride?: 'scripture' | 'presentation' | 'hymns') => Promise<void>;
     setLiveSlide: (id: string | null) => void;
     toggleOverride: (type: OverrideType) => void;
     setIsPlaying: (playing: boolean) => void;
@@ -60,16 +61,18 @@ export function useProjectorLifecycleSync({
             LiveSyncService.syncSettings(usePresenterStore.getState().settings);
             setProjectorOpen(true);
 
-            // Send initial state immediately (0ms delay) so the slide renders on the very first frame
-            LiveSyncService.showAppMode(appMode === 'hymns' ? 'hymns' : (appMode === 'scripture' ? 'scripture' : 'presentation'));
+            // Send initial state immediately (0ms delay) respecting active liveBroadcastMode
+            const targetLiveMode = getDefaultStore().get(liveBroadcastModeAtom) || (appMode === 'scripture' ? 'scripture' : 'presentation');
+            LiveSyncService.showAppMode(targetLiveMode === 'scripture' ? 'scripture' : 'presentation');
             LiveSyncService.setOverride(activeOverride, activeOverride === 'logo' ? activeLogo : null);
 
-            if (appMode === 'scripture') {
+            if (targetLiveMode === 'scripture') {
                 const bibleState = useBibleStore.getState();
+                const verseToShow = bibleState.liveVerse || bibleState.activeVerse;
                 if (bibleState.isMultiVerseMode && bibleState.selectedVerses.length >= 2) {
                     LiveSyncService.showMultiVerses(bibleState.selectedVerses, bibleState.secondTranslationId);
-                } else if (bibleState.activeVerse) {
-                    LiveSyncService.showVerse(bibleState.activeVerse, bibleState.secondTranslationId);
+                } else if (verseToShow) {
+                    LiveSyncService.showVerse(verseToShow, bibleState.secondTranslationId);
                 }
             } else {
                 const presStore = usePresentationStore.getState();
@@ -139,7 +142,7 @@ export function useProjectorLifecycleSync({
                         LiveSyncService.showSlide(
                             slide,
                             resolvedPresId,
-                            presStore.activePresentationId || undefined,
+                            presStore.liveRootPresentationId || presStore.activePresentationId || undefined,
                             resolvedParentId
                         );
                     }
@@ -149,6 +152,7 @@ export function useProjectorLifecycleSync({
 
         const unsubClosed = IpcService.on('projector-closed', () => {
             setProjectorOpen(false);
+            getDefaultStore().set(liveBroadcastModeAtom, null);
             usePresentationStore.getState().setLiveSlide(null);
             useBibleStore.setState({ projectorIsLive: false });
         });
@@ -162,10 +166,13 @@ export function useProjectorLifecycleSync({
     useEffect(() => {
         if (!IpcService.isElectron()) return;
         const unsub = LiveSyncService.onTimerAction(({ action, payload }) => {
+            const liveMode = getDefaultStore().get(liveBroadcastModeAtom);
+            const targetMode = liveMode ?? 'presentation';
+            const isDesynced = appMode !== targetMode;
             if (action === 'next_slide') {
-                handleNext(false, true);
+                handleNext(isDesynced, true, targetMode);
             } else if (action === 'prev_slide') {
-                handlePrev(false, true);
+                handlePrev(isDesynced, true, targetMode);
             } else if (action === 'navigate_to' && (payload as { slideId?: string })?.slideId) {
                 setLiveSlide((payload as { slideId: string }).slideId);
             } else if (action === 'override') {
@@ -173,7 +180,7 @@ export function useProjectorLifecycleSync({
             }
         });
         return () => unsub();
-    }, [handleNext, handlePrev, setLiveSlide, toggleOverride]);
+    }, [appMode, handleNext, handlePrev, setLiveSlide, toggleOverride]);
 
     useEffect(() => {
         if (!IpcService.isElectron()) return;

@@ -30,7 +30,9 @@ export async function extractPosterFrame(
             video.removeAttribute('src');
             try {
                 video.load();
-            } catch (_) {}
+            } catch (err) {
+                console.warn('[videoUtils] Failed to reset video element:', err);
+            }
             resolve(result);
         };
 

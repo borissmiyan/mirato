@@ -91,5 +91,6 @@ export const sanitizeHtml = (html: string): string => {
 
   processNode(root);
 
+  // @harness-ignore: unsafe-html (DOMPurify sanitizer output serialization)
   return root.innerHTML;
 };

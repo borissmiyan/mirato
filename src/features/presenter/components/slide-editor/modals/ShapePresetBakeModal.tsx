@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from '@/core/utils/toast';
 import { Save, Check, X } from 'lucide-react';
 import { Modal } from '@/shared/ui/modals/Modal';
 import { Button } from '@/shared/ui/Button';
@@ -74,6 +75,7 @@ export const ShapePresetBakeModal: React.FC<ShapePresetBakeModalProps> = ({
       onClose();
     } catch (err) {
       console.error('Failed to bake shape preset:', err);
+      toast.error(t('error', 'Error'), t('preset_save_failed', 'Failed to save shape preset'));
     } finally {
       setIsSaving(false);
     }
@@ -102,6 +104,7 @@ export const ShapePresetBakeModal: React.FC<ShapePresetBakeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('close', 'Close')}
             className="text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />

@@ -128,7 +128,7 @@ export const RemoteApp = () => {
                 </Button>
                 <h2 className="text-lg font-bold uppercase tracking-widest">{t('remote.all_slides', 'All Slides')}</h2>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 pb-8">
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3 pb-8">
                 {slideState?.timelineSlides?.map((slide, idx) => (
                   <div
                     key={slide.id}

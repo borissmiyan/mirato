@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
-import { ISlide, IAudioScope } from '@/core/types';
+import { ISlide, IAudioScope, HymnalAudioVariant } from '@/core/types';
+import { synthesizeVirtualHymnScope } from '@/features/hymns/services/hymnVirtualAudioHelper';
 
 export interface AudioSyncData {
     slides: ISlide[];
@@ -25,6 +26,19 @@ const getNestedId = (slide?: ISlide | NestedSlideLike | null): string | undefine
     if (!slide) return undefined;
     const s = slide as NestedSlideLike;
     return s.masterPresentationId || s.localNestedPresentationId || s.presentationId || s.linkedPresentationId;
+};
+
+const getParentHymnAudioPrefs = (slide?: ISlide | null): {
+    includeAudio: boolean;
+    variant: HymnalAudioVariant;
+    strategy: 'auto' | 'manual' | 'delay';
+} => {
+    const vars = (slide as { content?: { variables?: Record<string, unknown> } } | null | undefined)?.content?.variables;
+    const includeAudio = vars?.hymnIncludeAudio !== 0 && vars?.hymnIncludeAudio !== false;
+    const variant: HymnalAudioVariant = vars?.hymnAudioVariant === 'plus' ? 'plus' : 'minus';
+    const rawStrategy = vars?.hymnAudioStrategy;
+    const strategy = (rawStrategy === 'manual' || rawStrategy === 'delay') ? rawStrategy : 'auto';
+    return { includeAudio, variant, strategy };
 };
 
 /**
@@ -64,6 +78,12 @@ export function useAudioSyncData(
                 ...(pres?.audioScopes || [])
             ];
 
+            // Direct Hymns mode: synthesize virtual audio scope for text-only library hymnals
+            if (scopes.length === 0 && pres?.hymnalId && presSlides.length > 0) {
+                const virtualScope = await synthesizeVirtualHymnScope(pres, presSlides);
+                if (virtualScope) scopes.push(virtualScope);
+            }
+
             let nestedSlides: ISlide[] = [];
             let nestedScopes: IAudioScope[] = [];
             let parentSlides: ISlide[] = presSlides;
@@ -87,6 +107,16 @@ export function useAudioSyncData(
                                 ...dbNestedScopes,
                                 ...(nPres.audioScopes || [])
                             ];
+                            if (nestedScopes.length === 0 && nPres.hymnalId && nPres.slides.length > 0) {
+                                const prefs = getParentHymnAudioPrefs(slide);
+                                if (prefs.includeAudio) {
+                                    const virtualNested = await synthesizeVirtualHymnScope(nPres, nPres.slides, {
+                                        variant: prefs.variant,
+                                        strategy: prefs.strategy,
+                                    });
+                                    if (virtualNested) nestedScopes.push(virtualNested);
+                                }
+                            }
                             break;
                         }
                     }
@@ -116,6 +146,16 @@ export function useAudioSyncData(
                             ...dbNestedScopes,
                             ...(nestedPres?.audioScopes || [])
                         ];
+                        if (nestedScopes.length === 0 && nestedPres?.hymnalId && nestedSlides.length > 0) {
+                            const prefs = getParentHymnAudioPrefs(parentSlide);
+                            if (prefs.includeAudio) {
+                                const virtualNested = await synthesizeVirtualHymnScope(nestedPres, nestedSlides, {
+                                    variant: prefs.variant,
+                                    strategy: prefs.strategy,
+                                });
+                                if (virtualNested) nestedScopes.push(virtualNested);
+                            }
+                        }
                     }
                 }
             }

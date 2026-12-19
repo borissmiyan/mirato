@@ -1,0 +1,110 @@
+/* Mirato Custom Slide-Stack Spinner & Warm Tonal Skeleton Shimmer */
+
+@keyframes mirato-stack-back {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.55;
+  }
+  33% {
+    transform: translateY(-2.4px) scale(1.03);
+    opacity: 0.95;
+  }
+  66% {
+    transform: translateY(0.6px) scale(0.98);
+    opacity: 0.55;
+  }
+}
+
+@keyframes mirato-stack-mid {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(-2.2px) scale(1.025);
+    opacity: 1;
+  }
+}
+
+@keyframes mirato-stack-front {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.94;
+  }
+  66% {
+    transform: translateY(-2px) scale(1.02);
+    opacity: 1;
+  }
+  33% {
+    transform: translateY(0.8px) scale(0.99);
+    opacity: 0.88;
+  }
+}
+
+@keyframes mirato-stack-dot {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes mirato-skeleton-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.mirato-spinner-back {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mirato-stack-back 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.mirato-spinner-mid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mirato-stack-mid 1.35s cubic-bezier(0.4, 0, 0.2, 1) 140ms infinite;
+}
+
+.mirato-spinner-front {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mirato-stack-front 1.35s cubic-bezier(0.4, 0, 0.2, 1) 280ms infinite;
+}
+
+.mirato-spinner-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mirato-stack-dot 1.35s cubic-bezier(0.4, 0, 0.2, 1) 280ms infinite;
+}
+
+.mirato-skeleton-shimmer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 243, 199, 0.055) 50%,
+    transparent 100%
+  );
+  animation: mirato-skeleton-shimmer 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mirato-spinner-back,
+  .mirato-spinner-mid,
+  .mirato-spinner-front,
+  .mirato-spinner-dot,
+  .mirato-skeleton-shimmer::before {
+    animation: none !important;
+  }
+}

@@ -66,7 +66,7 @@ export const ReceiverTab: React.FC<ReceiverTabProps> = React.memo(({
                                     type="button"
                                     onClick={handleCopyPin}
                                     className="p-2.5 rounded-xl bg-stone-900 border border-white/10 hover:border-white/20 text-stone-400 hover:text-white transition-colors cursor-pointer"
-                                    title="Скопировать PIN"
+                                    title={t('copy_pin', 'Скопировать PIN')}
                                 >
                                     {copiedPin ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                                 </button>
@@ -84,7 +84,7 @@ export const ReceiverTab: React.FC<ReceiverTabProps> = React.memo(({
                         {connectedSpeaker ? (
                             <div className="flex items-center justify-center gap-2 text-emerald-400 font-medium">
                                 <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                                <span>Спикер в эфире: <strong className="text-white">{connectedSpeaker.name || 'Спикер'}</strong></span>
+                                <span>{t('speaker_on_air_prefix', 'Спикер в эфире')}: <strong className="text-white">{connectedSpeaker.name || t('speaker_default', 'Спикер')}</strong></span>
                             </div>
                         ) : (
                             <div className="flex items-center justify-center gap-2 text-stone-500">
@@ -97,10 +97,10 @@ export const ReceiverTab: React.FC<ReceiverTabProps> = React.memo(({
             ) : (
                 <div className="py-16 text-center space-y-2">
                     <p className="text-sm font-semibold text-stone-400">
-                        Приёмник не активен
+                        {t('receiver_inactive', 'Приёмник не активен')}
                     </p>
                     <p className="text-xs text-stone-500 max-w-sm mx-auto leading-relaxed">
-                        Включите переключатель выше, чтобы принимать слайды и трансляцию со сцены на проектор.
+                        {t('receiver_inactive_desc', 'Включите переключатель выше, чтобы принимать слайды и трансляцию со сцены на проектор.')}
                     </p>
                 </div>
             )}

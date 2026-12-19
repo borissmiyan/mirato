@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { db } from '@/core/db';
 import { IStyleLayer, ISlide, ICanvasSlide } from '@/core/types';
 import { ensureLayers } from '@/core/utils/styleMigration';

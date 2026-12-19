@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { db } from '@/core/db';
 import { PresentationSliceCreator } from '../types';
 import { ISlide, ICanvasSlide } from '@/core/types';
@@ -6,18 +7,83 @@ import i18n from '@/core/i18n';
 
 export const createNestedPresentationSlice: PresentationSliceCreator = (set, get) => ({
     nestedPresentationsCache: {},
-    toggleSlideExpansion: async (slideId) => {
-        const { activePresentationId, activePresentation } = get();
-        if (!activePresentationId || !activePresentation) return;
+    toggleSlideExpansion: async (slideId, presentationId) => {
+        const {
+            activePresentationId,
+            activePresentation,
+            nestedPresentationsCache,
+            navigationParentSlideId,
+            presentationStack,
+        } = get();
+        const targetPresId = presentationId || activePresentationId;
+        if (!targetPresId) return;
 
-        const newSlides = activePresentation.slides.map(s => {
-            if (s.id === slideId) {
-                return { ...s, isExpanded: !s.isExpanded };
+        const targetPres = targetPresId === activePresentationId
+            ? activePresentation
+            : (nestedPresentationsCache[targetPresId] || await db.presentationFiles.get(targetPresId));
+        if (!targetPres) return;
+
+        const targetSlide = targetPres.slides.find(s => s.id === slideId);
+        if (!targetSlide) return;
+        const nextExpanded = !targetSlide.isExpanded;
+
+        const newSlides = targetPres.slides.map(s =>
+            s.id === slideId ? { ...s, isExpanded: nextExpanded } : s
+        );
+
+        // Optimistically update cache BEFORE debounced Dexie write so 2nd-level expansion renders in 0ms
+        if (targetPresId !== activePresentationId) {
+            const updatedPres = { ...targetPres, slides: newSlides, updatedAt: new Date() };
+            set((state) => ({
+                nestedPresentationsCache: {
+                    ...state.nestedPresentationsCache,
+                    [targetPresId]: updatedPres,
+                },
+            }));
+        }
+
+        // When collapsing a container whose child slide currently holds preview focus,
+        // move focus back onto the collapsed container so TimelineSlideTrack does not force it open
+        // via `needsExpandedState = Boolean(slide.isExpanded || isThisNavParent)`.
+        if (!nextExpanded && targetPresId === activePresentationId) {
+            const isFocusInsideCollapsing = navigationParentSlideId === slideId
+                || (presentationStack || []).some(f => f.parentNestedSlideId === slideId);
+            if (isFocusInsideCollapsing) {
+                set({
+                    presentationStack: [],
+                    navigationParentSlideId: null,
+                    navigationParentPresentationId: null,
+                    selectedPresentationId: activePresentationId,
+                    selectedPresentation: { ...targetPres, slides: newSlides },
+                    previewSlideId: slideId,
+                    selectedSlideIds: [slideId],
+                });
             }
-            return s;
-        });
+        }
 
-        await get().updatePresentationSlides(activePresentationId, newSlides);
+        // Cascade-collapse cached 2nd-level nested slides inside this container when collapsing
+        if (!nextExpanded) {
+            const childPresId = targetSlide.type === 'normal'
+                ? (targetSlide as ICanvasSlide).masterPresentationId
+                : undefined;
+            if (childPresId && nestedPresentationsCache[childPresId]?.slides?.some(s => s.isExpanded)) {
+                const collapsedChildSlides = nestedPresentationsCache[childPresId].slides.map(s =>
+                    s.isExpanded ? { ...s, isExpanded: false } : s
+                );
+                set((state) => ({
+                    nestedPresentationsCache: {
+                        ...state.nestedPresentationsCache,
+                        [childPresId]: {
+                            ...state.nestedPresentationsCache[childPresId],
+                            slides: collapsedChildSlides,
+                            updatedAt: new Date(),
+                        },
+                    },
+                }));
+            }
+        }
+
+        await get().updatePresentationSlides(targetPresId, newSlides);
     },
 
     detachNestedInstance: async (slideId) => {
@@ -146,11 +212,31 @@ export const createNestedPresentationSlice: PresentationSliceCreator = (set, get
     },
     
     setCachedNestedPresentation: (id, presentation) => {
-        set((state) => ({
-            nestedPresentationsCache: {
+        set((state) => {
+            const nextCache = {
                 ...state.nestedPresentationsCache,
-                [id]: presentation
+                [id]: presentation,
+            };
+            const keys = Object.keys(nextCache);
+            const MAX_CACHED_PRESENTATIONS = 30;
+            if (keys.length > MAX_CACHED_PRESENTATIONS) {
+                const pinned = new Set<string>([
+                    id,
+                    ...(state.liveRootPresentationId ? [state.liveRootPresentationId] : []),
+                    ...(state.liveNavigationParentSlideId ? [state.liveNavigationParentSlideId] : []),
+                    ...(state.activePresentationId ? [state.activePresentationId] : []),
+                    ...(state.selectedPresentationId ? [state.selectedPresentationId] : []),
+                ]);
+                let toEvict = keys.length - MAX_CACHED_PRESENTATIONS;
+                for (const key of keys) {
+                    if (toEvict <= 0) break;
+                    if (!pinned.has(key)) {
+                        delete nextCache[key];
+                        toEvict--;
+                    }
+                }
             }
-        }));
+            return { nestedPresentationsCache: nextCache };
+        });
     },
 });

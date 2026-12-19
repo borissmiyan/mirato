@@ -1,4 +1,4 @@
-import React, { useRef, useId, memo, useMemo } from 'react';
+import React, { useRef, useId, memo, useMemo, useEffect } from 'react';
 import { useAtomValue } from 'jotai';
 import { selectedCanvasItemIdsAtom, fontPreviewFamilyAtom, fontPreviewWeightAtom } from '@/core/store/uiAtoms';
 import { ICanvasItem, IStyleLayer } from '@/core/types';
@@ -8,6 +8,7 @@ import { getEffectsStyle } from '@/core/utils/effectUtils';
 import { SlideBackground } from '../display/SlideBackground';
 import { useTextFit } from '../../hooks/useTextFit';
 import { resolveFontFamily } from '@/core/utils/fontResolver';
+import { fontInstallerService } from '@/core/services/fontInstallerService';
 import { Z_INDEX } from '@/core/constants/zIndex';
 
 import InlineTextEditor from './InlineTextEditor';
@@ -62,6 +63,13 @@ const CanvasItemView: React.FC<CanvasItemViewProps> = ({
 
     const textData = item.type === 'text' ? item.text : undefined;
     const isText = Boolean(textData);
+
+    // Ensure bundled (@fontsource) and custom (db.mediaPool) fonts are loaded in secondary windows (Projector/Stage)
+    useEffect(() => {
+        if (!isText || !rawFontFamily) return;
+        const style = textData?.isItalic ? 'italic' : 'normal';
+        fontInstallerService.ensureFontLoaded(rawFontFamily, String(activeFontWeight), style).catch(() => {});
+    }, [isText, rawFontFamily, activeFontWeight, textData?.isItalic]);
     const isStroke = item.type === 'stroke';
     const isPath = item.type === 'path';
     const isSquircle = item.type === 'shape' && item.shape?.shapeType === 'rect' && Boolean(item.shape?.cornerSmoothing && item.shape.cornerSmoothing > 0);

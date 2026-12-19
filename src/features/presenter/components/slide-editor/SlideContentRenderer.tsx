@@ -31,16 +31,11 @@ const ICON_MAP: Record<string, React.FC<{ className?: string; strokeWidth?: numb
     Monitor, Music, Coins, Baby, Mic2, Megaphone, BookOpen, Plus, Presentation: CustomSlideStackIcon,
 };
 
+import { resolveFontFamily } from '@/core/utils/fontResolver';
+
 const formatFontFamily = (family?: string) => {
     if (!family) return 'sans-serif';
-    const needsQuotes = family.includes(' ') && !family.includes(',') && !family.startsWith('"');
-    const quoted = needsQuotes ? `"${family}"` : family;
-    if (quoted.includes(',')) return quoted;
-
-    const lower = family.toLowerCase();
-    if (lower.includes('serif')) return `${quoted}, serif`;
-    if (lower.includes('mono')) return `${quoted}, monospace`;
-    return `${quoted}, sans-serif`;
+    return resolveFontFamily(family).cssFontStack;
 };
 
 interface SlideContentRendererProps {
@@ -161,10 +156,9 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
         ? canvasItems
         : (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.canvasItems : []);
 
-    const isTimer = slide?.type === 'timer';
+    const isTimer = slide?.type === 'timer' || (slide?.type === 'normal' && Boolean((slide as ICanvasSlide).timerSettings));
 
-    const BlockIcon = block ? (ICON_MAP[block.icon] || CustomSlideStackIcon) : CustomSlideStackIcon;
-    const title = variables.title || (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.variables?.title : undefined) || (isRu ? block?.nameRu : block?.name) || '';
+    const title = variables.title || (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.variables?.title : undefined) || '';
     const subtitle = variables.subtitle ? String(variables.subtitle) : (slide?.type === 'normal' ? String((slide as ICanvasSlide).content?.variables?.subtitle || '') : '');
     const content = variables.content ? String(variables.content) : (slide?.type === 'normal' ? String((slide as ICanvasSlide).content?.variables?.content || '') : '');
 
@@ -192,32 +186,16 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                 {bg ? (
                     <SlideBackground background={bg} isPreview={isPreview} />
                 ) : (
-                    <div 
-                        className="absolute inset-0 transition-colors duration-500" 
-                        style={{ backgroundColor: block?.color || 'var(--color-stone-900)' }} 
-                    />
+                    <div className="absolute inset-0 bg-black transition-colors duration-500" />
                 )}
             </div>
 
-            {/* Content (Suppressed for blank layout or if hideOverlays is true) */}
-            {template?.structure?.layout !== 'blank' && !hideOverlays && slide?.blockId !== 'bible' && (
+            {/* Content (Suppressed for blank layout, slides with canvasItems/timer, or if hideOverlays is true) */}
+            {template?.structure?.layout !== 'blank' && (!items || items.length === 0) && !isTimer && !hideOverlays && slide?.blockId !== 'bible' && (title || subtitle || content) && (
                 <div className={cn(
                     'relative z-10 w-full h-full flex flex-col items-center justify-center text-center',
                     gapClass
                 )}>
-                    {/* Block Icon */}
-                    {block && (
-                        <div
-                            className={cn(
-                                iconWrap, iconMb,
-                                'flex items-center justify-center border border-white/10 shadow-lg shrink-0'
-                            )}
-                            style={{ backgroundColor: block.color || 'rgba(255,255,255,0.08)' }}
-                        >
-                            <BlockIcon className={cn(iconSize, 'text-white')} strokeWidth={1.5} />
-                        </div>
-                    )}
-
                     {/* Title */}
                     {title && (
                         <h2

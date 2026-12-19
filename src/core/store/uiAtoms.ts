@@ -7,6 +7,7 @@ export const fontPreviewWeightAtom = atom(null as string | null) as PrimitiveAto
 
 // App state (persisted across restarts with synchronous init to prevent mode flicker)
 export const appModeAtom = atomWithStorage<AppMode>('app-mode', 'scripture', undefined, { getOnInit: true });
+export { liveBroadcastModeAtom } from './liveSyncAtoms';
 export const hymnModalReturnStateAtom = atom<{
     isOpen: boolean;
     activeHymnalId: string | null;
@@ -36,7 +37,6 @@ export const devModeAtom = atomWithStorage('dev-mode', false);
 export const isDevAuthenticatedAtom = atomWithStorage('dev-authenticated', false);
 
 // Text settings
-export const fontSizeAtom = atom(3.5); // rem
 export const previewFontSizeAtom = atom(3.5);
 export const showReferenceAtom = atom(true);
 export const themeAccentAtom = atom('amber'); // amber, rose, blue, stone
@@ -55,7 +55,6 @@ export const canvasResolutionAtom = atomWithStorage<CanvasResolution>('canvas-re
 export const slideDesignPanelOpenAtom = atom(false) as PrimitiveAtom<boolean>;
 export const latestInteractionAreaAtom = atom<'canvas' | 'timeline' | 'audio'>('timeline');
 export const selectedCanvasItemIdsAtom = atom([] as string[]) as PrimitiveAtom<string[]>;
-export const timelineHeightAtom = atom(236); // Strictly limited to 236px
 export const isTimelineHoveredAtom = atom(false);
 export const editingCanvasItemIdAtom = atom(null as string | null) as PrimitiveAtom<string | null>;
 export const vectorEditingItemIdAtom = atom(null as string | null) as PrimitiveAtom<string | null>;
@@ -78,14 +77,6 @@ export const textCommandAtom = atom<TextCommand | null>(null as TextCommand | nu
 export type OverrideType = 'blackout' | 'whiteout' | 'logo';
 export const activeOverrideAtom = atom(null as OverrideType | null) as PrimitiveAtom<OverrideType | null>;
 export const liveLogoAtom = atom(null as ILogo | null) as PrimitiveAtom<ILogo | null>;
-// Left Panel State
-export const selectedLeftBlockIdAtom = atom<string>('worship');
-
-// Computed style for the slide text
-export const slideStyleAtom = atom((get) => ({
-  fontSize: `${get(fontSizeAtom)}rem`,
-  lineHeight: 1.4,
-}));
 
 // Drag/Update state for Slide Editor (used to pause sync)
 export const slideEditorDragActiveAtom = atom(false);
@@ -94,7 +85,6 @@ export const slideEditorPendingUpdateAtom = atom(false);
 // Hover states for Enter key contextual actions
 export const slidePreviewHoveredAtom = atom(false);
 export const slideDesignHoveredAtom = atom(false);
-export const presenterPanelHoveredAtom = atom(false);
 
 // Editor Toolbar visibility (hide/show the floating tools bar)
 export const editorToolbarVisibleAtom = atomWithStorage('editor-toolbar-visible', true);

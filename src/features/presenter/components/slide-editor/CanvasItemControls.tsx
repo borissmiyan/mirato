@@ -110,4 +110,3 @@ export const CanvasItemControls: React.FC<CanvasItemControlsProps> = memo(({
 });
 
 CanvasItemControls.displayName = 'CanvasItemControls';
-export default CanvasItemControls;

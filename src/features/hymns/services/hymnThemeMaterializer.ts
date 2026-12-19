@@ -14,11 +14,12 @@ function resolveAnchorGeometry(anchor: TextAnchor): Partial<ICanvasItem> {
     const isBottom = anchor.startsWith('bottom');
 
     return {
-        x: isLeft ? 8 : isRight ? 92 : 50,
+        x: isLeft ? 7 : isRight ? 93 : 50,
         y: isTop ? 12 : isBottom ? 88 : 50,
         pivotX: isLeft ? 0 : isRight ? 100 : 50,
         pivotY: isTop ? 0 : isBottom ? 100 : 50,
-        width: isLeft || isRight ? 84 : 86,
+        width: isLeft || isRight ? 86 : 90,
+        height: isTop || isBottom ? 36 : 82,
     };
 }
 
@@ -88,6 +89,9 @@ export function materializeTheme(
 
             if (theme.textAnchor) {
                 updatedItem = { ...updatedItem, ...resolveAnchorGeometry(theme.textAnchor) };
+            } else if ((updatedItem.width ?? 0) < 88) {
+                // Prevent legacy narrow .mrtp text boxes (~55-60%) from cramping larger church-hall lyrics
+                updatedItem = { ...updatedItem, x: 50, y: 50, pivotX: 50, pivotY: 50, width: 90, height: Math.max(updatedItem.height ?? 0, 82) };
             }
 
             return updatedItem;

@@ -9,6 +9,8 @@ export async function isBuiltInHymnPresentation(presentationId: string | null | 
     try {
         const pres = await db.presentationFiles.get(presentationId);
         if (!pres) return false;
+        // Presentations belonging to a user service are always editable
+        if (pres.serviceId) return false;
         const isHymnPres = Boolean(pres.hymnalId || pres.metadata?.isHymnLibraryItem);
         if (!isHymnPres) return false;
         if (!pres.hymnalId) return true;

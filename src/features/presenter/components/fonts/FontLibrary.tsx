@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React from 'react';
 import { Type, Check, Monitor, Laptop, Search, X } from 'lucide-react';
 import { cn } from '@/core/utils/cn';
@@ -28,22 +29,32 @@ export const FontLibrary: React.FC<FontLibraryProps> = ({
     const [searchQuery, setSearchQuery] = React.useState('');
 
     React.useEffect(() => {
+        let cancelled = false;
         const fetchSystemFonts = async () => {
             setLoadingSystemFonts(true);
-            const families = await getSystemFonts();
-            const systemDefs: FontDefinition[] = families.map(name => ({
-                name,
-                category: 'System',
-                tags: ['Latin'],
-                source: 'system'
-            }));
-            setSystemFonts(systemDefs);
-            setLoadingSystemFonts(false);
+            try {
+                const families = await getSystemFonts();
+                if (cancelled) return;
+                const systemDefs: FontDefinition[] = families.map(name => ({
+                    name,
+                    category: 'System',
+                    tags: ['Latin'],
+                    source: 'system'
+                }));
+                setSystemFonts(systemDefs);
+            } catch (err) {
+                console.warn('[FontLibrary] Failed to load system fonts:', err);
+            } finally {
+                if (!cancelled) setLoadingSystemFonts(false);
+            }
         };
         fetchSystemFonts();
 
         // Cleanup: Clear preview when the font picker is closed/unmounted
-        return () => setFontPreview(null);
+        return () => {
+            cancelled = true;
+            setFontPreview(null);
+        };
     }, [setFontPreview]);
 
     const allFonts = React.useMemo(() => {

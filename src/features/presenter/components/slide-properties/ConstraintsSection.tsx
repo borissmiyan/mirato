@@ -115,11 +115,11 @@ export const ConstraintsSection: React.FC<ConstraintsSectionProps> = ({
                 onChange={(e) => updateHorizontal(e.target.value as ICanvasConstraints['horizontal'])}
                 className="w-full h-7 px-2 text-xs bg-white/5 border border-white/10 rounded-lg text-stone-200 outline-none focus:border-accent/50 cursor-pointer"
               >
-                <option value="left" className="bg-stone-900 text-stone-200">Left (Слева)</option>
-                <option value="right" className="bg-stone-900 text-stone-200">Right (Справа)</option>
-                <option value="left-right" className="bg-stone-900 text-stone-200">Left & Right (Растягивать)</option>
-                <option value="center" className="bg-stone-900 text-stone-200">Center (По центру)</option>
-                <option value="scale" className="bg-stone-900 text-stone-200">Scale (Масштабировать)</option>
+                <option value="left" className="bg-stone-900 text-stone-200">{t('constraint_left', 'Left')}</option>
+                <option value="right" className="bg-stone-900 text-stone-200">{t('constraint_right', 'Right')}</option>
+                <option value="left-right" className="bg-stone-900 text-stone-200">{t('constraint_left_right', 'Left & Right')}</option>
+                <option value="center" className="bg-stone-900 text-stone-200">{t('constraint_center', 'Center')}</option>
+                <option value="scale" className="bg-stone-900 text-stone-200">{t('constraint_scale', 'Scale')}</option>
               </select>
             </div>
 
@@ -132,11 +132,11 @@ export const ConstraintsSection: React.FC<ConstraintsSectionProps> = ({
                 onChange={(e) => updateVertical(e.target.value as ICanvasConstraints['vertical'])}
                 className="w-full h-7 px-2 text-xs bg-white/5 border border-white/10 rounded-lg text-stone-200 outline-none focus:border-accent/50 cursor-pointer"
               >
-                <option value="top" className="bg-stone-900 text-stone-200">Top (Сверху)</option>
-                <option value="bottom" className="bg-stone-900 text-stone-200">Bottom (Снизу)</option>
-                <option value="top-bottom" className="bg-stone-900 text-stone-200">Top & Bottom (Растягивать)</option>
-                <option value="center" className="bg-stone-900 text-stone-200">Center (По центру)</option>
-                <option value="scale" className="bg-stone-900 text-stone-200">Scale (Масштабировать)</option>
+                <option value="top" className="bg-stone-900 text-stone-200">{t('constraint_top', 'Top')}</option>
+                <option value="bottom" className="bg-stone-900 text-stone-200">{t('constraint_bottom', 'Bottom')}</option>
+                <option value="top-bottom" className="bg-stone-900 text-stone-200">{t('constraint_top_bottom', 'Top & Bottom')}</option>
+                <option value="center" className="bg-stone-900 text-stone-200">{t('constraint_center', 'Center')}</option>
+                <option value="scale" className="bg-stone-900 text-stone-200">{t('constraint_scale', 'Scale')}</option>
               </select>
             </div>
           </div>

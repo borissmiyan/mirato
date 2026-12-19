@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useState, useRef, useMemo, useCallback } from 'react';
 import { useAtom } from 'jotai';
 import { slideEditorDragActiveAtom, slideEditorPendingUpdateAtom } from '@/core/store/uiAtoms';

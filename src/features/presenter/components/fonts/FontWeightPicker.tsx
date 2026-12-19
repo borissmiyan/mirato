@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSetAtom } from 'jotai';
@@ -46,43 +47,51 @@ export const FontWeightPicker: React.FC<FontWeightPickerProps> = ({
     const [searchQuery, setSearchQuery] = React.useState('');
 
     React.useEffect(() => {
+        let cancelled = false;
         const fetchStyles = async () => {
             setLoading(true);
-            const translate = (key: string, fallback?: string): string => String(t(key, fallback || ''));
-            const isBundled = AVAILABLE_FONTS.some(f => f.name === family);
+            try {
+                const translate = (key: string, fallback?: string): string => String(t(key, fallback || ''));
+                const isBundled = AVAILABLE_FONTS.some(f => f.name === family);
 
-            if (isBundled) {
-                const def = AVAILABLE_FONTS.find(f => f.name === family);
-                // Map weights to localized names
-                const mappedWeights = (def?.weights || getBundledWeights(translate)).map(w => ({
-                    ...w,
-                    name: getWeightName(w.value, translate)
-                }));
-                setAvailableStyles(mappedWeights);
-            } else {
-                const allData = await getSystemFontData();
-                const familyData = allData.filter(f => f.family === family);
-
-                if (familyData.length > 0) {
-                    const styles = familyData.map(f => ({
-                        name: getWeightName(f.style, translate),
-                        value: f.style
+                if (isBundled) {
+                    const def = AVAILABLE_FONTS.find(f => f.name === family);
+                    // Map weights to localized names
+                    const mappedWeights = (def?.weights || getBundledWeights(translate)).map(w => ({
+                        ...w,
+                        name: getWeightName(w.value, translate)
                     }));
-                    // De-duplicate if necessary and sort
-                    const seen = new Set();
-                    const uniqueStyles = styles.filter(s => {
-                        if (seen.has(s.value)) return false;
-                        seen.add(s.value);
-                        return true;
-                    });
-                    setAvailableStyles(uniqueStyles);
+                    if (!cancelled) setAvailableStyles(mappedWeights);
                 } else {
-                    setAvailableStyles(getBundledWeights(translate)); // Fallback
+                    const allData = await getSystemFontData();
+                    if (cancelled) return;
+                    const familyData = allData.filter(f => f.family === family);
+
+                    if (familyData.length > 0) {
+                        const styles = familyData.map(f => ({
+                            name: getWeightName(f.style, translate),
+                            value: f.style
+                        }));
+                        // De-duplicate if necessary and sort
+                        const seen = new Set();
+                        const uniqueStyles = styles.filter(s => {
+                            if (seen.has(s.value)) return false;
+                            seen.add(s.value);
+                            return true;
+                        });
+                        setAvailableStyles(uniqueStyles);
+                    } else {
+                        setAvailableStyles(getBundledWeights(translate)); // Fallback
+                    }
                 }
+            } catch (err) {
+                console.warn('[FontWeightPicker] Failed to load font styles:', err);
+            } finally {
+                if (!cancelled) setLoading(false);
             }
-            setLoading(false);
         };
         fetchStyles();
+        return () => { cancelled = true; };
     }, [family, t]);
 
     const filteredStyles = React.useMemo(() => {
@@ -105,7 +114,7 @@ export const FontWeightPicker: React.FC<FontWeightPickerProps> = ({
                 />
             </div>
 
-            <div className="overflow-y-auto custom-scrollbar flex-1 pr-1">
+            <div className="overflow-y-auto custom-scrollbar flex-1 pr-1 min-h-0">
                 {loading ? (
                     <div className="py-8 flex flex-col items-center justify-center gap-2 opacity-30">
                         <div className="w-3 h-3 border-2 border-accent border-t-transparent rounded-full animate-spin" />

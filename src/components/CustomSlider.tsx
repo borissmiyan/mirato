@@ -21,4 +21,3 @@ export const CustomSlider: React.FC<CustomSliderProps> = (props) => {
     return <Slider mode="block" {...props} />;
 };
 
-export default CustomSlider;

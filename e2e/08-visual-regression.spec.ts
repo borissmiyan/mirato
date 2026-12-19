@@ -1,30 +1,26 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/strictTest';
+import { bootSeededMirato } from './helpers/miratoSeed';
 
-/**
- * 🎨 Template Example: Visual Regression & Layout Stability Gate (Pillar 5)
- *
- * Пример теста стабильности геометрических границ интерфейса и снимков экрана.
- */
-test.describe('Visual Regression Testing Gate (Template)', () => {
-  test('Main layout renders without breaking bounds', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('body')).toBeVisible({ timeout: 15_000 });
+test.describe('08. Visual Regression & Layout Stability Gate', () => {
+    test('main presentation workspace renders within viewport bounds without horizontal overflow', async ({ page }) => {
+        const ids = await bootSeededMirato(page, { initialMode: 'presentation' });
+        await expect(page.locator(`[data-slide-id="${ids.rootSlide0Id}"]`).first()).toBeVisible({ timeout: 15_000 });
 
-    const mainContainer = page.locator('main, #root, body').first();
-    await expect(mainContainer).toBeVisible();
+        const rootBox = await page.locator('#root').boundingBox();
+        expect(rootBox).not.toBeNull();
+        expect(rootBox!.width).toBeGreaterThanOrEqual(1200);
+        expect(rootBox!.height).toBeGreaterThanOrEqual(700);
 
-    const box = await mainContainer.boundingBox();
-    expect(box).not.toBeNull();
-    if (box) {
-      expect(box.width).toBeGreaterThan(200);
-      expect(box.height).toBeGreaterThan(100);
-    }
+        const hasHorizontalOverflow = await page.evaluate(() => {
+            return document.documentElement.scrollWidth > window.innerWidth + 2;
+        });
+        expect(hasHorizontalOverflow).toBe(false);
 
-    if (process.env.VISUAL_REGRESSION === 'true') {
-      await expect(page).toHaveScreenshot('app-layout.png', {
-        maxDiffPixelRatio: 0.05,
-        animations: 'disabled',
-      });
-    }
-  });
+        if (process.env.VISUAL_REGRESSION === 'true') {
+            await expect(page).toHaveScreenshot('mirato-presentation-workspace.png', {
+                maxDiffPixelRatio: 0.05,
+                animations: 'disabled',
+            });
+        }
+    });
 });

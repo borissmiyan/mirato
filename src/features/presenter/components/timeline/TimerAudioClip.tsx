@@ -11,10 +11,13 @@ interface TimerAudioClipProps {
     width: number;
 }
 
+const EMPTY_PLAYLIST: string[] = [];
+
 const TimerAudioClip: React.FC<TimerAudioClipProps> = ({ slide, x, width }) => {
     const timerSlide = slide.type === 'timer' ? slide as ITimerSlide : null;
     const canvasSlideSettings = slide.type === 'normal' ? (slide as ICanvasSlide).timerSettings : null;
-    const playlist = timerSlide?.playlist || canvasSlideSettings?.playlist || [];
+    const playlist = timerSlide?.playlist || canvasSlideSettings?.playlist || EMPTY_PLAYLIST;
+    const playlistKey = playlist.join(',');
 
     const playlistItems = useLiveQuery(
         async () => {
@@ -22,7 +25,7 @@ const TimerAudioClip: React.FC<TimerAudioClipProps> = ({ slide, x, width }) => {
             const items = await db.mediaPool.where('id').anyOf(playlist).toArray();
             return playlist.map(id => items.find(item => item.id === id)).filter(Boolean) as IMediaItem[];
         },
-        [playlist]
+        [playlistKey]
     ) || [];
 
     if (playlist.length === 0) return null;

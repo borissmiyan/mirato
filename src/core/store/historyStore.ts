@@ -44,6 +44,7 @@ interface HistoryState {
 
     // Verse history actions
     addToHistory: (verse: Verse) => void;
+    removeFromHistory: (index: number) => void;
     clearHistory: () => void;
 }
 
@@ -134,6 +135,12 @@ export const useHistoryStore = create<HistoryState>()(
                 set({ history: newHistory });
             },
 
+            removeFromHistory: (index) => {
+                set((state) => ({
+                    history: state.history.filter((_, i) => i !== index),
+                }));
+            },
+
             clearHistory: () => set({ history: [] }),
 
             addRecentBackground: (bg) => {
@@ -169,18 +176,22 @@ export const useHistoryStore = create<HistoryState>()(
                 const videoObj = fullBg.video;
                 if (fullBg.type === 'video' && videoObj?.id && !videoObj.thumbnailSequence) {
                     const videoId = videoObj.id;
-                    import('@/features/presenter/services/ThumbnailService').then(({ ThumbnailService }) => {
-                        ThumbnailService.generateVideoSequence(videoId).then(sequence => {
+                    void (async () => {
+                        try {
+                            const { ThumbnailService } = await import('@/features/presenter/services/ThumbnailService');
+                            const sequence = await ThumbnailService.generateVideoSequence(videoId);
                             if (sequence && sequence.length > 0) {
-                                const finalRecent = get().recentBackgrounds.map(b => 
+                                const finalRecent = get().recentBackgrounds.map(b =>
                                     (getBackgroundIdentity(b) === newIdentity && b.video)
                                         ? { ...b, video: { ...b.video, thumbnailSequence: sequence } }
                                         : b
                                 );
                                 set({ recentBackgrounds: finalRecent });
                             }
-                        });
-                    });
+                        } catch (err) {
+                            console.warn('[historyStore] Failed to generate video thumbnail sequence:', err);
+                        }
+                    })();
                 }
             },
         }),

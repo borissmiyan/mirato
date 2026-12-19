@@ -10,13 +10,6 @@
     ".gemini"
   ],
   "excludeRules": [],
-  "npmAuditIgnore": [
-    "undici",
-    "ws",
-    "vite",
-    "zod",
-    "launch-editor"
-  ],
   "maxFindingsPerCategory": 100,
   "severityThreshold": "WARN"
 }

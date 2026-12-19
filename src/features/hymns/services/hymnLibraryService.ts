@@ -178,26 +178,32 @@ export const hymnLibraryService = {
         return newlyOrphanedScopeIds;
     },
 
-    /**
-     * Checks if a presentation is still referenced by any service slides or orphan audio scopes.
-     * If not, deletes it. Should be called inside or outside a transaction.
-     */
-    async cleanupUnreferencedPresentation(presentationId: string): Promise<void> {
+    /** Batch-checks presentations and deletes all unreferenced ones in a single pass (avoids O(N²) DB scans). */
+    async cleanupUnreferencedPresentations(presentationIds: string[]): Promise<void> {
+        if (presentationIds.length === 0) return;
+
         const allPresentations = await getUserPresentations();
-        const slideStillReferenced = allPresentations.some((p) =>
-            !p.metadata?.isHymnLibraryItem &&
-            (p.slides || []).some(
-                (s) => s.type === 'hymn' && (s as IHymnSlide).hymnPresentationId === presentationId,
-            ),
-        );
-        
-        // Do not delete if there are orphaned audio scopes still referencing this presentation for context
-        const orphanCount = await db.audioScopes.where('presentationId').equals(presentationId).count();
-        const stillReferenced = slideStillReferenced || orphanCount > 0;
-        
-        if (!stillReferenced) {
-            await db.presentationFiles.delete(presentationId);
+        const referencedIds = new Set<string>();
+        for (const p of allPresentations) {
+            if (p.metadata?.isHymnLibraryItem) continue;
+            for (const s of p.slides || []) {
+                const hymnPresId = s.type === 'hymn' ? (s as IHymnSlide).hymnPresentationId : undefined;
+                if (hymnPresId) referencedIds.add(hymnPresId);
+            }
         }
+
+        const scopePresIds = new Set<string>();
+        for (let i = 0; i < presentationIds.length; i += 500) {
+            const scopes = await db.audioScopes.where('presentationId').anyOf(presentationIds.slice(i, i + 500)).toArray();
+            for (const sc of scopes) scopePresIds.add(sc.presentationId);
+        }
+
+        const toDelete = presentationIds.filter(id => !referencedIds.has(id) && !scopePresIds.has(id));
+        if (toDelete.length > 0) await db.presentationFiles.bulkDelete(toDelete);
+    },
+
+    async cleanupUnreferencedPresentation(presentationId: string): Promise<void> {
+        await this.cleanupUnreferencedPresentations([presentationId]);
     },
 
     /**
@@ -219,11 +225,15 @@ export const hymnLibraryService = {
         const hymnsApi = electron?.ipcRenderer?.hymns;
         if (!hymnsApi) return { orphanScopeIds: [] }; // Not in Electron context
 
-        // Read the root hymnal library path from settings
+        // Read the root hymnal library path from settings; auto-heal stale legacy Ekklesienter paths
         const setting = await db.settings.get('hymnalLibraryDir');
+        const canonicalDir = await hymnsApi.getPath();
         let libraryDir = setting?.value as string | undefined;
-        if (!libraryDir) {
-            libraryDir = await hymnsApi.getPath();
+        const isLegacyEkklesienterPath = Boolean(
+            libraryDir && canonicalDir && /ekklesienter/i.test(libraryDir) && !/ekklesienter/i.test(canonicalDir)
+        );
+        if (!libraryDir || isLegacyEkklesienterPath) {
+            libraryDir = canonicalDir;
             if (libraryDir) {
                 await db.settings.put({ key: 'hymnalLibraryDir', value: libraryDir });
             }
@@ -263,19 +273,33 @@ export const hymnLibraryService = {
             const incomingVer = manifest.manifestVersion ?? 0;
             const isFresher =
                 !existing ||
-                (!existing.dir.isBundled && dir.isBundled) ||
                 incomingVer > existingVer ||
+                (incomingVer === existingVer && !existing.dir.isBundled && dir.isBundled) ||
                 (incomingVer === existingVer && manifest.hymns.length > existing.manifest.hymns.length);
             if (isFresher) {
                 hymnalMap.set(manifest.id, { dir, manifest, coverImageUrl });
             }
         }
 
-        // Remove stale built-in hymnal records in Dexie that no longer exist on disk (prevents duplicate entries)
-        const existingDbHymnals = await db.hymnals.toArray();
-        for (const dbH of existingDbHymnals) {
-            if (dbH.isBuiltIn && !hymnalMap.has(dbH.id)) {
-                await db.hymnals.delete(dbH.id);
+        // Remove stale hymnal records in Dexie (both built-in and orphaned custom) that no longer exist on disk.
+        // Guarded by hymnalMap.size > 0 so a transient FS error never wipes the library.
+        if (hymnalMap.size > 0) {
+            const existingDbHymnals = await db.hymnals.toArray();
+            let prunedAnyHymnal = false;
+            for (const dbH of existingDbHymnals) {
+                if (!hymnalMap.has(dbH.id)) {
+                    const orphanPresIds = await db.presentationFiles
+                        .where('hymnalId')
+                        .equals(dbH.id)
+                        .primaryKeys();
+                    await this.cleanupUnreferencedPresentations(orphanPresIds);
+                    await db.hymnStableIdMap.where('hymnalId').equals(dbH.id).delete();
+                    await db.hymnals.delete(dbH.id);
+                    prunedAnyHymnal = true;
+                }
+            }
+            if (prunedAnyHymnal) {
+                invalidateHymnIndexCache();
             }
         }
 
@@ -416,11 +440,10 @@ export const hymnLibraryService = {
             const validMaps = await db.hymnStableIdMap.where('hymnalId').equals(hymnal.id).toArray();
             const validPresIds = new Set(validMaps.map(m => m.presentationId));
             const allHymnalPresIds = await db.presentationFiles.where('hymnalId').equals(hymnal.id).primaryKeys();
-            for (const presId of allHymnalPresIds) {
-                if (!validPresIds.has(presId)) {
-                    await db.audioScopes.where('presentationId').equals(presId).delete().catch(() => {});
-                    await db.presentationFiles.delete(presId).catch(() => {});
-                }
+            const orphanIds = allHymnalPresIds.filter(presId => !validPresIds.has(presId));
+            if (orphanIds.length > 0) {
+                await db.audioScopes.where('presentationId').anyOf(orphanIds).delete().catch(() => {});
+                await db.presentationFiles.bulkDelete(orphanIds).catch(() => {});
             }
 
             // Update the commit-flag fields AFTER all hymns in this hymnal are processed.

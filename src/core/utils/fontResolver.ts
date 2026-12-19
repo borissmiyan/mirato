@@ -53,6 +53,30 @@ export function resolveFontFamily(rawName: string | undefined | null): Normalize
 
     const trimmed = rawName.trim();
 
+    // Explicit short aliases used in Bible & presenter settings
+    const lowerAlias = trimmed.toLowerCase();
+    if (lowerAlias === 'mono' || lowerAlias === 'monospace') {
+        return {
+            family: 'SF Mono',
+            rawName: trimmed,
+            cssFontStack: '"SF Mono", "JetBrains Mono", "Consolas", "Menlo", "Monaco", monospace',
+        };
+    }
+    if (lowerAlias === 'sans' || lowerAlias === 'sans-serif') {
+        return {
+            family: 'Inter',
+            rawName: trimmed,
+            cssFontStack: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        };
+    }
+    if (lowerAlias === 'serif') {
+        return {
+            family: 'Lora',
+            rawName: trimmed,
+            cssFontStack: '"Lora", Georgia, serif',
+        };
+    }
+
     // If it's already a comma-separated font stack, return as-is
     if (trimmed.includes(',')) {
         const primary = trimmed.split(',')[0].replace(/['"]/g, '').trim();
@@ -103,11 +127,24 @@ export function resolveFontFamily(rawName: string | undefined | null): Normalize
 
     // Generic fallback category
     const lower = clean.toLowerCase();
+    const isMonospace =
+        lower.includes('mono')
+        || lower.includes('code')
+        || lower.includes('console')
+        || lower.includes('consolas')
+        || lower.includes('courier')
+        || lower.includes('menlo')
+        || lower.includes('monaco')
+        || lower.includes('inconsolata')
+        || lower.includes('jetbrains')
+        || lower.includes('cascadia')
+        || lower.includes('iosevka');
+
     let genericFallback = 'sans-serif';
-    if (lower.includes('serif') || lower.includes('roman') || lower.includes('trajan') || lower.includes('garamond') || lower.includes('minion')) {
-        genericFallback = 'serif';
-    } else if (lower.includes('mono') || lower.includes('code') || lower.includes('console')) {
+    if (isMonospace) {
         genericFallback = 'monospace';
+    } else if (lower.includes('serif') || lower.includes('roman') || lower.includes('trajan') || lower.includes('garamond') || lower.includes('minion')) {
+        genericFallback = 'serif';
     } else if (lower.includes('script') || lower.includes('hand') || lower.includes('caveat') || lower.includes('lobster')) {
         genericFallback = 'cursive';
     }
@@ -124,6 +161,14 @@ export function resolveFontFamily(rawName: string | undefined | null): Normalize
         candidates.add('Trajan Pro 3');
         candidates.add('Trajan Pro');
         candidates.add('TrajanPro3-Regular');
+    }
+
+    if (isMonospace) {
+        candidates.add('SF Mono');
+        candidates.add('JetBrains Mono');
+        candidates.add('Consolas');
+        candidates.add('Menlo');
+        candidates.add('Monaco');
     }
 
     const quotedCandidates = Array.from(candidates).map(name => `"${name}"`);

@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { useState, useCallback } from 'react';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { toast } from '@/core/utils/toast';

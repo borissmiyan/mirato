@@ -5,6 +5,7 @@ import DropdownSelector, { DropdownOption } from '@/shared/ui/DropdownSelector';
 import { SegmentedControl, SegmentedControlOption } from '@/shared/ui/SegmentedControl';
 import { IpcService } from '@/core/services/ipcService';
 import type { HymnalAudioVariant } from '@/core/types/audio';
+import { resolveEffectiveHymnAudioTrack } from '@/features/hymns/services/hymnVirtualAudioHelper';
 
 export type HymnInsertAudioMode = 'auto' | 'manual' | 'delay' | 'off';
 
@@ -35,7 +36,8 @@ const readStoredHymnAudioVariant = (): HymnalAudioVariant => {
 export function useHymnPickerAudio(
     isOpen: boolean,
     hymnalId?: string,
-    hymnNumber?: number
+    hymnNumber?: number,
+    hymnName?: string
 ) {
     const [audioMode, setAudioMode] = useState<HymnInsertAudioMode>(readStoredHymnAudioMode);
     const [audioVariant, setAudioVariant] = useState<HymnalAudioVariant>(readStoredHymnAudioVariant);
@@ -70,19 +72,46 @@ export function useHymnPickerAudio(
             return;
         }
         let cancelled = false;
-        api.isInstalled(hymnalId)
-            .then((installed) => { if (!cancelled) setAudioPackInstalled(installed); })
-            .catch(() => { if (!cancelled) setAudioPackInstalled(null); });
+        const loadAvailability = async () => {
+            try {
+                const nativeInstalled = await api.isInstalled(hymnalId).catch(() => false);
+                if (typeof hymnNumber !== 'number' || !api.getAvailableVariants) {
+                    if (!cancelled) {
+                        setAudioPackInstalled(nativeInstalled);
+                        setAvailableVariants(null);
+                    }
+                    return;
+                }
+                const nativeVars = await api.getAvailableVariants(hymnalId, hymnNumber).catch(() => ({ minus: false, plus: false }));
+                let minusAvail = nativeVars.minus;
+                let plusAvail = nativeVars.plus;
 
-        if (typeof hymnNumber === 'number' && api.getAvailableVariants) {
-            api.getAvailableVariants(hymnalId, hymnNumber)
-                .then((variants) => { if (!cancelled) setAvailableVariants(variants); })
-                .catch(() => { if (!cancelled) setAvailableVariants(null); });
-        } else {
-            setAvailableVariants(null);
-        }
+                // Cross-hymnal fallback when native pack misses minus or plus (e.g. "Коль славен")
+                if (hymnName && (!minusAvail || !plusAvail)) {
+                    if (!minusAvail) {
+                        const fbMinus = await resolveEffectiveHymnAudioTrack(hymnalId, hymnNumber, hymnName, 'minus').catch(() => null);
+                        if (fbMinus?.variant === 'minus') minusAvail = true;
+                    }
+                    if (!plusAvail) {
+                        const fbPlus = await resolveEffectiveHymnAudioTrack(hymnalId, hymnNumber, hymnName, 'plus').catch(() => null);
+                        if (fbPlus?.variant === 'plus') plusAvail = true;
+                    }
+                }
+
+                if (!cancelled) {
+                    setAudioPackInstalled(nativeInstalled || minusAvail || plusAvail);
+                    setAvailableVariants({ minus: minusAvail, plus: plusAvail });
+                }
+            } catch {
+                if (!cancelled) {
+                    setAudioPackInstalled(null);
+                    setAvailableVariants(null);
+                }
+            }
+        };
+        void loadAvailability();
         return () => { cancelled = true; };
-    }, [isOpen, hymnalId, hymnNumber]);
+    }, [isOpen, hymnalId, hymnNumber, hymnName]);
 
     const effectiveAudioVariant: HymnalAudioVariant = useMemo(() => {
         if (!availableVariants) return audioVariant;

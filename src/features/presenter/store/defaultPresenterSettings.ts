@@ -74,7 +74,7 @@ export const DEFAULT_SETTINGS: PresenterSettings = {
         }
     },
     logo: {
-        activeLogoId: null,
+        activeLogoId: 'sda-white',
         customLogos: [],
         customGroups: [],
         logoGroups: []
@@ -120,12 +120,25 @@ export const DEFAULT_SETTINGS: PresenterSettings = {
         logo: {
             background: [{
                 id: 'logo-bg',
-                type: 'color',
+                type: 'image',
                 visible: true,
                 opacity: 1,
                 blendMode: 'normal',
-                color: '#0c0a09', // stone-950
-                adjustments: { brightness: 100, contrast: 100, exposure: 0, saturation: 100, vibrance: 0, hue: 0, blur: 0 }
+                image: {
+                    url: '/onboarding/sanctuary-light.jpg',
+                    source: 'local',
+                },
+                adjustments: {
+                    brightness: 88,
+                    contrast: 105,
+                    exposure: 0,
+                    saturation: 100,
+                    vibrance: 0,
+                    hue: 0,
+                    blur: 0,
+                    dimmingColor: '#000000',
+                    dimmingOpacity: 0.35,
+                }
             }]
         }
     }

@@ -191,13 +191,15 @@ export const LoadingScreen: React.FC = () => {
         <div className="absolute top-0 left-1/2 -ml-[70px] w-[140px] h-[79px] will-change-transform mirato-card-enter-back">
           <div className="w-full h-full will-change-transform mirato-card-float-back" style={floatPlayState}>
             <div
-              className="w-full h-full rounded-[12px] border border-amber-200/35 will-change-transform"
+              className={cn(
+                'w-full h-full rounded-[12px] border border-amber-200/35 will-change-transform transition-transform',
+                isRevealing
+                  ? 'duration-[1250ms] ease-[cubic-bezier(0.22,0.61,0.36,1)]'
+                  : 'duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)]'
+              )}
               style={{
                 background: 'linear-gradient(145deg, #FFD94D 0%, #EAB308 100%)',
                 boxShadow: '0 10px 28px rgba(237, 185, 0, 0.22)',
-                transition: isRevealing
-                  ? 'transform 1250ms cubic-bezier(0.22, 0.61, 0.36, 1)'
-                  : 'transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1)',
                 transform: isRevealing
                   ? 'translate3d(-88vw, -82vh, 0) rotate(-26deg) scale(0.84)'
                   : isClicking
@@ -212,13 +214,15 @@ export const LoadingScreen: React.FC = () => {
         <div className="absolute top-[16px] left-1/2 -ml-[91.5px] w-[183px] h-[103px] will-change-transform mirato-card-enter-mid">
           <div className="w-full h-full will-change-transform mirato-card-float-mid" style={floatPlayState}>
             <div
-              className="w-full h-full rounded-[15px] border border-amber-100/45 will-change-transform"
+              className={cn(
+                'w-full h-full rounded-[15px] border border-amber-100/45 will-change-transform transition-transform',
+                isRevealing
+                  ? 'duration-[1250ms] ease-[cubic-bezier(0.22,0.61,0.36,1)]'
+                  : 'duration-[190ms] ease-[cubic-bezier(0.34,1.4,0.64,1)]'
+              )}
               style={{
                 background: 'linear-gradient(145deg, #FEDF6E 0%, #F5C000 100%)',
                 boxShadow: '0 14px 36px rgba(0, 0, 0, 0.38), 0 0 22px rgba(245, 192, 0, 0.18)',
-                transition: isRevealing
-                  ? 'transform 1250ms cubic-bezier(0.22, 0.61, 0.36, 1)'
-                  : 'transform 190ms cubic-bezier(0.34, 1.4, 0.64, 1)',
                 transform: isRevealing
                   ? 'translate3d(88vw, -80vh, 0) rotate(24deg) scale(0.84)'
                   : isClicking
@@ -233,13 +237,15 @@ export const LoadingScreen: React.FC = () => {
         <div className="absolute top-[40px] left-1/2 -ml-[110px] w-[220px] h-[124px] will-change-transform mirato-card-enter-front">
           <div className="w-full h-full will-change-transform mirato-card-float-front" style={floatPlayState}>
             <div
-              className="relative w-full h-full rounded-[18px] border border-amber-50/55 will-change-transform"
+              className={cn(
+                'relative w-full h-full rounded-[18px] border border-amber-50/55 will-change-transform transition-transform',
+                isRevealing
+                  ? 'duration-[1250ms] ease-[cubic-bezier(0.22,0.61,0.36,1)]'
+                  : 'duration-[180ms] ease-[cubic-bezier(0.34,1.4,0.64,1)]'
+              )}
               style={{
                 background: 'linear-gradient(150deg, #FFF3C7 0%, #FFE897 48%, #FAD45B 100%)',
                 boxShadow: '0 22px 48px rgba(0, 0, 0, 0.52), 0 0 32px rgba(255, 232, 151, 0.22)',
-                transition: isRevealing
-                  ? 'transform 1250ms cubic-bezier(0.22, 0.61, 0.36, 1)'
-                  : 'transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1)',
                 transform: isRevealing
                   ? 'translate3d(-86vw, 82vh, 0) rotate(-20deg) scale(0.86)'
                   : isClicking
@@ -268,11 +274,13 @@ export const LoadingScreen: React.FC = () => {
           <div className="absolute left-1/2 top-[62%] z-30 pointer-events-none will-change-transform mirato-cursor-enter-x">
             <div className="will-change-transform mirato-cursor-enter-y">
               <div
-                className="will-change-transform"
+                className={cn(
+                  'will-change-transform transition-transform',
+                  isRevealing
+                    ? 'duration-[1250ms] ease-[cubic-bezier(0.22,0.61,0.36,1)]'
+                    : 'duration-[180ms] ease-[cubic-bezier(0.34,1.4,0.64,1)]'
+                )}
                 style={{
-                  transition: isRevealing
-                    ? 'transform 1250ms cubic-bezier(0.22, 0.61, 0.36, 1)'
-                    : 'transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1)',
                   transform: isRevealing
                     ? 'translate3d(85vw, 80vh, 0) rotate(24deg) scale(0.88)'
                     : isClicking
@@ -305,39 +313,37 @@ export const LoadingScreen: React.FC = () => {
       {/* Sculpted Warm-Gold Capsule Loading Indicator + Lighthearted Companion Text */}
       <div className="relative z-10 mt-9 flex flex-col items-center gap-3.5 will-change-transform mirato-loader-enter">
         <div
-          className="flex flex-col items-center gap-3.5 will-change-transform"
+          className="flex flex-col items-center gap-3.5 will-change-transform transition-transform duration-[1150ms] ease-[cubic-bezier(0.22,0.61,0.36,1)]"
           style={{
-            transition: 'transform 1150ms cubic-bezier(0.22, 0.61, 0.36, 1)',
             transform: isRevealing ? 'translate3d(0, 62vh, 0) scale(0.92)' : 'translate3d(0, 0, 0) scale(1)',
           }}
         >
           <div
-            className="w-[200px] h-[12px] rounded-full p-[2.5px] bg-[#1c1917]/95 border border-amber-200/15"
+            className="w-[200px] h-[12px] rounded-full p-[2.5px] bg-[var(--surface-track)]"
             style={{
               boxShadow:
-                'inset 0 2px 5px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 232, 151, 0.08), 0 10px 28px rgba(0, 0, 0, 0.45)',
+                'inset 0 2px 5px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.45)',
             }}
           >
             <div
-              className="relative h-full rounded-full overflow-hidden transition-[width] duration-300 ease-out"
+              className="relative h-full w-full rounded-full overflow-hidden bg-accent origin-left transition-transform duration-300 ease-out will-change-transform"
               style={{
-                width: `${displayProgress}%`,
-                background: 'linear-gradient(90deg, #D99B00 0%, #FFD94D 52%, #FFF3C7 100%)',
-                boxShadow: '0 0 14px rgba(255, 217, 77, 0.45)',
+                transform: `scaleX(${Math.max(0, Math.min(1, displayProgress / 100))})`,
+                boxShadow: '0 0 14px var(--accent-glow)',
               }}
             >
-              {/* Top specular highlight for liquid-gold depth */}
+              {/* Top specular highlight for sculpted depth */}
               <div
-                className="absolute inset-x-1 top-[1px] h-[2px] rounded-full opacity-75"
+                className="absolute inset-x-1 top-[1px] h-[2px] rounded-full opacity-60"
                 style={{
-                  background: 'linear-gradient(90deg, rgba(255,255,255,0.25), rgba(255,255,255,0.9), rgba(255,255,255,0.25))',
+                  background: 'linear-gradient(90deg, rgba(255,255,255,0.2), rgba(255,255,255,0.75), rgba(255,255,255,0.2))',
                 }}
               />
-              {/* Travelling warm sheen */}
+              {/* Travelling sheen */}
               <div
                 className="absolute inset-y-0 w-1/2 pointer-events-none mirato-loader-shimmer"
                 style={{
-                  background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent)',
+                  background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)',
                 }}
               />
             </div>

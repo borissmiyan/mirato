@@ -99,4 +99,3 @@ export const CanvasHUD: React.FC<CanvasHUDProps> = memo(({
 });
 
 CanvasHUD.displayName = 'CanvasHUD';
-export default CanvasHUD;

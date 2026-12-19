@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { db } from '@/core/db';
 import { IStyleLayer, ISlide, ICanvasSlide, ITimerSlide, SlideType, IAudioScope, IMediaItem } from '@/core/types';
 import { IpcService } from '@/core/services/ipcService';
@@ -105,7 +106,7 @@ export function extToMime(ext: string): string {
  * Finds a custom font in the media pool.
  * Deprecated: Used single-pass font loading in collectMediaRefs instead.
  */
-export async function findFontMedia(fontFamily: string, fontWeight?: string | number): Promise<IMediaItem | undefined> {
+async function findFontMedia(fontFamily: string, fontWeight?: string | number): Promise<IMediaItem | undefined> {
     const items = await db.mediaPool
         .filter(item => item.name === fontFamily || item.name.startsWith(fontFamily))
         .toArray();

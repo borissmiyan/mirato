@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from '@/core/utils/toast';
 import { usePresenterStore } from '@/features/presenter/store/presenterStore';
 import { useShallow } from 'zustand/react/shallow';
 import { LogoService } from '@/core/services/logoService';
@@ -74,6 +75,7 @@ export const useLogoSettings = () => {
             }
         } catch (err) {
             console.error('LogoSettings: selectFile failed:', err);
+            toast.error(t('error', 'Error'), t('logo_upload_failed', 'Failed to upload logo'));
         }
     };
 

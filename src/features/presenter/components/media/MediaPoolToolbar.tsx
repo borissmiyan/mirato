@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, FolderPlus, ArrowUpDown, Filter, Check, Layers, Image as ImageIcon, Film, Music, Info, LayoutGrid, List, FolderTree } from 'lucide-react';
@@ -324,4 +325,3 @@ export const MediaPoolToolbar: React.FC<MediaPoolToolbarProps> = ({
   );
 };
 
-export default MediaPoolToolbar;

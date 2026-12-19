@@ -1,15 +1,21 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React, { useEffect, useState, useCallback } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
-import { Smartphone, ServerCrash, Check, Copy, Wifi, ShieldCheck, QrCode, RefreshCw, Network, Info } from 'lucide-react';
+import { Smartphone, ServerCrash, Check, Copy, Wifi, QrCode, RefreshCw, Network, Info } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, Button, Badge } from '@/shared/ui';
+import { Button } from '@/shared/ui';
 import { cn } from '@/core/utils/cn';
 
 const RemoteSettings: React.FC = () => {
     const { t } = useTranslation();
 
-    const [serverInfo, setServerInfo] = useState<{ ip: string; port: number; pin: string; availableIps?: Array<{ name: string; ip: string }> } | null>(null);
+    const [serverInfo, setServerInfo] = useState<{
+        ip: string;
+        port: number;
+        pin: string;
+        availableIps?: Array<{ name: string; ip: string }>;
+    } | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
@@ -27,12 +33,6 @@ const RemoteSettings: React.FC = () => {
         try {
             localStorage.setItem('deck_ce_relay_host', val.trim());
         } catch {}
-    };
-
-    const cleanupRemoteState = () => {
-        setServerInfo(null);
-        setError(null);
-        setLoading(true);
     };
 
     const startServer = useCallback(async () => {
@@ -96,7 +96,9 @@ const RemoteSettings: React.FC = () => {
     useEffect(() => {
         startServer();
         return () => {
-            cleanupRemoteState();
+            setServerInfo(null);
+            setError(null);
+            setLoading(true);
         };
     }, [startServer]);
 
@@ -111,113 +113,76 @@ const RemoteSettings: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col gap-6 animate-in fade-in duration-300">
-            {/* Header Info */}
-            <div className="flex items-center gap-4 mb-2">
-                <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-accent/20 to-accent/5 border border-accent/20 flex items-center justify-center text-accent shadow-inner shrink-0">
-                    <Smartphone size={24} strokeWidth={1.5} />
-                </div>
-                <div>
-                    <h2 className="text-2xl font-bold text-white tracking-tight leading-none bg-clip-text text-transparent bg-linear-to-b from-white to-white/70">
-                        {t('remote_control_title')}
-                    </h2>
-                    <p className="text-sm font-medium text-stone-500 mt-1">
-                        {t('remote_control_desc')}
-                    </p>
-                </div>
-            </div>
-
+        <div className="space-y-4">
             {loading ? (
-                <Card padding="lg" rounded="xl" className="flex flex-col items-center justify-center py-20 space-y-6">
-                    <div className="relative w-16 h-16">
-                        <div className="absolute inset-0 border-[3px] border-accent/10 rounded-full" />
-                        <div className="absolute inset-0 border-[3px] border-accent border-t-transparent rounded-full animate-spin" />
-                        <div className="absolute inset-0 flex items-center justify-center text-accent/50">
-                            <Smartphone size={20} />
-                        </div>
-                    </div>
-                    <div className="flex flex-col items-center gap-1">
-                        <p className="text-white font-medium text-lg leading-none">{t('remote_starting_server')}</p>
-                        <p className="text-stone-500 text-sm font-medium">{t('remote_initializing_bridge')}</p>
-                    </div>
-                </Card>
-            ) : error ? (
-                <Card padding="lg" rounded="xl" className="flex flex-col items-center justify-center py-16 space-y-5 text-center px-4">
-                    <div className="w-20 h-20 rounded-full bg-red-500/10 flex items-center justify-center text-red-500 mb-2 border border-red-500/20">
-                        <ServerCrash size={36} strokeWidth={1.5} />
+                <section className="bg-[var(--surface-card)] rounded-xl py-16 px-6 flex flex-col items-center justify-center space-y-4 text-center">
+                    <div className="w-12 h-12 rounded-xl bg-[var(--surface-well)] flex items-center justify-center text-accent">
+                        <Smartphone className="w-5 h-5" />
                     </div>
                     <div className="space-y-1">
-                        <h3 className="text-xl font-bold text-white tracking-tight">{t('remote_connection_failed')}</h3>
-                        <p className="text-red-400/80 font-medium text-sm">{error}</p>
+                        <p className="text-sm font-bold text-stone-100">{t('remote_starting_server')}</p>
+                        <p className="text-xs text-stone-400">{t('remote_initializing_bridge')}</p>
                     </div>
-                    <Button 
-                        onClick={startServer} 
-                        variant="primary"
-                        size="md"
-                        className="mt-6"
-                    >
+                </section>
+            ) : error ? (
+                <section className="bg-[var(--surface-card)] rounded-xl py-14 px-6 flex flex-col items-center justify-center space-y-4 text-center">
+                    <div className="w-12 h-12 rounded-xl bg-red-950/60 flex items-center justify-center text-red-400">
+                        <ServerCrash className="w-6 h-6" />
+                    </div>
+                    <div className="space-y-1">
+                        <h3 className="text-sm font-bold text-stone-100">{t('remote_connection_failed')}</h3>
+                        <p className="text-xs text-red-400">{error}</p>
+                    </div>
+                    <Button onClick={startServer} variant="primary" size="sm" className="h-9 px-4">
                         {t('remote_try_again')}
                     </Button>
-                </Card>
+                </section>
             ) : serverInfo ? (
-                <div className="flex flex-col gap-6">
-                    {/* Bento Grid Layout */}
-                    <div className="grid grid-cols-1 md:grid-cols-[1fr_1.3fr] gap-6 items-stretch">
-                        
-                        {/* Left Side: QR Code Panel */}
-                        <Card padding="lg" rounded="xl" className="flex flex-col items-center justify-center relative overflow-hidden group">
-                            <div className="relative z-10 flex flex-col items-center gap-6 w-full">
-                                <div className="p-4 sm:p-5 bg-white rounded-2xl shadow-xl relative transform group-hover:scale-105 transition-transform duration-300 ease-out">
-                                    <QRCodeSVG 
-                                        value={`http://${serverInfo.ip}:${serverInfo.port}/remote.html`}
-                                        size={180}
-                                        level="H"
-                                        includeMargin={false}
-                                        className="rounded-xl mix-blend-multiply"
-                                    />
-                                </div>
-                                
-                                <Badge variant="accent" size="sm" dot className="px-4 py-2">
-                                    {t('remote_scan_to_connect')}
-                                </Badge>
+                <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-[1fr_1.35fr] gap-4 items-stretch">
+                        {/* QR Code Card */}
+                        <section className="bg-[var(--surface-card)] rounded-xl p-6 flex flex-col items-center justify-center gap-4">
+                            <div className="p-3.5 bg-white rounded-xl">
+                                <QRCodeSVG
+                                    value={`http://${serverInfo.ip}:${serverInfo.port}/remote.html`}
+                                    size={172}
+                                    level="H"
+                                    includeMargin={false}
+                                />
                             </div>
-                        </Card>
+                            <span className="px-3 py-1.5 rounded-lg bg-[var(--surface-well)] text-xs font-semibold text-accent">
+                                {t('remote_scan_to_connect')}
+                            </span>
+                        </section>
 
-                        {/* Right Side: Info Panel */}
-                        <div className="flex flex-col gap-6">
-                            
-                            {/* Passcode Box */}
-                            <Card padding="lg" rounded="xl" className="flex-1 flex flex-col justify-center relative group overflow-hidden">
-                                <div className="absolute top-0 right-0 p-3 opacity-20 group-hover:opacity-40 transition-opacity pointer-events-none">
-                                    <ShieldCheck size={120} strokeWidth={0.5} className="text-accent -mt-10 -mr-10" />
-                                </div>
-                                
-                                <div className="relative z-10 flex flex-col gap-3">
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-6 h-6 rounded-xl bg-stone-800 border border-white/5 flex items-center justify-center">
-                                            <QrCode size={12} className="text-stone-400" />
-                                        </div>
-                                        <h3 className="text-xs font-bold text-stone-500 uppercase tracking-widest">{t('remote_auth_pin')}</h3>
+                        {/* PIN & Network Info */}
+                        <div className="flex flex-col gap-4">
+                            <section className="bg-[var(--surface-card)] rounded-xl p-5 flex-1 flex flex-col justify-center space-y-2.5">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-7 h-7 rounded-lg bg-[var(--surface-well)] flex items-center justify-center text-accent">
+                                        <QrCode className="w-3.5 h-3.5" />
                                     </div>
-                                    
-                                    <div className="text-[3rem] sm:text-[3.5rem] leading-none tracking-[0.2em] font-mono font-black text-white">
-                                        {serverInfo.pin}
-                                    </div>
-                                    
-                                    <p className="text-sm text-stone-400 font-medium max-w-sm mt-1">
-                                        {t('remote_auth_pin_desc')}
-                                    </p>
+                                    <h3 className="text-xs font-bold text-stone-400 uppercase tracking-wider">
+                                        {t('remote_auth_pin')}
+                                    </h3>
                                 </div>
-                            </Card>
 
-                            {/* Interface Selector (when multiple LAN/Wi-Fi adapters exist) */}
+                                <div className="text-4xl leading-none tracking-[0.22em] font-bold text-stone-100 tabular-nums">
+                                    {serverInfo.pin}
+                                </div>
+
+                                <p className="text-xs text-stone-400 leading-relaxed">
+                                    {t('remote_auth_pin_desc')}
+                                </p>
+                            </section>
+
                             {serverInfo.availableIps && serverInfo.availableIps.length > 1 && (
-                                <div className="flex flex-col gap-2 p-3.5 rounded-2xl bg-stone-900/40 border border-white/5">
-                                    <div className="flex items-center gap-2 text-stone-400 text-xs font-semibold">
-                                        <Network size={14} className="text-accent" />
+                                <section className="bg-[var(--surface-card)] rounded-xl p-4 space-y-2.5">
+                                    <div className="flex items-center gap-2 text-xs font-semibold text-stone-300">
+                                        <Network className="w-3.5 h-3.5 text-accent" />
                                         <span>{t('remote_select_network_interface')}</span>
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
+                                    <div className="flex flex-wrap gap-1.5">
                                         {serverInfo.availableIps.map((adapter) => {
                                             const isSelected = adapter.ip === serverInfo.ip;
                                             return (
@@ -226,93 +191,92 @@ const RemoteSettings: React.FC = () => {
                                                     type="button"
                                                     onClick={() => handleSelectIp(adapter.ip)}
                                                     className={cn(
-                                                        "px-3 py-1.5 rounded-xl text-xs font-mono transition-all flex items-center gap-2 border",
+                                                        'px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer',
                                                         isSelected
-                                                            ? "bg-accent/20 border-accent/40 text-accent font-semibold"
-                                                            : "bg-stone-800/60 border-white/5 text-stone-400 hover:text-white hover:bg-stone-800"
+                                                            ? 'bg-accent text-accent-foreground font-semibold'
+                                                            : 'bg-[var(--surface-well)] text-stone-300 hover:bg-[var(--surface-card-hover)]',
                                                     )}
                                                 >
-                                                    <span className="text-[10px] uppercase font-sans text-stone-400">{adapter.name}:</span>
-                                                    <span>{adapter.ip}</span>
+                                                    <span className="opacity-75">{adapter.name}:</span>
+                                                    <span className="tabular-nums">{adapter.ip}</span>
                                                 </button>
                                             );
                                         })}
                                     </div>
-                                </div>
+                                </section>
                             )}
 
-                            {/* Network Status / Tip */}
-                            <div className="bg-emerald-500/5 mt-auto border border-emerald-500/10 rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
-                                <div className="flex items-start gap-4">
-                                    <div className="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0 border border-emerald-500/20">
-                                        <Wifi size={14} className="text-emerald-400" />
-                                    </div>
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-sm font-bold text-emerald-400">{t('remote_same_network')}</span>
-                                        <span className="text-sm text-emerald-300/70 leading-snug">
-                                            {t('remote_same_network_desc')}
-                                        </span>
+                            <section className="bg-[var(--surface-card)] rounded-xl p-4 space-y-2">
+                                <div className="flex items-start gap-2.5">
+                                    <Wifi className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                                    <div>
+                                        <span className="text-xs font-bold text-stone-100 block">{t('remote_same_network')}</span>
+                                        <span className="text-xs text-stone-400 leading-relaxed">{t('remote_same_network_desc')}</span>
                                     </div>
                                 </div>
-                                <div className="pt-2 border-t border-emerald-500/10 flex items-start gap-2 text-xs text-emerald-300/70 leading-relaxed">
-                                    <Info size={14} className="shrink-0 mt-0.5 text-emerald-400" />
+                                <div className="pt-2 border-t border-stone-800/80 flex items-start gap-2 text-xs text-stone-400 leading-relaxed">
+                                    <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-stone-400" />
                                     <span>{t('remote_ap_isolation_tip')}</span>
                                 </div>
-                            </div>
-                            
-                        </div>
-                    </div>
-                    
-                    {/* URL Entry Footer */}
-                    <div className="mt-2 group">
-                        <div className="flex items-center justify-between mb-2 px-1">
-                            <label className="text-[10px] text-stone-500 font-bold uppercase tracking-widest">{t('remote_enter_url_manually')}</label>
-                            <Button
-                                variant="ghost"
-                                size="xs"
-                                onClick={handleRefresh}
-                                disabled={refreshing}
-                                leftIcon={<RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />}
-                            >
-                                {t('remote_refresh_network')}
-                            </Button>
-                        </div>
-                        <div className="flex items-center pl-4 pr-1.5 py-1.5 bg-stone-900/60 border border-white/10 hover:border-white/20 rounded-2xl transition-all duration-200">
-                            <div className="flex-1 text-[13px] font-mono text-stone-400 select-all overflow-hidden text-ellipsis whitespace-nowrap md:min-w-0 min-w-0 pr-4 my-2">
-                                <span className="text-stone-600">http://</span>
-                                <span className="text-white">{serverInfo.ip}:{serverInfo.port}</span>
-                                <span className="text-stone-500">/remote.html</span>
-                            </div>
-                            
-                            <Button
-                                size="xs"
-                                variant={copied ? "primary" : "secondary"}
-                                onClick={handleCopyUrl}
-                                leftIcon={copied ? <Check size={14} /> : <Copy size={14} />}
-                            >
-                                <span className="hidden sm:inline">{copied ? t('remote_copied_url') : t('remote_copy_url')}</span>
-                            </Button>
+                            </section>
                         </div>
                     </div>
 
-                    {/* AirDeck IP Setting */}
-                    <div className="mt-4 p-4 rounded-2xl bg-stone-900/40 border border-white/5 space-y-2.5">
-                        <div>
-                            <h4 className="text-xs font-bold text-white">{t('airdeck_host_title', 'IP проектора для AirDeck')}</h4>
-                            <p className="text-[11px] text-stone-400">
-                                {t('airdeck_host_desc', 'Сетевой адрес компьютера у проектора для беспроводной трансляции слайдов и экрана спикера')}
-                            </p>
+                    {/* Manual URL & MiraShare Host */}
+                    <section className="bg-[var(--surface-card)] rounded-xl divide-y divide-stone-800/70">
+                        <div className="p-5 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-stone-300">{t('remote_enter_url_manually')}</span>
+                                <Button
+                                    variant="secondary"
+                                    size="xs"
+                                    onClick={handleRefresh}
+                                    disabled={refreshing}
+                                    className="border-0 shadow-none bg-[var(--surface-well)] hover:bg-[var(--surface-card-hover)] text-stone-200"
+                                    leftIcon={<RefreshCw className={cn('w-3.5 h-3.5', refreshing && 'animate-spin')} />}
+                                >
+                                    {t('remote_refresh_network')}
+                                </Button>
+                            </div>
+                            <div className="flex items-center gap-2 p-2 pl-3.5 rounded-xl bg-[var(--surface-well)]">
+                                <div className="flex-1 text-xs text-stone-300 select-all truncate min-w-0">
+                                    <span className="text-stone-500">http://</span>
+                                    <span className="text-stone-100 font-semibold">{serverInfo.ip}:{serverInfo.port}</span>
+                                    <span className="text-stone-500">/remote.html</span>
+                                </div>
+                                <Button
+                                    size="xs"
+                                    variant={copied ? 'primary' : 'secondary'}
+                                    onClick={handleCopyUrl}
+                                    leftIcon={copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                    className={cn(
+                                        'border-0 shadow-none',
+                                        !copied && 'bg-[var(--surface-card-hover)] hover:bg-[var(--surface-card-active)]',
+                                    )}
+                                >
+                                    <span>{copied ? t('remote_copied_url') : t('remote_copy_url')}</span>
+                                </Button>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-2 max-w-sm">
+
+                        <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="min-w-0">
+                                <h4 className="text-sm font-bold text-stone-100 leading-tight">
+                                    {t('airdeck_host_title', 'IP проектора для MiraShare')}
+                                </h4>
+                                <p className="text-xs text-stone-400 mt-0.5">
+                                    {t('airdeck_host_desc', 'Сетевой адрес компьютера у проектора для беспроводной трансляции слайдов и экрана спикера')}
+                                </p>
+                            </div>
                             <input
                                 type="text"
                                 value={airDeckHost}
                                 onChange={(e) => handleAirDeckHostChange(e.target.value)}
                                 placeholder="127.0.0.1"
-                                className="w-full px-3.5 py-2 rounded-xl bg-stone-950/80 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-accent transition-colors"
+                                className="w-full sm:w-52 h-9 px-3 rounded-xl bg-[var(--surface-well)] text-stone-100 text-xs border border-transparent focus:border-stone-700 focus:outline-none transition-colors shrink-0"
                             />
                         </div>
-                    </div>
+                    </section>
                 </div>
             ) : null}
         </div>

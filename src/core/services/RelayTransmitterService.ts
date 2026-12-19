@@ -142,7 +142,9 @@ export class RelayTransmitterService {
                                             const url = window.electron?.ipcRenderer ? `local-resource://${encodeURI(entry.path)}` : entry.path;
                                             const res = await fetch(url);
                                             if (res.ok) blob = await res.blob();
-                                        } catch {}
+                                        } catch (fetchErr) {
+                                            console.warn('[RelayTransmitterService] Failed to fetch local media resource:', fetchErr);
+                                        }
                                     }
                                     if (blob && this.ws?.readyState === WebSocket.OPEN) {
                                         const mimeType = blob.type || entry?.mimeType || 'video/mp4';

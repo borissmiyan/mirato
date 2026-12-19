@@ -85,7 +85,9 @@ export const remoteSyncService = {
             timelineScopes = await db.audioScopes.where('presentationId').equals(targetPres.id).toArray();
             if (currentUpdateId !== lastUpdateId) return;
         }
-    } catch { }
+    } catch (err) {
+        console.warn('[remoteSyncService] Failed to resolve audio scopes:', err);
+    }
 
     const checkHasAudio = (id: string, presContext: IPresentationFile | null | undefined) => {
         if (!presContext?.slides) return false;
@@ -184,7 +186,9 @@ export const remoteSyncService = {
                         }
                     }
                 }
-            } catch { }
+            } catch (err) {
+                console.warn('[remoteSyncService] Failed to resolve slide metadata:', err);
+            }
             
             const s = slide;
             let extractedText = (s.blocks?.[0]?.text) || (s.items?.[0]?.text);

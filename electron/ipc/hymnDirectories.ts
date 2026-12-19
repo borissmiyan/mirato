@@ -9,6 +9,8 @@ export const TEMPLATES_DIR = path.join(app.getPath('userData'), 'templates');
 export const HYMNALS_DIR = path.join(app.getPath('userData'), 'Hymnals');
 export const CUSTOM_HYMNALS_DIR = path.join(HYMNALS_DIR, 'custom');
 export const BUNDLED_RUNTIME_HYMNALS_DIR = path.join(HYMNALS_DIR, 'bundled');
+export const DOWNLOADED_HYMNALS_DIR = path.join(HYMNALS_DIR, 'downloaded');
+export const DOWNLOADED_BIBLES_DIR = path.join(app.getPath('userData'), 'downloaded-bibles');
 
 const resolveBundledDir = (name: string): string => {
     if (app.isPackaged) {
@@ -28,17 +30,99 @@ export const BUNDLED_HYMNALS_DIR = resolveBundledDir('bundled-hymnals');
  * Initializes required directories and migrates legacy hymnals to custom/ subfolder.
  */
 export function initHymnDirectoriesAndMigration(): void {
-    const dirs = [TEMPLATES_DIR, HYMNALS_DIR, CUSTOM_HYMNALS_DIR, BUNDLED_RUNTIME_HYMNALS_DIR];
+    const dirs = [
+        TEMPLATES_DIR,
+        HYMNALS_DIR,
+        CUSTOM_HYMNALS_DIR,
+        BUNDLED_RUNTIME_HYMNALS_DIR,
+        DOWNLOADED_HYMNALS_DIR,
+        DOWNLOADED_BIBLES_DIR,
+    ];
     for (const d of dirs) {
         if (!fs.existsSync(d)) {
             try { fs.mkdirSync(d, { recursive: true }); } catch { }
         }
     }
 
+    // Protect existing users (v2.4.4 -> v2.5.0): preserve previously seeded bundled hymnals
+    // into downloaded/ once so removing bundled-hymnals/ from the installer never deletes their library.
+    try {
+        const markerPath = path.join(HYMNALS_DIR, '.migrated_bundled_to_downloaded_v1');
+        if (!fs.existsSync(markerPath) && fs.existsSync(BUNDLED_RUNTIME_HYMNALS_DIR)) {
+            const langEntries = fs.readdirSync(BUNDLED_RUNTIME_HYMNALS_DIR, { withFileTypes: true });
+            for (const langEntry of langEntries) {
+                if (!langEntry.isDirectory()) continue;
+                const srcLangDir = path.join(BUNDLED_RUNTIME_HYMNALS_DIR, langEntry.name);
+                const destLangDir = path.join(DOWNLOADED_HYMNALS_DIR, langEntry.name);
+                fs.mkdirSync(destLangDir, { recursive: true });
+                const hymnalEntries = fs.readdirSync(srcLangDir, { withFileTypes: true });
+                for (const hEntry of hymnalEntries) {
+                    if (!hEntry.isDirectory()) continue;
+                    const srcHymnal = path.join(srcLangDir, hEntry.name);
+                    const destHymnal = path.join(destLangDir, hEntry.name);
+                    if (!fs.existsSync(destHymnal)) {
+                        try {
+                            fs.cpSync(srcHymnal, destHymnal, { recursive: true });
+                        } catch { /* ignore individual copy errors */ }
+                    }
+                }
+            }
+            fs.writeFileSync(markerPath, new Date().toISOString(), 'utf-8');
+        }
+    } catch (e) {
+        console.error('Migration from bundled/ to downloaded/ failed:', e);
+    }
+
+    // One-time cleanup: prune legacy duplicate folders in downloaded/<lang>/ sharing the same hymnal.json id
+    // (e.g. legacy Cyrillic "Гимны Надежды" alongside canonical "hymns-of-hope-ru"), always keeping the fresher copy.
+    try {
+        const dedupMarker = path.join(HYMNALS_DIR, '.dedup_downloaded_v1');
+        if (!fs.existsSync(dedupMarker) && fs.existsSync(DOWNLOADED_HYMNALS_DIR)) {
+            const langDirs = fs.readdirSync(DOWNLOADED_HYMNALS_DIR, { withFileTypes: true });
+            for (const langEntry of langDirs) {
+                if (!langEntry.isDirectory()) continue;
+                const langPath = path.join(DOWNLOADED_HYMNALS_DIR, langEntry.name);
+                const folders = fs.readdirSync(langPath, { withFileTypes: true }).filter(e => e.isDirectory());
+                const byId = new Map<string, Array<{ dir: string; name: string; ver: number; count: number }>>();
+                for (const f of folders) {
+                    const dir = path.join(langPath, f.name);
+                    const manifestPath = path.join(dir, 'hymnal.json');
+                    if (!fs.existsSync(manifestPath)) continue;
+                    try {
+                        const json = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+                        if (typeof json?.id !== 'string' || !json.id) continue;
+                        const list = byId.get(json.id) ?? [];
+                        list.push({
+                            dir,
+                            name: f.name,
+                            ver: typeof json.manifestVersion === 'number' ? json.manifestVersion : 0,
+                            count: Array.isArray(json.hymns) ? json.hymns.length : 0,
+                        });
+                        byId.set(json.id, list);
+                    } catch { /* ignore malformed manifest */ }
+                }
+                for (const [id, list] of byId.entries()) {
+                    if (list.length <= 1) continue;
+                    list.sort((a, b) =>
+                        (b.ver - a.ver) ||
+                        (Number(b.name === id) - Number(a.name === id)) ||
+                        (b.count - a.count)
+                    );
+                    for (let i = 1; i < list.length; i++) {
+                        try { fs.rmSync(list[i].dir, { recursive: true, force: true }); } catch { /* ignore */ }
+                    }
+                }
+            }
+            fs.writeFileSync(dedupMarker, new Date().toISOString(), 'utf-8');
+        }
+    } catch (e) {
+        console.error('Downloaded hymnals deduplication failed:', e);
+    }
+
     try {
         const rootItems = fs.readdirSync(HYMNALS_DIR, { withFileTypes: true });
         for (const item of rootItems) {
-            if (item.name === 'custom' || item.name === 'bundled' || !item.isDirectory()) {
+            if (item.name === 'custom' || item.name === 'bundled' || item.name === 'downloaded' || !item.isDirectory()) {
                 continue;
             }
             const srcPath = path.join(HYMNALS_DIR, item.name);

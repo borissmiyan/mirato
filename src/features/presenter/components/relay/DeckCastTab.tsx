@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -133,7 +134,7 @@ export const DeckCastTab: React.FC<DeckCastTabProps> = React.memo(({
                         </h4>
                         <p className="text-xs text-stone-400">
                             {isConnected 
-                                ? t('deck_cast_active_info', 'Сетевой видеовыход AirDeck активен')
+                                ? t('deck_cast_active_info', 'Сетевой видеовыход MiraShare активен')
                                 : t('deck_cast_connect_prompt', 'Подключение к церковному проектору по Wi-Fi')}
                         </p>
                     </div>

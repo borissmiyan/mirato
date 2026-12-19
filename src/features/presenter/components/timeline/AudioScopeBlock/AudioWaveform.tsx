@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React, { useState, useEffect } from 'react';
 import { IAudioScope } from '@/core/types';
 import { db } from '@/core/db';
@@ -20,48 +21,56 @@ export const AudioWaveform: React.FC<AudioWaveformProps> = ({ scope, updateAudio
         const fetchWaveform = async () => {
             setIsLoading(true);
             setHasError(false);
-            
-            // Fetch significantly more points for a dense "Telegram" look
-            const points = await audioService.getWaveform(scope.fileId, 120);
-            
-            if (!isMounted) return;
-            
-            setIsLoading(false);
-            if (points) {
-                setWaveform(points);
-            } else {
-                // Resolution logic moved from AudioScopeBlock for cleaner SRP
-                let exists = await db.mediaPool.get(scope.fileId);
-                if (!exists) {
-                    exists = await db.mediaPool.where('path').equals(scope.fileId).first();
-                }
-                
-                if (!exists && scope.fileName) {
-                    exists = await db.mediaPool.where('name').equals(scope.fileName).first();
-                    if (!exists) {
-                        exists = await db.mediaPool.where('name').equals(scope.fileName.normalize('NFC')).first();
-                    }
-                }
-                
-                if (exists) {
-                    setWaveform([]); // File found, just no waveform data
+
+            try {
+                // Fetch significantly more points for a dense "Telegram" look
+                const points = await audioService.getWaveform(scope.fileId, 120);
+
+                if (!isMounted) return;
+
+                if (points) {
+                    setWaveform(points);
                 } else {
-                    setHasError(true);
-                    // Attempt auto-repair if file is missing
-                    try {
-                        const normalizedName = scope.fileName?.normalize('NFC');
-                        let match = await db.mediaPool.where('name').equals(scope.fileName || '').first();
-                        if (!match && normalizedName) {
-                            match = await db.mediaPool.where('name').equals(normalizedName).first();
+                    // Resolution logic moved from AudioScopeBlock for cleaner SRP
+                    let exists = await db.mediaPool.get(scope.fileId);
+                    if (!exists) {
+                        exists = await db.mediaPool.where('path').equals(scope.fileId).first();
+                    }
+
+                    if (!exists && scope.fileName) {
+                        exists = await db.mediaPool.where('name').equals(scope.fileName).first();
+                        if (!exists) {
+                            exists = await db.mediaPool.where('name').equals(scope.fileName.normalize('NFC')).first();
                         }
-                        
-                        if (match && match.path !== scope.fileId) {
-                            updateAudioScope(scope.id, { fileId: match.id || match.path });
+                    }
+
+                    if (!isMounted) return;
+
+                    if (exists) {
+                        setWaveform([]); // File found, just no waveform data
+                    } else {
+                        setHasError(true);
+                        // Attempt auto-repair if file is missing
+                        try {
+                            const normalizedName = scope.fileName?.normalize('NFC');
+                            let match = await db.mediaPool.where('name').equals(scope.fileName || '').first();
+                            if (!match && normalizedName) {
+                                match = await db.mediaPool.where('name').equals(normalizedName).first();
+                            }
+
+                            if (match && match.path !== scope.fileId) {
+                                updateAudioScope(scope.id, { fileId: match.id || match.path });
+                            }
+                        } catch (e) {
+                            console.warn('[AudioWaveform] Auto-repair lookup failed:', e);
                         }
-                    } catch (e) {
-                        // Silent fallback
                     }
                 }
+            } catch (err) {
+                console.warn('[AudioWaveform] Failed to load waveform:', err);
+                if (isMounted) setHasError(true);
+            } finally {
+                if (isMounted) setIsLoading(false);
             }
         };
 

@@ -32,6 +32,7 @@ export const AudioVolumeBadge: React.FC<AudioVolumeBadgeProps> = ({
             <button
                 type="button"
                 onClick={onToggleMute}
+                aria-label={scope.isMuted ? 'Unmute' : 'Mute'}
                 className={cn(
                     "transition-colors cursor-pointer apple-press",
                     scope.isMuted ? "text-red-400" : "text-purple-300 hover:text-white"

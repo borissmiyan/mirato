@@ -53,15 +53,6 @@ function findDocFile(fileName) {
 const componentsDocPath = findDocFile('COMPONENTS.md');
 const designAiDocPath = findDocFile('DESIGN-AI.md');
 
-// Читаем авторизованные исключения бюджета из configs/budget-exceptions.json (ADR D-04)
-let budgetExceptions = {};
-try {
-    const excPath = path.resolve(CWD, 'configs', 'budget-exceptions.json');
-    if (fs.existsSync(excPath)) {
-        budgetExceptions = JSON.parse(fs.readFileSync(excPath, 'utf-8')).exceptions || {};
-    }
-} catch {}
-
 // 1. Читаем зарегистрированные компоненты из COMPONENTS.md
 const registeredComponents = new Set();
 let componentsDocContent = '';
@@ -180,15 +171,15 @@ if (designAiDocPath) {
     const designAiContent = fs.readFileSync(designAiDocPath, 'utf-8');
     const hexMatches = designAiContent.match(/#[0-9a-fA-F]{6}\b/g) || [];
     if (hexMatches.length >= 2) {
-        // Проверяем первый темный фон и первый светлый цвет текста
+        // Проверяем самый темный цвет текста и самый светлый цвет фона
         const darkColors = hexMatches.filter(h => {
             const rgb = hexToRgb(h);
             return rgb && getRelativeLuminance(rgb) < 0.2;
-        });
+        }).sort((a, b) => getRelativeLuminance(hexToRgb(a)) - getRelativeLuminance(hexToRgb(b)));
         const lightColors = hexMatches.filter(h => {
             const rgb = hexToRgb(h);
             return rgb && getRelativeLuminance(rgb) > 0.4;
-        });
+        }).sort((a, b) => getRelativeLuminance(hexToRgb(b)) - getRelativeLuminance(hexToRgb(a)));
 
         if (darkColors.length > 0 && lightColors.length > 0) {
             const bgRgb = hexToRgb(darkColors[0]);
@@ -219,17 +210,13 @@ for (const filePath of allSourceFiles) {
 
     const lines = content.split('\n');
 
-    // 1. Проверка лимита 500 строк с учетом авторизованных исключений из configs/budget-exceptions.json (ADR D-04)
-    const normRelPath = relPath.replace(/\\/g, '/');
-    const authorizedLimit = budgetExceptions[normRelPath] || budgetExceptions[relPath] || null;
+    // 1. Проверка лимита 500 строк
     if (lines.length > 500) {
-        if (!authorizedLimit || lines.length > authorizedLimit) {
-            violations.push({
-                type: 'FILE_LENGTH_LIMIT',
-                file: relPath,
-                message: `Файл превышает лимит в 500 строк (${lines.length} строк). Разделите на хуки, утилиты и подкомпоненты.`
-            });
-        }
+        violations.push({
+            type: 'FILE_LENGTH_LIMIT',
+            file: relPath,
+            message: `Файл превышает лимит в 500 строк (${lines.length} строк). Разделите на хуки, утилиты и подкомпоненты.`
+        });
     }
 
     // 2. Проверка регистрации UI-компонентов в COMPONENTS.md

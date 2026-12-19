@@ -37,8 +37,8 @@ export default {
     "media_bins": "Medienablagen",
     "new_media_bin": "Neue Medienablage",
     "configure_media_bins": "Erstelle Ablagen, um lokale Medien zu organisieren",
-    "wireless_display": "AirDeck",
-    "wireless_display_title": "AirDeck",
+    "wireless_display": "MiraShare",
+    "wireless_display_title": "MiraShare",
     "wireless_display_subtitle": "Drahtlose Übertragung & Stream",
     "tab_deck_cast": "Präsentation",
     "tab_deck_cast_desc": "Nativer 4K-Folienstart",
@@ -93,5 +93,8 @@ export default {
     "live_on_projector": "Live auf Projektor",
     "deck_cast_title": "Präsentations-Cast",
     "deck_cast_desc": "Präsentation direkt auf dem Remote-Projektor ohne Verzögerung in 4K starten.",
-    "slide_nav_hint": "Steuere die Folien von diesem Laptop aus — Änderungen erscheinen synchron auf dem Projektor."
+    "slide_nav_hint": "Steuere die Folien von diesem Laptop aus — Änderungen erscheinen synchron auf dem Projektor.",
+    "live_mode_desync_tooltip": "Live: {{mode}} • Enter drücken zum Umschalten",
+    "select_translation": "Übersetzung wählen",
+    "search_themes": "Thema suchen..."
 };

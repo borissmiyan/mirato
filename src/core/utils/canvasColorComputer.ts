@@ -132,7 +132,7 @@ export const getComputedColorAtPoint = async (
  * Compute the average rendered color across the entire fill stack.
  * Useful for determining dominant color for contrast calculations.
  */
-export const getAverageComputedColor = async (
+const getAverageComputedColor = async (
   fills: IStyleLayer[],
   sampleSize = 8,
 ): Promise<string | null> => {

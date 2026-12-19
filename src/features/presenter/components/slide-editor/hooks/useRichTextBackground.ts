@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React, { useEffect, useState } from 'react';
 import { IStyleLayer } from '@/core/types/style';
 import { mediaCache } from '@/core/utils/mediaCache';

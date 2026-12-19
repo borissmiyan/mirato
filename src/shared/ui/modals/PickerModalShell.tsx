@@ -100,7 +100,7 @@ export const PickerModalShell: React.FC<PickerModalShellProps> = ({
                 }
             }}
         >
-            <div className="relative bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-7xl h-[90vh] flex overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.8)] apple-modal">
+            <div className="relative bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-7xl h-[90dvh] flex overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.8)] apple-modal">
                 {/* Top-right Close button (first button in DOM order for a11y & tests; 12px inset inside 64px header) */}
                 <IconButton
                     icon={<X className="w-4 h-4" />}
@@ -138,7 +138,7 @@ export const PickerModalShell: React.FC<PickerModalShellProps> = ({
                     </div>
 
                     {/* Sidebar Body */}
-                    <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    <div className="flex-1 flex flex-col min-h-0 overflow-hidden min-w-0">
                         {sidebarBody}
                     </div>
 
@@ -172,7 +172,7 @@ export const PickerModalShell: React.FC<PickerModalShellProps> = ({
                     {contentSubheader}
 
                     {/* Center Preview Area */}
-                    <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    <div className="flex-1 flex flex-col min-h-0 overflow-hidden min-w-0">
                         {preview}
                     </div>
 

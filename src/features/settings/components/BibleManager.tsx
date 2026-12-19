@@ -26,7 +26,7 @@ const SearchHighlight: React.FC<{ text: string; query: string }> = ({ text, quer
       <>
         {parts.map((part, i) =>
           part.toLowerCase() === query.toLowerCase()
-            ? <mark key={i} className="bg-accent/30 text-accent px-0.5 rounded-sm ring-1 ring-accent/20">{part}</mark>
+            ? <mark key={i} className="bg-accent/25 text-accent px-0.5 rounded-sm">{part}</mark>
             : part
         )}
       </>
@@ -63,18 +63,18 @@ const BibleRow: React.FC<BibleRowProps> = ({
       onClick={() => !isConfirmingDelete && onSelect()}
       onContextMenu={(e) => onContextMenu(e, translation)}
       className={cn(
-        "group/row relative w-full h-16 rounded-2xl px-4 flex items-center justify-between transition-all duration-200 cursor-pointer border apple-press",
+        "group/row relative w-full min-h-[64px] rounded-xl p-4 flex items-center justify-between transition-colors duration-150 cursor-pointer",
         isSelected
-          ? "bg-accent/10 border-accent/40 shadow-[0_0_20px_var(--accent-glow)] ring-1 ring-accent/20"
+          ? "bg-[var(--surface-card-active)]"
           : isSecondary
-            ? "bg-blue-500/10 border-blue-500/40 shadow-[0_0_15px_rgba(59,130,246,0.15)] ring-1 ring-blue-500/20"
-            : "bg-stone-900/40 border-white/5 hover:border-white/10 hover:bg-stone-800/60"
+            ? "bg-blue-500/10"
+            : "bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)]"
       )}
     >
       <div className="flex items-center gap-3.5 flex-1 min-w-0">
         <div className={cn(
           "p-2.5 rounded-xl shrink-0 transition-colors",
-          isSelected ? "bg-accent text-accent-foreground shadow-lg shadow-accent/20" : "bg-stone-950 text-stone-500 group-hover/row:text-stone-300"
+          isSelected ? "bg-accent text-accent-foreground" : "bg-[var(--surface-well)] text-stone-400 group-hover/row:text-stone-200"
         )}>
           <BookOpen className="w-4 h-4" />
         </div>
@@ -108,9 +108,10 @@ const BibleRow: React.FC<BibleRowProps> = ({
         {isConfirmingDelete ? (
           <div className="flex items-center gap-1.5 animate-in slide-in-from-right-2 duration-200">
             <Button
-              variant="ghost"
+              variant="secondary"
               size="xs"
               onClick={(e) => { e.stopPropagation(); setIsConfirmingDelete(false); }}
+              className="border-0 shadow-none bg-[var(--surface-well)] hover:bg-[var(--surface-card-hover)] text-stone-200"
             >
               {t('cancel')}
             </Button>
@@ -118,17 +119,18 @@ const BibleRow: React.FC<BibleRowProps> = ({
               variant="danger"
               size="xs"
               onClick={(e) => { e.stopPropagation(); onDelete(translation.id); }}
+              className="border-0 shadow-none bg-red-500/15 hover:bg-red-500/25 text-red-400 hover:text-red-300"
             >
               {t('confirm_delete')}
             </Button>
           </div>
         ) : (
           <Button
-            variant="ghost"
+            variant="danger"
             size="xs"
             square
             onClick={(e) => { e.stopPropagation(); setIsConfirmingDelete(true); }}
-            className="opacity-0 group-hover/row:opacity-100 text-stone-500 hover:text-red-400 hover:bg-red-500/10"
+            className="opacity-0 group-hover/row:opacity-100 border-0 shadow-none bg-red-500/15 hover:bg-red-500/25 text-red-400 hover:text-red-300"
             title={t('delete')}
           >
             <Trash2 className="w-4 h-4" />
@@ -289,7 +291,7 @@ const BibleManager: React.FC = () => {
             size="md"
             onClick={() => fileInputRef.current?.click()}
             disabled={importing}
-            className="shrink-0 shadow-lg shadow-accent/20"
+            className="shrink-0 shadow-none"
           >
             {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             {importing ? t('importing') : t('import_bibles')}

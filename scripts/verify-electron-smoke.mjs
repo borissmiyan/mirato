@@ -99,4 +99,3 @@ for (const bDir of bundledDirs) {
 
 console.log('✅ [Electron Smoke Gate] Все проверки артефактов Electron успешно пройдены (0 ошибок).');
 process.exit(0);
-

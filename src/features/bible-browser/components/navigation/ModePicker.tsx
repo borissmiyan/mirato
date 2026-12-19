@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { BookOpen } from 'lucide-react';
 import { cn } from '@/core/utils/cn';
 import { AppMode } from '@/core/types';
-import { CustomSlideStackIcon, CustomHymnalIcon } from '@/shared/ui';
+import { liveBroadcastModeAtom } from '@/core/store/uiAtoms';
+import { Badge, CustomSlideStackIcon, CustomHymnalIcon } from '@/shared/ui';
 
 interface ModePickerProps {
     appMode: AppMode;
@@ -20,6 +22,7 @@ const ModePicker: React.FC<ModePickerProps> = React.memo(({
     triggerRect
 }) => {
     const { t } = useTranslation();
+    const liveBroadcastMode = useAtomValue(liveBroadcastModeAtom);
 
     // Positioning logic
     const position = useMemo(() => {
@@ -42,10 +45,10 @@ const ModePicker: React.FC<ModePickerProps> = React.memo(({
             };
         }
 
-        return { 
-            top: `${top}px`, 
-            left: `${left}px`, 
-            width: `${width}px` 
+        return {
+            top: `${top}px`,
+            left: `${left}px`,
+            width: `${width}px`
         };
     }, [triggerRect]);
 
@@ -65,30 +68,38 @@ const ModePicker: React.FC<ModePickerProps> = React.memo(({
 
             {/* Dropdown Content - Concentric macOS squircle (12px outer - 6px padding = 6px inner) */}
             <div
- className="absolute bg-stone-900 border border-white/10 rounded-xl shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-150 pointer-events-auto flex flex-col gap-0.5"
+                className="absolute bg-stone-900 border border-white/10 rounded-xl shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-150 pointer-events-auto flex flex-col gap-0.5"
                 style={position}
             >
-                {modes.map((mode) => (
-                    <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => { onSetAppMode(mode.id); onClose(); }}
-                        className={cn(
-                            "w-full h-9 flex items-center gap-3 px-3 rounded-xl text-xs font-semibold tracking-wide transition-all text-left apple-press cursor-pointer",
-                            appMode === mode.id
-                                ? "bg-accent/15 text-accent font-bold shadow-xs"
-                                : "text-stone-300 hover:bg-white/10 hover:text-white"
-                        )}
-                    >
-                        <span className={cn(
-                            "shrink-0",
-                            appMode === mode.id ? "text-accent" : "text-stone-400"
-                        )}>
-                            {mode.icon}
-                        </span>
-                        <span className="uppercase tracking-wider truncate">{mode.label}</span>
-                    </button>
-                ))}
+                {modes.map((mode) => {
+                    const isModeLive = liveBroadcastMode === mode.id;
+                    return (
+                        <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => { onSetAppMode(mode.id); onClose(); }}
+                            className={cn(
+                                "w-full h-9 flex items-center justify-between gap-2 px-3 rounded-xl text-xs font-semibold tracking-wide transition-all text-left apple-press cursor-pointer",
+                                appMode === mode.id
+                                    ? "bg-accent/15 text-accent font-bold shadow-xs"
+                                    : "text-stone-300 hover:bg-white/10 hover:text-white"
+                            )}
+                        >
+                            <span className="flex items-center gap-3 min-w-0">
+                                <span className={cn(
+                                    "shrink-0",
+                                    appMode === mode.id ? "text-accent" : "text-stone-400"
+                                )}>
+                                    {mode.icon}
+                                </span>
+                                <span className="uppercase tracking-wider truncate">{mode.label}</span>
+                            </span>
+                            {isModeLive && (
+                                <Badge size="xs" variant="accent">LIVE</Badge>
+                            )}
+                        </button>
+                    );
+                })}
             </div>
         </div>,
         document.body

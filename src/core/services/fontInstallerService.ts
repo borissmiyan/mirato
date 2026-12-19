@@ -6,6 +6,7 @@ import { resolveFontFamily } from '@/core/utils/fontResolver';
 
 class FontInstallerService {
     private registeredFonts = new Set<string>();
+    private checkedFonts = new Set<string>();
 
     /**
      * Dynamically registers a font in the browser's Document FontFaceSet on the fly.
@@ -73,6 +74,47 @@ class FontInstallerService {
             const message = error instanceof Error ? error.message : String(error);
             console.warn(`[FontInstaller] Failed to install font to system "${fontName}":`, error);
             return { success: false, error: message };
+        }
+    }
+
+    /**
+     * Ensures a single font family is loaded in the current window's document.fonts
+     * (critical for secondary windows like ProjectorView / StageView that have their own FontFaceSet).
+     */
+    async ensureFontLoaded(rawFont?: string | null, weight: string = '400', style: string = 'normal'): Promise<void> {
+        if (!rawFont || !rawFont.trim()) return;
+        const { family, rawName } = resolveFontFamily(rawFont);
+        const key = `${family.toLowerCase()}|${weight}|${style}`;
+        if (this.checkedFonts.has(key)) return;
+        this.checkedFonts.add(key);
+
+        await loadFontOffline(family, weight, style);
+        if (rawName !== family) {
+            await loadFontOffline(rawName, weight, style);
+        }
+
+        if (typeof document === 'undefined' || !document.fonts) return;
+        if (document.fonts.check(`12px "${family}"`)) return;
+
+        try {
+            const fontItem = await db.mediaPool
+                .filter(item => {
+                    const name = item.name.toLowerCase();
+                    const fam = family.toLowerCase();
+                    const raw = rawName.toLowerCase();
+                    const isFontExt = name.endsWith('.ttf') || name.endsWith('.otf') || name.endsWith('.woff') || name.endsWith('.woff2');
+                    return (name.includes(fam) || name.includes(raw)) && (isFontExt || item.type === 'font');
+                })
+                .first();
+
+            if (fontItem && fontItem.data) {
+                await this.registerFontFace(family, fontItem.data, weight, style);
+                if (rawName !== family) {
+                    await this.registerFontFace(rawName, fontItem.data, weight, style);
+                }
+            }
+        } catch (err) {
+            console.warn(`[FontInstaller] Error loading custom font "${family}":`, err);
         }
     }
 

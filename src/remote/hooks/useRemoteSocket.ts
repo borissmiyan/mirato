@@ -33,7 +33,7 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
     }, [options]);
 
     const wsRef = useRef<WebSocket | null>(null);
-    const pendingRequestsRef = useRef<Record<string, (results: unknown[]) => void>>({});
+    const pendingRequestsRef = useRef<Record<string, { resolve: (results: unknown[]) => void; timer: ReturnType<typeof setTimeout> }>>({});
     const heartbeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const pendingSignalsRef = useRef<unknown[]>([]);
 
@@ -58,9 +58,19 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
         }
     }, []);
 
+    const flushPendingRequests = useCallback(() => {
+        const entries = Object.values(pendingRequestsRef.current);
+        pendingRequestsRef.current = {};
+        for (const entry of entries) {
+            clearTimeout(entry.timer);
+            entry.resolve([]);
+        }
+    }, []);
+
     const connect = useCallback((pin: string) => {
         cleanupReconnect();
         cleanupHeartbeat();
+        flushPendingRequests();
         isManualDisconnectRef.current = false;
         targetPinRef.current = pin;
 
@@ -136,10 +146,11 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
                     const transformed = rewriteMediaUrls(data.payload);
                     setSlideState(transformed);
                 } else if (data.type === 'BIBLE_RESULTS') {
-                    const resolve = pendingRequestsRef.current[data.requestId];
-                    if (resolve) {
-                        resolve(data.results);
+                    const entry = pendingRequestsRef.current[data.requestId];
+                    if (entry) {
+                        clearTimeout(entry.timer);
                         delete pendingRequestsRef.current[data.requestId];
+                        entry.resolve(data.results);
                     }
                 }
             } catch (err) {
@@ -157,6 +168,7 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
         ws.onclose = () => {
             setConnected(false);
             cleanupHeartbeat();
+            flushPendingRequests();
             
             const isTransmitter = optionsRef.current?.role === 'transmitter';
             if (!isManualDisconnectRef.current && targetPinRef.current && reconnectCountRef.current < maxReconnectAttempts && !isTransmitter) {
@@ -169,7 +181,7 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
             }
         };
         wsRef.current = ws;
-    }, [cleanupReconnect, cleanupHeartbeat]);
+    }, [cleanupReconnect, cleanupHeartbeat, flushPendingRequests]);
 
     const sendCommand = useCallback((command: string, payload?: unknown) => {
         if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -178,9 +190,21 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
     }, []);
 
     const handleBibleQuery = useCallback((type: string, payload: Record<string, unknown>): Promise<unknown[]> => {
+        if (wsRef.current?.readyState !== WebSocket.OPEN) {
+            return Promise.resolve([]);
+        }
         return new Promise((resolve) => {
             const requestId = Math.random().toString(36).substring(7);
-            pendingRequestsRef.current[requestId] = resolve as (results: unknown[]) => void;
+            const timer = setTimeout(() => {
+                if (pendingRequestsRef.current[requestId]) {
+                    delete pendingRequestsRef.current[requestId];
+                    resolve([]);
+                }
+            }, 8000);
+            pendingRequestsRef.current[requestId] = {
+                resolve: resolve as (results: unknown[]) => void,
+                timer,
+            };
             sendCommand('BIBLE_QUERY', { type, ...payload, requestId });
         });
     }, [sendCommand]);
@@ -191,6 +215,7 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
         reconnectCountRef.current = 0;
         cleanupReconnect();
         cleanupHeartbeat();
+        flushPendingRequests();
 
         if (wsRef.current) {
             wsRef.current.onclose = null;
@@ -199,7 +224,7 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
         }
         pendingSignalsRef.current = [];
         setConnected(false);
-    }, [cleanupReconnect, cleanupHeartbeat]);
+    }, [cleanupReconnect, cleanupHeartbeat, flushPendingRequests]);
 
     // Visibility / wake-up reconnect & theme/locale synchronization
     useRemoteLifecycleSync({
@@ -218,12 +243,13 @@ export const useRemoteSocket = (options?: RemoteSocketOptions) => {
             isManualDisconnectRef.current = true;
             cleanupReconnect();
             cleanupHeartbeat();
+            flushPendingRequests();
             if (wsRef.current) {
                 wsRef.current.onclose = null;
                 wsRef.current.close();
             }
         };
-    }, [cleanupReconnect, cleanupHeartbeat]);
+    }, [cleanupReconnect, cleanupHeartbeat, flushPendingRequests]);
 
     const sendSignal = useCallback((signal: unknown) => {
         if (wsRef.current?.readyState === WebSocket.OPEN) {

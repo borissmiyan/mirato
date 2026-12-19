@@ -319,7 +319,7 @@ const SlideDesignPanel: React.FC = () => {
       />
 
       {/* ─── Content ─── */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar min-h-0">
         {!selectedSlide && safeTab !== 'audio' ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 py-16">
             <Layers className="w-8 h-8 text-stone-800" strokeWidth={1} />

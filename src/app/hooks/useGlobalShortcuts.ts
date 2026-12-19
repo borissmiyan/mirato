@@ -17,6 +17,7 @@ import {
     historyOpenAtom,
     searchOpenAtom,
     isQuickLookOpenAtom,
+    liveBroadcastModeAtom,
     latestInteractionAreaAtom,
 } from '@/core/store/uiAtoms';
 import { previewLockedAtom } from '@/core/store/liveSyncAtoms';
@@ -27,14 +28,14 @@ import { executePresentationHotkeys, HotkeyEvent } from './presentationHotkeysEx
 import { registerRemoteCommands } from './useRemoteCommands';
 
 interface IGlobalShortcutsProps {
-    appMode: 'scripture' | 'presentation';
+    appMode: 'scripture' | 'presentation' | 'hymns';
     previewSlideId: string | null;
     activePresentation: IPresentationFile | null;
     activeVerse: Verse | null;
     selectedCanvasItemIds: string[];
     isTimelineHovered: boolean;
-    handleNext: (detached?: boolean, preferLiveAnchor?: boolean) => Promise<void>;
-    handlePrev: (detached?: boolean, preferLiveAnchor?: boolean) => Promise<void>;
+    handleNext: (detached?: boolean, preferLiveAnchor?: boolean, targetModeOverride?: 'scripture' | 'presentation' | 'hymns') => Promise<void>;
+    handlePrev: (detached?: boolean, preferLiveAnchor?: boolean, targetModeOverride?: 'scripture' | 'presentation' | 'hymns') => Promise<void>;
     openProjector: () => Promise<void>;
     closeProjector: () => void;
     toggleOverride: (type: OverrideType) => void;
@@ -156,8 +157,12 @@ export function useGlobalShortcuts({
                 }
 
                 const launchSlide = (targetId: string, forcePreview: boolean) => {
+                    store.set(liveBroadcastModeAtom, 'presentation');
                     const presState = usePresentationStore.getState();
-                    const containerSlide = presState.activePresentation?.slides?.find(s => s.id === targetId);
+                    const containerPres = (!forcePreview && presState.selectedPresentation)
+                        ? presState.selectedPresentation
+                        : presState.activePresentation;
+                    const containerSlide = containerPres?.slides?.find(s => s.id === targetId);
                     const isNestedContainer = Boolean(
                         containerSlide && (
                             containerSlide.blockId === 'master-presentation' ||
@@ -168,7 +173,7 @@ export function useGlobalShortcuts({
 
                     if (isNestedContainer) {
                         openProjector();
-                        void setPreviewSlide(targetId, presState.activePresentationId || undefined).then(() => {
+                        void setPreviewSlide(targetId, containerPres?.id || presState.activePresentationId || undefined).then(() => {
                             const fresh = usePresentationStore.getState();
                             const resolvedId = fresh.previewSlideId || targetId;
                             setLiveSlide(
@@ -183,7 +188,10 @@ export function useGlobalShortcuts({
                     }
 
                     if (forcePreview || !presState.previewSlideId) {
-                        void setPreviewSlide(targetId);
+                        void setPreviewSlide(targetId, presState.activePresentationId || undefined);
+                        setLiveSlide(targetId);
+                        openProjector();
+                        return;
                     }
                     if (presState.selectedPresentationId && presState.selectedPresentationId !== presState.activePresentationId && presState.navigationParentSlideId) {
                         setLiveSlide(
@@ -199,8 +207,9 @@ export function useGlobalShortcuts({
                     openProjector();
                 };
 
+                const freshPresState = usePresentationStore.getState();
                 if (isMod) {
-                    const slides = activePresentation?.slides || [];
+                    const slides = freshPresState.activePresentation?.slides || activePresentation?.slides || [];
                     if (slides.length > 0) {
                         e.preventDefault?.();
                         launchSlide(slides[0].id, true);
@@ -208,13 +217,13 @@ export function useGlobalShortcuts({
                     }
                 }
 
-                const targetId = previewSlideId || activePresentation?.slides?.[0]?.id;
+                const targetId = freshPresState.previewSlideId || previewSlideId || freshPresState.activePresentation?.slides?.[0]?.id || activePresentation?.slides?.[0]?.id;
                 if (targetId) {
                     e.preventDefault?.();
                     launchSlide(targetId, false);
                     return;
                 }
-            } else {
+            } else if (appMode === 'scripture') {
                 const bibleState = useBibleStore.getState();
                 const canProject = bibleState.activeVerse || bibleState.selectedVerses.length >= 2;
                 if (canProject) {
@@ -223,6 +232,7 @@ export function useGlobalShortcuts({
                     openProjector();
                 }
             }
+            // In 'hymns' mode, HymnsBrowser owns Enter to launch the selected hymn verse
         }
 
         if (e.key === 'Escape') {
@@ -272,43 +282,67 @@ export function useGlobalShortcuts({
             return;
         }
 
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-            e.preventDefault?.();
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            const navigate = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? handleNext : handlePrev;
             const isPreviewLocked = store.get(previewLockedAtom);
-            if (isMod) {
-                // Cmd+Arrows: move Preview only
-                await handleNext(true, false);
-            } else if (e.altKey || isPreviewLocked) {
-                // Alt+Arrows or Unlinked mode: move Live only, keep Preview locked
-                await handleNext(true, true);
-            } else {
-                // Linked mode: anchor to Live slide and move Live & Preview together
-                const presState = usePresentationStore.getState();
-                if (appMode === 'presentation' && presState.liveSlideId && presState.previewSlideId !== presState.liveSlideId) {
-                    presState.syncPreviewToLive();
+            const liveMode = store.get(liveBroadcastModeAtom);
+            const isModeDesynced = liveMode !== null && liveMode !== appMode;
+
+            // In Hymns mode, HymnsBrowser handles local arrow navigation unless Cmd/Ctrl+Arrows navigates background Live
+            if (appMode === 'hymns') {
+                if (isModeDesynced && isMod) {
+                    e.preventDefault?.();
+                    await navigate(true, true, liveMode);
                 }
-                await handleNext(false, true);
+                return;
             }
-        }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+
+            // Preserve multi-verse selection in Bible mode on plain arrow keys
+            if (appMode === 'scripture' && !isMod && !isModeDesynced) {
+                const bibleState = useBibleStore.getState();
+                if (bibleState.isMultiVerseMode || bibleState.selectedVerses.length >= 2) {
+                    return;
+                }
+            }
+
             e.preventDefault?.();
-            const isPreviewLocked = store.get(previewLockedAtom);
-            if (isMod) {
-                await handlePrev(true, false);
+            const presState = usePresentationStore.getState();
+            const isDifferentPresentation = appMode === 'presentation'
+                && Boolean(presState.liveSlideId)
+                && Boolean(presState.liveRootPresentationId)
+                && presState.liveRootPresentationId !== presState.activePresentationId;
+
+            if (isModeDesynced || isDifferentPresentation) {
+                const targetMode = isModeDesynced ? liveMode : 'presentation';
+                await (isMod ? navigate(true, true, targetMode) : navigate(true, false));
+            } else if (isMod) {
+                await navigate(true, false);
             } else if (e.altKey || isPreviewLocked) {
-                await handlePrev(true, true);
+                await navigate(true, true);
             } else {
-                const presState = usePresentationStore.getState();
                 if (appMode === 'presentation' && presState.liveSlideId && presState.previewSlideId !== presState.liveSlideId) {
                     presState.syncPreviewToLive();
+                } else if (appMode === 'scripture') {
+                    const bibleState = useBibleStore.getState();
+                    if (bibleState.liveVerse && bibleState.activeVerse?.id !== bibleState.liveVerse.id) {
+                        useBibleStore.setState({
+                            activeVerse: bibleState.liveVerse,
+                            selectedVerses: [bibleState.liveVerse],
+                            currentBookId: bibleState.liveVerse.bookId,
+                            currentChapter: bibleState.liveVerse.chapter,
+                            lastClickedVerseId: bibleState.liveVerse.id ?? null,
+                        });
+                    }
                 }
-                await handlePrev(false, true);
+                await navigate(false, true);
             }
         }
 
         if (isMod && (e.code === 'KeyH' || e.key.toLowerCase() === 'h')) {
-            e.preventDefault?.();
-            store.set(historyOpenAtom, (prev: boolean) => !prev);
+            if (appMode === 'scripture') {
+                e.preventDefault?.();
+                store.set(historyOpenAtom, (prev: boolean) => !prev);
+            }
             return;
         }
         if (!isMod && !e.shiftKey && !e.altKey && (e.code === 'KeyH' || e.key.toLowerCase() === 'h')) {
@@ -336,9 +370,11 @@ export function useGlobalShortcuts({
             store.set(searchOpenAtom, true);
         }
 
-        if (e.code === 'KeyB' || e.key.toLowerCase() === 'b') { e.preventDefault?.(); toggleOverride('blackout'); }
-        if (e.code === 'KeyW' || e.key.toLowerCase() === 'w') { e.preventDefault?.(); toggleOverride('whiteout'); }
-        if (e.code === 'KeyL' || e.key.toLowerCase() === 'l') { e.preventDefault?.(); toggleOverride('logo'); }
+        if (!isMod && !e.shiftKey && !e.altKey) {
+            if (e.code === 'KeyB' || e.key.toLowerCase() === 'b') { e.preventDefault?.(); toggleOverride('blackout'); return; }
+            if (e.code === 'KeyW' || e.key.toLowerCase() === 'w') { e.preventDefault?.(); toggleOverride('whiteout'); return; }
+            if (!isCanvasContext && (e.code === 'KeyL' || e.key.toLowerCase() === 'l')) { e.preventDefault?.(); toggleOverride('logo'); return; }
+        }
 
         if (isMod && (e.code === 'KeyZ' || e.key.toLowerCase() === 'z')) {
             e.preventDefault?.();

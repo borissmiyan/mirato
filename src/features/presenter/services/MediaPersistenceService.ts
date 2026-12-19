@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { db } from '@/core/db';
 import { IMediaItem, MediaType } from '@/core/types';
 import { readLocalFileSafe, sha256 } from './mediaPackingUtils';

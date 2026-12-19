@@ -24,7 +24,7 @@ function computeInstantUrl(itemThumbnail?: string | null, itemPath?: string | nu
     if (itemThumbnail && (itemThumbnail.startsWith('http') || itemThumbnail.startsWith('data:') || itemThumbnail.startsWith('blob:') || itemThumbnail.startsWith('local-resource:'))) {
         return itemThumbnail;
     }
-    if (itemPath && (itemPath.startsWith('/') || itemPath.includes(':\\') || itemPath.startsWith('local-resource:') || itemPath.startsWith('http'))) {
+    if (itemPath && (itemPath.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(itemPath) || itemPath.startsWith('local-resource:') || itemPath.startsWith('http'))) {
         return getLocalResourceUrl(itemPath);
     }
     return null;

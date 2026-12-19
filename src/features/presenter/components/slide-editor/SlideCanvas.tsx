@@ -385,11 +385,8 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({ slideId, canvasItems }) => {
                             onMouseDown={(e) => { if (!isHymn) handleMouseDown(e, item, 'move'); }}
                             onContextMenu={(e) => {
                                 if (isHymn) return;
-                                e.preventDefault();
-                                e.stopPropagation();
-                                if (!selectedIds.includes(item.id)) {
-                                    setSelectedIds([item.id]);
-                                }
+                                e.preventDefault(); e.stopPropagation();
+                                if (!selectedIds.includes(item.id)) setSelectedIds([item.id]);
                                 setContextMenuPos({ x: e.clientX, y: e.clientY });
                             }}
                             onDoubleClick={(e) => { if (!isHymn) handleDoubleClick(e, item); }}
@@ -397,34 +394,20 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({ slideId, canvasItems }) => {
                         >
                             {!isHymn && (
                                 <CanvasSelectionFrame
-                                    isSelected={isSelected}
-                                    isEditing={isEditing}
+                                    isSelected={isSelected} isEditing={isEditing}
                                     isHovered={!actions.isAltHeld && hoveredItemId === item.id}
-                                    borderRadius={item.borderRadius}
-                                    canvasScale={canvasScale}
-                                    itemScale={item.scale || 1}
-                                    isMultiSelected={selectedIds.length > 1 && isSelected}
+                                    borderRadius={item.borderRadius} canvasScale={canvasScale}
+                                    itemScale={item.scale || 1} isMultiSelected={selectedIds.length > 1 && isSelected}
                                 />
                             )}
 
                             {/* Текст в потоке DOM (для auto-width/auto-height) или инлайн-редактор */}
                             {(item.type === 'text' || isEditing) && (
-                                <CanvasItemView
-                                    item={item}
-                                    isEditing={isEditing}
-                                    onSave={handleTextSave}
-                                    onInput={handleTextUpdate}
-                                    onCancel={handleCancel}
-                                />
+                                <CanvasItemView item={item} isEditing={isEditing} onSave={handleTextSave} onInput={handleTextUpdate} onCancel={handleCancel} />
                             )}
 
                             {isSelected && !item.locked && !isEditing && vectorEditingId === item.id && canvasTool !== 'pen' && (
-                                <CanvasVectorEditor
-                                    item={item}
-                                    slideId={slideId}
-                                    canvasScale={canvasScale}
-                                    onDone={() => setVectorEditingId(null)}
-                                />
+                                <CanvasVectorEditor item={item} slideId={slideId} canvasScale={canvasScale} onDone={() => setVectorEditingId(null)} />
                             )}
 
                             {isSelected && !item.locked && !isEditing && vectorEditingId !== item.id && selectedIds.length === 1 && (
@@ -450,24 +433,17 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({ slideId, canvasItems }) => {
                         <CanvasMultiSelectionBox
                             selectedItems={renderItems.filter(i => selectedIds.includes(i.id))}
                             slideId={slideId} getContainerRect={getContainerRect}
-                            canvasScale={canvasScale} dragActive={dragActive} dragActiveMode={dragActiveMode}
-                            isAltHeld={actions.isAltHeld}
+                            canvasScale={canvasScale} dragActive={dragActive} dragActiveMode={dragActiveMode} isAltHeld={actions.isAltHeld}
                         />
-                        <CanvasSmartSelection
-                            selectedItems={renderItems.filter(i => selectedIds.includes(i.id))}
-                            slideId={slideId}
-                            canvasScale={canvasScale}
-                        />
+                        <CanvasSmartSelection selectedItems={renderItems.filter(i => selectedIds.includes(i.id))} slideId={slideId} canvasScale={canvasScale} />
                         {!actions.isAltHeld && (
                             <CanvasFloatingToolbar
                                 selectedItems={renderItems.filter(i => selectedIds.includes(i.id))}
                                 onAlign={actions.handleAlign} onDistribute={actions.handleDistribute}
                                 onFlipH={actions.handleFlipH} onFlipV={actions.handleFlipV}
                                 onGroup={actions.handleGroup} onUngroup={actions.handleUngroup}
-                                onToggleMask={actions.handleToggleMask}
-                                onBooleanOp={handleBooleanOp}
-                                onTidyUp={handleTidyUp}
-                                canvasScale={canvasScale}
+                                onToggleMask={actions.handleToggleMask} onBooleanOp={handleBooleanOp}
+                                onTidyUp={handleTidyUp} canvasScale={canvasScale}
                             />
                         )}
                     </>
@@ -478,21 +454,15 @@ const SlideCanvas: React.FC<SlideCanvasProps> = ({ slideId, canvasItems }) => {
                 <CanvasMarqueeBox box={marqueeBox} />
                 <CanvasDrawingPreview preview={drawingPreview} />
 
-                {/* Alt/Option Distance Measurement Guides */}
                 <CanvasDistanceGuides
                     isActive={actions.isAltHeld && selectedIds.length >= 1 && !dragActive}
                     selectedItems={renderItems.filter(i => selectedIds.includes(i.id))}
                     targetItem={hoveredItemId ? resolvedItems.find(i => i.id === hoveredItemId) || null : null}
-                    otherItems={resolvedItems}
-                    canvasScale={canvasScale}
+                    otherItems={resolvedItems} canvasScale={canvasScale}
                 />
 
-                {/* Live Standardized Canvas HUD (Move, Resize, Rotate) — Cursor Follower */}
                 {dragActive && dragActiveMode && (
-                    <CanvasHUD
-                        selectedItems={renderItems.filter(i => selectedIds.includes(i.id))}
-                        activeMode={dragActiveMode}
-                    />
+                    <CanvasHUD selectedItems={renderItems.filter(i => selectedIds.includes(i.id))} activeMode={dragActiveMode} />
                 )}
             </div>
 

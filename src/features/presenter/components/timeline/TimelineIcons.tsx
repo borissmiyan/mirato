@@ -1,1 +1,1 @@
-export { CustomTimelineIcon, CustomSlideIcon, CustomSlideStackIcon } from '@/shared/ui/SlideIcons';
+export { CustomTimelineIcon, CustomSlideIcon, CustomSlidePlusIcon, CustomSlideStackIcon } from '@/shared/ui/SlideIcons';

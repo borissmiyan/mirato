@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useState, useRef, useEffect } from 'react';
 import { Square, Circle, Triangle, Star, Diamond, ChevronDown } from 'lucide-react';
 import { ShapeType } from '@/core/types';
@@ -65,6 +66,7 @@ export const ShapesDropdown: React.FC<ShapesDropdownProps> = ({
         <button
           type="button"
           onClick={handleButtonClick}
+          aria-label={activeShape.label}
           className={cn(
             "flex items-center justify-center w-9 h-9 rounded-l-lg transition-all apple-press cursor-pointer",
             isActiveTool
@@ -77,6 +79,7 @@ export const ShapesDropdown: React.FC<ShapesDropdownProps> = ({
       </ToolbarTooltip>
       <button
         type="button"
+        aria-label="Select shape"
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "flex items-center justify-center w-4 h-9 rounded-r-lg transition-all cursor-pointer -ml-0.5 apple-press",

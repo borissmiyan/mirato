@@ -20,6 +20,12 @@ import ModePicker from './navigation/ModePicker';
 import ServicePicker from '@/features/presenter/components/library/ServicePicker';
 import TranslationPicker from '@/shared/ui/TranslationPicker';
 import { HymnsBrowser } from '@/features/hymns/components/HymnsBrowser';
+import {
+  BookListSkeleton,
+  ChapterGridSkeleton,
+  SkeletonOverlay,
+  isForceSkeletonMode,
+} from '@/app/components/ModeScreenSkeletons';
 import HymnalPickerModal from '@/features/hymns/components/HymnalPicker';
 import { activeHymnalIdAtom, hymnModalReturnStateAtom } from '@/core/store/uiAtoms';
 import { useAtom } from 'jotai';
@@ -111,6 +117,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
 
   // Auto-select first enabled hymnal (preserving 'ALL' mode when chosen)
   React.useEffect(() => {
+    if (rawHymnals === undefined) return;
     if (hymnals.length === 0) {
       if (activeHymnalId) setActiveHymnalId(null);
       return;
@@ -119,7 +126,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
     if (!activeHymnalId || !hymnals.some((h) => h.id === activeHymnalId)) {
       setActiveHymnalId(hymnals[0].id);
     }
-  }, [hymnals, activeHymnalId, setActiveHymnalId]);
+  }, [rawHymnals, hymnals, activeHymnalId, setActiveHymnalId]);
 
   const sortedBooks = useMemo(() => {
     const booksMap = new Map();
@@ -221,16 +228,21 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
         {/* Top Area: Book List or GraceLib Panel */}
         <div 
           style={appMode === 'hymns' ? undefined : { height: `${resizer.percent}%` }} 
-          className={appMode === 'hymns' ? 'flex-1 flex flex-col min-h-0 overflow-hidden' : 'flex flex-col shrink-0 min-h-0'}
+          className={appMode === 'hymns' ? 'flex-1 flex flex-col min-h-0 overflow-hidden relative' : 'flex flex-col shrink-0 min-h-0 relative'}
         >
           {appMode === 'scripture' ? (
-            <BookList
-              books={filteredBooks}
-              currentBookId={currentBookId}
-              onBookSelect={handleBookSelect}
-              searchQuery={searchQuery}
-              lang={lang}
-            />
+            <>
+              <BookList
+                books={filteredBooks}
+                currentBookId={currentBookId}
+                onBookSelect={handleBookSelect}
+                searchQuery={searchQuery}
+                lang={lang}
+              />
+              <SkeletonOverlay show={rawBooks === undefined || isForceSkeletonMode()} className="flex flex-col">
+                <BookListSkeleton />
+              </SkeletonOverlay>
+            </>
           ) : appMode === 'presentation' ? (
             <GraceLibPanel
               graceLibSection={graceLibSection as 'templates' | 'presentations' | 'media'}
@@ -256,13 +268,18 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
               <div className="absolute inset-0 -top-2 -bottom-2" />
             </div>
 
-            <div className="flex-1 flex flex-col min-h-0 bg-stone-950/20">
+            <div className="flex-1 flex flex-col min-h-0 bg-stone-950/20 relative">
               {appMode === 'scripture' ? (
-                <ChapterGrid
-                  currentBook={currentBook || null}
-                  currentChapter={currentChapter}
-                  onChapterSelect={setChapter}
-                />
+                <>
+                  <ChapterGrid
+                    currentBook={currentBook || null}
+                    currentChapter={currentChapter}
+                    onChapterSelect={setChapter}
+                  />
+                  <SkeletonOverlay show={rawBooks === undefined || isForceSkeletonMode()} className="flex flex-col bg-stone-900">
+                    <ChapterGridSkeleton />
+                  </SkeletonOverlay>
+                </>
               ) : (
                 <div className="flex-1 flex flex-col min-h-0 overflow-y-auto no-scrollbar px-3 py-4">
                   <MediaPoolPanel />

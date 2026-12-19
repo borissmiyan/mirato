@@ -128,7 +128,7 @@ export const CanvasFloatingToolbar: React.FC<CanvasFloatingToolbarProps> = React
                 <AlignVerticalDistributeCenter className="w-3.5 h-3.5" />
             </button>
             {onTidyUp && (
-                <button type="button" className={cn(btnClass, "text-pink-400 hover:text-pink-300")} onClick={onTidyUp} title="Tidy Up (Упорядочить с равными отступами) (⌥⇧⌘T)">
+                <button type="button" className={cn(btnClass, "text-pink-400 hover:text-pink-300")} onClick={onTidyUp} title="Tidy Up (⌥⇧⌘T)">
                     <Sparkles className="w-3.5 h-3.5" />
                 </button>
             )}
@@ -173,16 +173,16 @@ export const CanvasFloatingToolbar: React.FC<CanvasFloatingToolbarProps> = React
             {onBooleanOp && (
                 <>
                     <div className="w-px h-4 bg-white/10 mx-0.5" />
-                    <button type="button" className={btnClass} onClick={() => onBooleanOp('union')} title="Union selection (Объединить)">
+                    <button type="button" className={btnClass} onClick={() => onBooleanOp('union')} title="Union selection">
                         <Combine className="w-3.5 h-3.5" />
                     </button>
-                    <button type="button" className={btnClass} onClick={() => onBooleanOp('subtract')} title="Subtract selection (Вычесть)">
+                    <button type="button" className={btnClass} onClick={() => onBooleanOp('subtract')} title="Subtract selection">
                         <Scissors className="w-3.5 h-3.5" />
                     </button>
-                    <button type="button" className={btnClass} onClick={() => onBooleanOp('intersect')} title="Intersect selection (Пересечение)">
+                    <button type="button" className={btnClass} onClick={() => onBooleanOp('intersect')} title="Intersect selection">
                         <SquaresIntersect className="w-3.5 h-3.5" />
                     </button>
-                    <button type="button" className={btnClass} onClick={() => onBooleanOp('exclude')} title="Exclude selection (Исключить)">
+                    <button type="button" className={btnClass} onClick={() => onBooleanOp('exclude')} title="Exclude selection">
                         <Diff className="w-3.5 h-3.5" />
                     </button>
                 </>

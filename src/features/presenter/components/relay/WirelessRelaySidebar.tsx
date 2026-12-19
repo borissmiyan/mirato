@@ -28,14 +28,14 @@ export const WirelessRelaySidebar: React.FC<WirelessRelaySidebarProps> = React.m
         {
             id: 'transmitter',
             label: t('tab_transmitter', 'Трансляция'),
-            ariaLabel: 'Транслировать экран',
+            ariaLabel: t('tab_transmitter_aria', 'Транслировать экран'),
             icon: Cast,
             description: t('tab_transmitter_desc', 'Слайды 4K и экран')
         },
         {
             id: 'receiver',
             label: t('tab_receiver', 'Приёмник'),
-            ariaLabel: 'Принять трансляцию',
+            ariaLabel: t('tab_receiver_aria', 'Принять трансляцию'),
             icon: Monitor,
             description: t('tab_receiver_desc', 'Вывод на проектор зала')
         }
@@ -49,15 +49,15 @@ export const WirelessRelaySidebar: React.FC<WirelessRelaySidebarProps> = React.m
             <div className="space-y-2 relative z-10">
                 <div className="px-4 mb-6">
                     <h1 className="text-xl font-bold bg-linear-to-r from-white to-stone-500 bg-clip-text text-transparent">
-                        {t('wireless_display_title', 'AirDeck')}
-                        <span className="sr-only">Беспроводной экран Mirato</span>
+                        {t('wireless_display_title', 'MiraShare')}
+                        <span className="sr-only">{t('wireless_display_sr', 'Беспроводной экран Mirato')}</span>
                     </h1>
                     <p className="text-[10px] text-stone-500 uppercase tracking-[0.2em] mt-1 font-semibold">
                         {t('wireless_display_subtitle', 'Беспроводная трансляция')}
                     </p>
                 </div>
 
-                <nav className="space-y-1.5" aria-label="AirDeck Navigation">
+                <nav className="space-y-1.5" aria-label="MiraShare Navigation">
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         const isActive = normalizedActiveTab === tab.id;

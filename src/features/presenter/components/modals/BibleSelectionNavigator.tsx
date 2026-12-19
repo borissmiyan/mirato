@@ -101,7 +101,7 @@ export const BibleSelectionNavigator: React.FC<BibleSelectionNavigatorProps> = (
 
     return (
         <>
-            <div className="flex-1 flex min-h-0 overflow-hidden relative">
+            <div className="flex-1 flex min-h-0 overflow-hidden relative min-w-0">
                 {showSearchOverlay && (
                     <SearchOverlay
                         isSearching={isSearching}
@@ -227,4 +227,3 @@ export const BibleSelectionNavigator: React.FC<BibleSelectionNavigatorProps> = (
     );
 };
 
-export default BibleSelectionNavigator;

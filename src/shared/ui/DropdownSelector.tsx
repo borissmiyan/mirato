@@ -108,20 +108,21 @@ export const DropdownSelector: React.FC<DropdownSelectorProps> = ({
                 type="button"
                 onClick={handleToggle}
                 className={cn(
-                    "w-full bg-stone-950 border text-white flex items-center justify-between transition-colors",
-                    colorTokens.border,
+                    "w-full text-stone-100 flex items-center justify-between transition-colors",
                     token.height,
                     token.px,
                     token.text,
                     radiusClass,
-                    "hover:bg-stone-900 hover:border-white/20 group cursor-pointer outline-hidden focus-visible:ring-1 focus-visible:ring-accent/40",
-                    menuPos && "border-accent/50 bg-stone-900 ring-1 ring-accent/20",
+                    "group cursor-pointer outline-hidden",
+                    menuPos
+                        ? "bg-[var(--surface-card-active)]"
+                        : "bg-[var(--surface-well)] hover:bg-[var(--surface-card-hover)]",
                     className
                 )}
             >
                 <div className="flex items-center gap-2.5 min-w-0">
                     {leadingVisual && (
-                        <span className={cn(colorTokens.textSubtle, "group-hover:text-accent transition-colors shrink-0 flex items-center")}>
+                        <span className={cn(colorTokens.textSubtle, "group-hover:text-stone-200 transition-colors shrink-0 flex items-center")}>
                             {leadingVisual}
                         </span>
                     )}
@@ -130,8 +131,8 @@ export const DropdownSelector: React.FC<DropdownSelectorProps> = ({
                     </div>
                 </div>
                 <ChevronDown className={cn(
-                    "w-4 h-4 text-stone-500 transition-transform duration-200 shrink-0",
-                    menuPos ? "rotate-180 text-accent" : "group-hover:text-stone-300"
+                    "w-4 h-4 text-stone-400 transition-transform duration-200 shrink-0",
+                    menuPos ? "rotate-180 text-accent" : "group-hover:text-stone-200"
                 )} />
             </button>
 
@@ -140,11 +141,12 @@ export const DropdownSelector: React.FC<DropdownSelectorProps> = ({
                     x={menuPos.x}
                     y={menuPos.y}
                     onClose={handleClose}
+                    ignoreOutsideRef={triggerRef}
                 >
-                    <div className="min-w-[220px] flex flex-col">
+                    <div className="min-w-[220px] flex flex-col gap-1">
                         {searchable && (
                             <div
-                                className="p-1.5 pb-2 border-b border-white/[0.06] mb-1"
+                                className="pb-2 mb-1 border-b border-stone-800/80"
                                 onMouseDown={(e) => e.stopPropagation()}
                                 onClick={(e) => e.stopPropagation()}
                             >
@@ -159,7 +161,7 @@ export const DropdownSelector: React.FC<DropdownSelectorProps> = ({
                             </div>
                         )}
 
-                        <ScrollArea ref={listScrollRef} wrapperClassName="max-h-[300px]" className="py-1">
+                        <ScrollArea ref={listScrollRef} wrapperClassName="max-h-[300px]" className="flex flex-col gap-1">
                             {filteredOptions.length === 0 ? (
                                 <div className="px-4 py-4 text-xs font-bold text-stone-500 uppercase tracking-wider text-center">
                                     {t('no_results', 'Ничего не найдено')}

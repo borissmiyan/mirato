@@ -15,9 +15,13 @@ export function useAudioSync(isProjector: boolean = false) {
     const navigationParentSlideId = usePresentationStore(s => s.liveNavigationParentSlideId);
     const navigationParentPresentationId = usePresentationStore(s => s.liveNavigationParentPresentationId);
 
+    // Always bind audio sync to the LIVE presentation when one is active,
+    // so browsing another presentation in preview never interrupts live audio.
+    const audioPresentationId = (liveSlideId && rootPresentationId) ? rootPresentationId : activePresentationId;
+
     // 1. DATA SOURCE (Both windows) — Watch DB for slides and audio scopes
     const audioData = useAudioSyncData(
-        activePresentationId,
+        audioPresentationId,
         rootPresentationId,
         navigationParentSlideId,
         navigationParentPresentationId,
@@ -26,13 +30,13 @@ export function useAudioSync(isProjector: boolean = false) {
 
     // Safety: Stop all audio if presentation is closed (Both windows, but primarily projector)
     useEffect(() => {
-        if (!activePresentationId) {
+        if (!audioPresentationId) {
             const timer = setTimeout(() => {
-                if (!activePresentationId) audioService.stopAll(1.0);
+                if (!audioPresentationId) audioService.stopAll(1.0);
             }, 500);
             return () => clearTimeout(timer);
         }
-    }, [activePresentationId]);
+    }, [audioPresentationId]);
 
     // Auto-duck background audio when live video is playing
     useEffect(() => {
@@ -53,7 +57,7 @@ export function useAudioSync(isProjector: boolean = false) {
         if (isProjector || !audioData) return;
 
         if (audioData.slides.length === 0) {
-            if (!activePresentationId) {
+            if (!audioPresentationId) {
                 audioService.stopAll(1.0);
             }
             return;
@@ -80,7 +84,7 @@ export function useAudioSync(isProjector: boolean = false) {
                 audioData.rootScopes
             );
         }
-    }, [isProjector, liveSlideId, audioData, activePresentationId, rootPresentationId, navigationParentSlideId]);
+    }, [isProjector, liveSlideId, audioData, audioPresentationId, rootPresentationId, navigationParentSlideId]);
 
     // 3. Audio Heartbeat — broadcast status to toolbar/remote ONLY while audio is active
     // (or once on transition to idle, avoiding 2x/sec IPC/BroadcastChannel spam while silent).

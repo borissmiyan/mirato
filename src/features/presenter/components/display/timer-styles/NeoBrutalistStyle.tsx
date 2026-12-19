@@ -1,4 +1,5 @@
 import React from 'react';
+import { Play } from 'lucide-react';
 import { ITimerSettings } from '@/core/types';
 import { getFillColor, TimerFill } from './TimerStyleUtils';
 
@@ -63,7 +64,7 @@ export const NeoBrutalistStyle: React.FC<TimerStyleProps> = ({ formattedTime, se
                     {settings.subtitle && (
                         <div className="text-5xl tracking-[0.2em] font-black w-full flex justify-between items-center px-8" style={{ color: subtitleColor }}>
                             <span>{settings.subtitle}</span>
-                            <span className="animate-pulse">▶</span>
+                            <Play className="w-10 h-10 fill-current animate-pulse shrink-0" aria-hidden="true" />
                         </div>
                     )}
                 </div>

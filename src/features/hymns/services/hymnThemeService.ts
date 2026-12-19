@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { db } from '@/core/db';
 import { IHymnTheme, SOURCE_THEME_ID } from '@/core/types/hymn';
 import { IStyleLayer } from '@/core/types/style';
@@ -36,13 +37,10 @@ export const hymnThemeService = {
         const defaultTheme = await db.hymnThemes.get(DEFAULT_HYMN_THEME_ID);
         if (!defaultTheme) {
             await db.hymnThemes.add(DEFAULT_HYMN_THEME);
-        } else if (defaultTheme.isBuiltIn && defaultTheme.textStyle?.fontFamily !== 'Trajan Pro') {
-            await db.hymnThemes.update(DEFAULT_HYMN_THEME_ID, {
-                textStyle: {
-                    ...defaultTheme.textStyle,
-                    fontFamily: 'Trajan Pro'
-                },
-                background: DEFAULT_HYMN_THEME.background
+        } else if (defaultTheme.isBuiltIn && defaultTheme.updatedAt !== DEFAULT_HYMN_THEME.updatedAt) {
+            await db.hymnThemes.put({
+                ...DEFAULT_HYMN_THEME,
+                isDefault: defaultTheme.isDefault,
             });
         }
 

@@ -208,7 +208,7 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
     >
       <div
         className={cn(
-          "relative flex flex-col w-full max-w-4xl max-h-[85vh] bg-stone-900/95 border border-white/10 rounded-2xl shadow-2xl ring-1 ring-white/5 overflow-hidden transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "relative flex flex-col w-full max-w-4xl max-h-[85dvh] bg-stone-900/95 border border-white/10 rounded-2xl shadow-2xl ring-1 ring-white/5 overflow-hidden transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
           isVisible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2 pointer-events-none"
         )}
         onClick={(e) => e.stopPropagation()}
@@ -250,7 +250,7 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
         <div
           key={displayItem.id}
           className={cn(
-            "relative flex-1 flex items-center justify-center min-h-[320px] max-h-[65vh] bg-black/40 overflow-hidden select-none w-full",
+            "relative flex-1 flex items-center justify-center min-h-[320px] max-h-[65dvh] bg-black/40 overflow-hidden select-none w-full",
             slideDirection === 'next'
               ? "animate-in fade-in slide-in-from-right-4 duration-200"
               : slideDirection === 'prev'
@@ -453,4 +453,3 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
     document.body
   );
 };
-export default MediaQuickLookModal;

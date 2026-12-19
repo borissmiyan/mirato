@@ -3,9 +3,9 @@ import { IHymnSlide, IAudioScope, HymnalAudioVariant } from '@/core/types';
 import { getOrderedHymnSlides } from '@/features/hymns/services/hymnMigrationUtils';
 
 import {
-    buildHymnalAudioFileId,
     rewriteHymnalAudioFileIdVariant,
 } from '@/features/hymns/services/hymnalAudioCatalog';
+import { synthesizeVirtualHymnScope } from '@/features/hymns/services/hymnVirtualAudioHelper';
 
 export interface ResolvedHymnAudio {
     scopes: IAudioScope[];
@@ -67,23 +67,13 @@ export async function resolveHymnAudioScopes(hymnSlide: IHymnSlide): Promise<Res
         && typeof hymnPresentation.metadata?.hymnOrder === 'number'
         && orderedSlides.length > 0
     ) {
-        const num = hymnPresentation.metadata.hymnOrder;
-        const fileId = buildHymnalAudioFileId(hymnPresentation.hymnalId, num, variant);
-        baseScopes = [{
-            id: `hymn-virtual-audio:${hymnPresentation.id}:${variant}`,
-            presentationId: hymnPresentation.id,
-            startSlideId: orderedSlides[0].id,
-            endSlideId: orderedSlides[orderedSlides.length - 1].id,
-            fileId,
-            fileName: `${hymnPresentation.name} (${variant === 'plus' ? '+' : '-'}).ogg`,
-            volume: 1,
-            loop: false,
-            isGlobal: false,
-            isMuted: false,
+        const virtualScope = await synthesizeVirtualHymnScope(hymnPresentation, orderedSlides, {
+            variant,
             strategy: hymnSlide.audioStrategy ?? 'auto',
-            audioVariant: variant,
-            crossfadeSettings: { fadeInDuration: 0.5, fadeOutDuration: 1.5 },
-        }];
+        });
+        if (virtualScope) {
+            baseScopes = [virtualScope];
+        }
     }
 
     const effectiveScopes = baseScopes.map(scope => {

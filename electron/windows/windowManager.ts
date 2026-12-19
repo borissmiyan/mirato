@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { buildApplicationMenu } from './appMenu';
+import { broadcastAspectRatioForWindows, serializeDisplays } from './displayUtils';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // audit-ignore: Node.js main process environment
@@ -52,9 +53,21 @@ export function createMenu(): void {
 
 export function createMainWindow(): void {
     mainWindow = new BrowserWindow({
-        width: 1200,
-        height: 800,
+        width: 1280,
+        height: 820,
+        minWidth: 960,
+        minHeight: 640,
+        frame: true,
+        titleBarStyle: 'default',
+        fullscreen: false,
+        simpleFullscreen: false,
+        resizable: true,
+        minimizable: true,
+        maximizable: true,
+        closable: true,
+        fullscreenable: true,
         backgroundColor: '#0c0a09',
+        title: 'Mirato',
         webPreferences: {
             preload: getPreloadPath(),
             nodeIntegration: false,
@@ -62,6 +75,14 @@ export function createMainWindow(): void {
             sandbox: false,
             autoplayPolicy: 'no-user-gesture-required'
         },
+    });
+
+    mainWindow.once('ready-to-show', () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+        if (process.platform === 'darwin' && mainWindow.isSimpleFullScreen()) {
+            mainWindow.setSimpleFullScreen(false);
+        }
     });
 
     console.log('Main Process: Main Window Created');
@@ -154,9 +175,9 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
     if (projectorWindow && !projectorWindow.isDestroyed()) {
         if (hiddenPrewarm) return;
         if (process.platform === 'darwin') {
-            // On macOS, screen-saver window level sits ABOVE NSMainMenuWindowLevel and Dock,
-            // covering 100% of the projector display edge-to-edge with ZERO menu bar strip.
-            projectorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+            // On macOS, skipTransformProcessType keeps Mirato visible in the Dock while
+            // screen-saver level covers the projector display edge-to-edge above the menu bar.
+            projectorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false, skipTransformProcessType: true });
             projectorWindow.setAlwaysOnTop(true, 'screen-saver');
             projectorWindow.setBounds({
                 x: targetDisplay.bounds.x,
@@ -175,6 +196,16 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
             projectorWindow.setAlwaysOnTop(isMultiScreen);
         }
         projectorWindow.show();
+        if (process.platform === 'darwin') {
+            // Re-assert screen-saver level + full display bounds after show() so macOS never clamps below the menu bar
+            projectorWindow.setAlwaysOnTop(true, 'screen-saver');
+            projectorWindow.setBounds({
+                x: targetDisplay.bounds.x,
+                y: targetDisplay.bounds.y,
+                width: targetDisplay.bounds.width,
+                height: targetDisplay.bounds.height
+            });
+        }
         projectorWindow.focus();
         if (isProjectorLoaded && mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send('projector-ready', { ratio: targetRatio, isResize: false });
@@ -193,7 +224,12 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
         simpleFullscreen: false,
         autoHideMenuBar: true,
         frame: false,
+        roundedCorners: false,
         hasShadow: false,
+        resizable: false,
+        movable: false,
+        minimizable: false,
+        maximizable: false,
         enableLargerThanScreen: true,
         alwaysOnTop: !hiddenPrewarm && (process.platform === 'darwin' || isMultiScreen),
         backgroundColor: '#000000',
@@ -208,7 +244,7 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
     });
 
     if (!hiddenPrewarm && process.platform === 'darwin') {
-        projectorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+        projectorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false, skipTransformProcessType: true });
         projectorWindow.setAlwaysOnTop(true, 'screen-saver');
         projectorWindow.setBounds({
             x: targetDisplay.bounds.x,
@@ -316,6 +352,8 @@ export function createStageWindow(displaySettings?: ElectronDisplaySettings | nu
         simpleFullscreen: process.platform === 'darwin',
         autoHideMenuBar: true,
         frame: false,
+        roundedCorners: false,
+        hasShadow: false,
         alwaysOnTop: true,
         enableLargerThanScreen: true,
         backgroundColor: '#000000',
@@ -361,27 +399,7 @@ export function createStageWindow(displaySettings?: ElectronDisplaySettings | nu
 }
 
 export function broadcastAspectRatio() {
-    const displays = screen.getAllDisplays();
-    const primaryDisplay = screen.getPrimaryDisplay();
-    const mainWindowDisplay = mainWindow && !mainWindow.isDestroyed()
-        ? screen.getDisplayMatching(mainWindow.getBounds())
-        : primaryDisplay;
-    const external = displays.find(d => d.id !== mainWindowDisplay.id) || displays.find(d => d.bounds.x !== 0 || d.bounds.y !== 0);
-    const target = external || displays[0];
-
-    if (target) {
-        const ratio = target.bounds.width / target.bounds.height;
-
-        // Send ratio to main window
-        if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('on-aspect-ratio-changed', ratio);
-        }
-
-        // Send ratio to projector window as well
-        if (projectorWindow && !projectorWindow.isDestroyed()) {
-            projectorWindow.webContents.send('on-aspect-ratio-changed', ratio);
-        }
-    }
+    broadcastAspectRatioForWindows(mainWindow, projectorWindow);
 }
 
 export function setupWindowIpc(): void {
@@ -407,15 +425,7 @@ export function setupWindowIpc(): void {
         return true;
     });
 
-    ipcMain.handle('get-displays', () => {
-        return screen.getAllDisplays().map(d => ({
-            id: d.id,
-            label: d.label,
-            bounds: d.bounds,
-            size: d.size,
-            scaleFactor: d.scaleFactor
-        }));
-    });
+    ipcMain.handle('get-displays', () => serializeDisplays());
 
     ipcMain.on('projector-command', (event, command, payload) => {
         const windows = BrowserWindow.getAllWindows();

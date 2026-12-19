@@ -13,11 +13,12 @@ import { IPresentationFile } from '@/core/types';
 import { cn } from '@/core/utils/cn';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-import { CustomHymnStackIcon, CustomSlideStackIcon, PickerOptionCard } from '@/shared/ui';
+import { Badge, CustomHymnStackIcon, CustomSlideStackIcon, PickerOptionCard } from '@/shared/ui';
 
 interface PresentationListItemProps {
     pres: IPresentationFile;
     isActive: boolean;
+    isLive?: boolean;
     isRenaming: boolean;
     renameValue: string;
     setRenameValue: (val: string) => void;
@@ -42,6 +43,7 @@ interface PresentationListItemProps {
 export const PresentationListItem: React.FC<PresentationListItemProps> = React.memo(({
     pres,
     isActive,
+    isLive = false,
     isRenaming,
     renameValue,
     setRenameValue,
@@ -105,6 +107,8 @@ export const PresentationListItem: React.FC<PresentationListItemProps> = React.m
                                 <span key={tag} className="flex items-center gap-1 text-[9px] font-bold bg-accent/20 text-accent px-2 py-0.5 rounded-full border border-accent/20">
                                     {tag}
                                     <button
+                                        type="button"
+                                        aria-label={t('remove_tag', 'Remove tag')}
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             onRemoveTag(tag);
@@ -201,6 +205,9 @@ export const PresentationListItem: React.FC<PresentationListItemProps> = React.m
             title={pres.name}
             titleBadges={
                 <>
+                    {isLive && (
+                        <Badge size="xs" variant="accent">LIVE</Badge>
+                    )}
                     {pres.isMaster && (
                         <span className="text-[8px] font-black bg-accent/20 text-accent px-1.5 py-0.5 rounded-sm uppercase tracking-wider shrink-0">
                             {t('master', 'Master')}

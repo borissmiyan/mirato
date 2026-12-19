@@ -1,10 +1,13 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { getDefaultStore } from 'jotai';
 import { Verse } from '@/core/types';
 import { db } from '@/core/db';
 import { useHistoryStore } from '@/core/store/historyStore';
+import { liveBroadcastModeAtom } from '@/core/store/uiAtoms';
 import { LiveSyncService } from '@/core/services/liveSyncService';
 import { BibleService } from '@/core/services/bibleService';
+import { audioService } from '@/features/presenter/services/AudioService';
 
 interface BibleStoreState {
   currentTranslationId: string;
@@ -94,24 +97,35 @@ export const useBibleStore = create<BibleStoreState>()(
       // Single-verse click
       clickVerse: (verse: Verse) => {
         const { projectorIsLive, isMultiVerseMode, secondTranslationId } = get();
+        const liveMode = getDefaultStore().get(liveBroadcastModeAtom);
 
-        // Always update preview
-        set({ activeVerse: verse, selectedVerses: [verse] });
+        // Always update preview and record in verse history
+        set({ activeVerse: verse, selectedVerses: [verse], lastClickedVerseId: verse.id ?? null });
         useHistoryStore.getState().addToHistory(verse);
 
-        // Update projector immediately ONLY if projector is live in single-verse mode
-        if (projectorIsLive && !isMultiVerseMode) {
+        // Update projector immediately ONLY if scripture is already the active live broadcast mode
+        if (projectorIsLive && !isMultiVerseMode && liveMode !== 'presentation' && liveMode !== 'hymns') {
           set({ liveVerse: verse });
           LiveSyncService.showVerse(verse, secondTranslationId);
         }
       },
 
-      // Enter key — commits to projector regardless of current state
+      // Enter key — commits to projector regardless of current state (overrides presentation/hymns live mode)
       commitToProjector: () => {
         const { selectedVerses, activeVerse, secondTranslationId } = get();
+        const prevLiveMode = getDefaultStore().get(liveBroadcastModeAtom);
+
+        if (prevLiveMode === 'presentation' || prevLiveMode === 'hymns') {
+          // Smoothly fade out any playing hymn/presentation audio and clear stale presentation LIVE badge
+          audioService.stopAll(1.0);
+          void import('@/features/presenter/store/presentationStore').then((m) => {
+            m.usePresentationStore.getState().setLiveSlide(null);
+          });
+        }
 
         if (selectedVerses.length >= 2) {
-          set({ isMultiVerseMode: true, projectorIsLive: false, liveVerse: null });
+          const lastSelected = selectedVerses[selectedVerses.length - 1];
+          set({ isMultiVerseMode: true, projectorIsLive: false, liveVerse: lastSelected });
           LiveSyncService.showMultiVerses(selectedVerses, secondTranslationId);
         } else if (activeVerse) {
           set({ isMultiVerseMode: false, projectorIsLive: true, liveVerse: activeVerse });
@@ -119,23 +133,31 @@ export const useBibleStore = create<BibleStoreState>()(
         }
       },
 
-      // Direct commit — history panel, external callers, always sends IPC
+      // Direct select — history panel, verse previews, external callers.
+      // Respects Variant B: never overrides an active presentation/hymns broadcast or closed projector without explicit Enter.
       setActiveVerse: (verse: Verse, emitIpc = true) => {
+        const liveMode = getDefaultStore().get(liveBroadcastModeAtom);
+        const shouldEmitLive = emitIpc && get().projectorIsLive && liveMode !== 'presentation' && liveMode !== 'hymns';
+
         set({
+          currentBookId: verse.bookId,
+          currentChapter: verse.chapter,
+          ...(verse.translationId ? { currentTranslationId: verse.translationId } : {}),
           activeVerse: verse,
-          liveVerse: emitIpc ? verse : get().liveVerse,
+          liveVerse: shouldEmitLive ? verse : get().liveVerse,
           isMultiVerseMode: false,
           selectedVerses: [verse],
-          projectorIsLive: emitIpc ? true : get().projectorIsLive,
+          lastClickedVerseId: verse.id ?? null,
+          projectorIsLive: shouldEmitLive ? true : get().projectorIsLive,
         });
         useHistoryStore.getState().addToHistory(verse);
-        if (emitIpc) {
+        if (shouldEmitLive) {
           LiveSyncService.showVerse(verse, get().secondTranslationId);
         }
       },
 
       navigateNext: async (detached = false, preferLiveAnchor = false) => {
-        const { activeVerse, liveVerse, secondTranslationId, projectorIsLive } = get();
+        const { activeVerse, liveVerse, secondTranslationId } = get();
         // Remote uses liveVerse anchor, PC uses activeVerse anchor
         const anchor = (preferLiveAnchor && liveVerse) ? liveVerse : activeVerse;
         if (!anchor) return;
@@ -146,12 +168,25 @@ export const useBibleStore = create<BibleStoreState>()(
           if (preferLiveAnchor) {
             set({ liveVerse: nextVerse, isMultiVerseMode: false, projectorIsLive: true });
             LiveSyncService.showVerse(nextVerse, secondTranslationId);
-            // If they were synced, update preview too
+            // If they were synced, update preview & left navigation too
             if (!detached && activeVerse?.id === liveVerse?.id) {
-              set({ activeVerse: nextVerse, selectedVerses: [nextVerse] });
+              set({
+                activeVerse: nextVerse,
+                selectedVerses: [nextVerse],
+                currentBookId: nextVerse.bookId,
+                currentChapter: nextVerse.chapter,
+                lastClickedVerseId: nextVerse.id ?? null,
+              });
             }
           } else {
-            set({ activeVerse: nextVerse, isMultiVerseMode: false, selectedVerses: [nextVerse] });
+            set({
+              activeVerse: nextVerse,
+              isMultiVerseMode: false,
+              selectedVerses: [nextVerse],
+              currentBookId: nextVerse.bookId,
+              currentChapter: nextVerse.chapter,
+              lastClickedVerseId: nextVerse.id ?? null,
+            });
             if (!detached) {
               set({ projectorIsLive: true, liveVerse: nextVerse });
               LiveSyncService.showVerse(nextVerse, secondTranslationId);
@@ -161,7 +196,7 @@ export const useBibleStore = create<BibleStoreState>()(
       },
 
       navigatePrev: async (detached = false, preferLiveAnchor = false) => {
-        const { activeVerse, liveVerse, secondTranslationId, projectorIsLive } = get();
+        const { activeVerse, liveVerse, secondTranslationId } = get();
         // Remote uses liveVerse anchor, PC uses activeVerse anchor
         const anchor = (preferLiveAnchor && liveVerse) ? liveVerse : activeVerse;
         if (!anchor) return;
@@ -172,12 +207,25 @@ export const useBibleStore = create<BibleStoreState>()(
           if (preferLiveAnchor) {
             set({ liveVerse: prevVerse, isMultiVerseMode: false, projectorIsLive: true });
             LiveSyncService.showVerse(prevVerse, secondTranslationId);
-            // If they were synced, update preview too
+            // If they were synced, update preview & left navigation too
             if (!detached && activeVerse?.id === liveVerse?.id) {
-              set({ activeVerse: prevVerse, selectedVerses: [prevVerse] });
+              set({
+                activeVerse: prevVerse,
+                selectedVerses: [prevVerse],
+                currentBookId: prevVerse.bookId,
+                currentChapter: prevVerse.chapter,
+                lastClickedVerseId: prevVerse.id ?? null,
+              });
             }
           } else {
-            set({ activeVerse: prevVerse, isMultiVerseMode: false, selectedVerses: [prevVerse] });
+            set({
+              activeVerse: prevVerse,
+              isMultiVerseMode: false,
+              selectedVerses: [prevVerse],
+              currentBookId: prevVerse.bookId,
+              currentChapter: prevVerse.chapter,
+              lastClickedVerseId: prevVerse.id ?? null,
+            });
             if (!detached) {
               set({ projectorIsLive: true, liveVerse: prevVerse });
               LiveSyncService.showVerse(prevVerse, secondTranslationId);

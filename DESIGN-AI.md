@@ -14,6 +14,7 @@ CARD RADIUS:              rounded-2xl (16px)            ← Unified card borders
 INPUT RADIUS:             rounded-xl (12px)             ← Consistent input corners.
 MODAL / SHEET PATTERN:    Solid modal card              ← Blurred backdrop ONLY behind modals; UI surfaces are 100% opaque (NO glassmorphism).
 SURFACE SYSTEM:           Solid opaque stone palette    ← bg-stone-950 / bg-stone-900 / bg-[#141210] / bg-[#211e1c]. ZERO backdrop-blur or translucent UI panels.
+NO GLOW EFFECTS:          Zero glows / halos            ← Never use box-shadow/drop-shadow glows on buttons, pickers, badges, or icons. Use crisp 1px borders and clean contrast.
 ICON SYSTEM:              Vector icons (Lucide React)   ← ZERO raw emojis in JSX or buttons.
 COLOR SYSTEM:             Design tokens / Tailwind      ← No raw ad-hoc hex values.
 MAX FILE LENGTH:          500 lines max                 ← Split into hooks/subcomponents if exceeded.

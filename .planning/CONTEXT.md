@@ -1,14 +1,14 @@
 # Project Context & Architecture Index
 
-> **Project Name:** Deck.CE (ekklesienter)  
-> **Last Updated:** 2026-10-30  
+> **Project Name:** Mirato. Church Edition (`ekklesienter`)  
+> **Last Updated:** 2026-11-29  
 > **Status:** Active Development / Production-Grade Desktop App
 
 ---
 
 ## 📌 Project Overview & Purpose
 
-Deck.CE — профессиональная платформа для церквей и конференций, предназначенная для вывода текстов Священного Писания, богослужебных гимнов, медиа-слайдов и беспроводной трансляции на проекторы и сценические мониторы.
+Mirato. Church Edition — профессиональная платформа для церквей и конференций, предназначенная для вывода текстов Священного Писания, богослужебных гимнов, медиа-слайдов и беспроводной трансляции на проекторы и сценические мониторы.
 
 Приложение спроектировано как полностью автономное (offline-first) настольное решение с поддержкой мультиязычности, мультиоконности (Контроллер, Проектор, Сценический монитор) и беспроводного управления по локальной сети через мобильный пульт и спикерский ноутбук.
 
@@ -57,6 +57,11 @@ Hymnal (id, title, language, hymns[])
 | [D-09](./decisions/D-09-cold-start-zero-black-screen-optimization.md) | Cold Start Zero Black Screen Optimization | Accepted | 2026-11-05 | React.lazy for App, 0ms inline splash preloader in index.html, Rollup manualChunks, non-blocking DevTools |
 | [D-10](./decisions/D-10-advanced-vector-shapes-and-presets.md) | Advanced Vector Shapes Engine & Presets System | Accepted | 2026-11-05 | Figma-grade Star, Polygon (Triangle), Segmented Donut, unit space [0, 1] clipping, Shift+Click Presets, Selective Baking |
 | [D-11](./decisions/D-11-cra-inspired-marketing-website.md) | Cra-Inspired Marketing & Presentation Portal | Accepted | 2026-11-11 | Minimalist Apple craftsmanship, standalone landing.html entry, 60+ feature wall, release timeline, and privacy manifesto |
+| [D-12](./decisions/D-12-external-mrta-content-catalog-and-dynamic-audio.md) | External `.mrta` Content Catalog, Dynamic Hymnal Audio Resolution & Beat-Adapted Lyrics | Accepted | 2026-11-29 | External `mirato-hymnals` catalog, zero baked `audioScopes`, `audioService.dispose()` cache eviction, STFT BPM slide adaptation, no `bundled-hymnals/` in repo/installer |
+| [D-13](./decisions/D-13-onboarding-wizard-pipeline-and-theme-surfaces.md) | First-Run Onboarding Wizard, 2-Stage Install Pipeline & Theme-Adaptive Surfaces | Accepted | 2026-11-29 | 4-step onboarding with 2-stage parallel download + sequential Dexie import, `--surface-*` tokens across all 4 themes, 1:1 skeletons |
+| [D-14](./decisions/D-14-hymn-typography-and-dynamic-release-website.md) | Optical Hymn Typography Calibration & Self-Updating Marketing Website | Accepted | 2026-11-29 | 90% wide hymn box + per-font `lineHeight` calibration, dynamic GitHub Releases & `starterPacks` on `mirato-website` |
+| [D-15](./decisions/D-15-projector-font-loading-and-pptx-import-fidelity.md) | Secondary-Window Font Loading & Full-Fidelity PPTX Import Engine | Accepted | 2026-11-29 | Per-window `ensureFontLoaded` in `CanvasItemView`, sans-serif monospace stack, PPTX `backgroundOverride`/gradients/`clrMap`/color modifiers/`txStyles`/inline runs/shapes/group transforms |
+| [D-16](./decisions/D-16-independent-live-mode-and-desync-navigation.md) | Independent Live Broadcast Mode vs Workspace Mode, Background Live Navigation & Zero-Glow Design Rule | Accepted | 2026-11-29 | `liveBroadcastModeAtom` decoupling Live from `appMode`, `Cmd/Ctrl+Arrows` background live control, crisp 1px border + tooltip + `LIVE` badge (no glow), per-verse history deletion |
 
 ---
 

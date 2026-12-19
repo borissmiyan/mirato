@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/core/utils/cn';
+import './miratoSpinner.css';
 
 export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   rounded?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -8,15 +9,15 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const radiusStyles = {
   sm: 'rounded-sm',
-  md: ['rounded', 'lg'].join('-'),
+  md: 'rounded-lg',
   lg: 'rounded-xl',
   xl: 'rounded-2xl',
   full: 'rounded-full',
 };
 
 /**
- * Apple HIG Shimmer / Pulse Skeleton Loader.
- * Provides tactile visual placeholders during async loading states.
+ * Borderless warm tonal Skeleton loader with GPU-composited shimmer sweep.
+ * Follows Mirato surface elevation without outline borders (AP-009).
  */
 export const Skeleton: React.FC<SkeletonProps> = ({
   className,
@@ -29,8 +30,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
       role="status"
       aria-label="Loading..."
       className={cn(
-        'bg-stone-800/60 border border-white/5',
-        shimmer ? 'relative overflow-hidden before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.5s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent' : 'animate-pulse',
+        'bg-[#1e1b18]',
+        shimmer ? 'relative overflow-hidden mirato-skeleton-shimmer' : 'animate-pulse',
         radiusStyles[rounded],
         className
       )}

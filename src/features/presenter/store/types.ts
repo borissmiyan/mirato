@@ -34,7 +34,7 @@ export interface PresentationState {
     navigationDirection: 'forward' | 'backward';
 
     // UI Actions
-    setActiveService: (id: string | null) => Promise<void>;
+    setActiveService: (id: string | null, preferredPresentationId?: string | null) => Promise<void>;
     setActivePresentation: (id: string | null) => Promise<void>;
 
     // Blind Mode Actions
@@ -67,7 +67,7 @@ export interface PresentationState {
     movePresentationToBin: (presentationId: string, binId: string | null) => Promise<void>;
 
     // Timeline Structure
-    toggleSlideExpansion: (slideId: string) => Promise<void>;
+    toggleSlideExpansion: (slideId: string, presentationId?: string) => Promise<void>;
     detachNestedInstance: (slideId: string) => Promise<void>;
 
     // Audio Actions

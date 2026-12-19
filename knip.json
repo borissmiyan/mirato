@@ -3,6 +3,7 @@
   "entry": [
     "index.html",
     "src/main.tsx",
+    "src/test/setup.ts",
     "src/pages/**/*.{ts,tsx}",
     "src/**/index.ts",
     "scripts/**/*.{js,mjs,ts}"

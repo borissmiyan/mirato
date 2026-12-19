@@ -191,7 +191,7 @@ export const BackgroundCropModal: React.FC = () => {
         {/* Workspace */}
         <div
           ref={containerRef}
-          className="flex-1 relative overflow-hidden flex items-center justify-center cursor-move select-none"
+          className="flex-1 relative overflow-hidden flex items-center justify-center cursor-move select-none min-w-0"
           onMouseDown={handleMouseDown}
         >
           {/* Transparent Image */}

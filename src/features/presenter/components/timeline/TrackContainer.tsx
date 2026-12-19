@@ -37,25 +37,24 @@ const TrackContainer = forwardRef<TrackContainerHandle, TrackContainerProps>(
                 if (el) {
                     const containerRect = container.getBoundingClientRect();
                     const elRect = el.getBoundingClientRect();
+                    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+                    if (maxScroll <= 0) return;
 
-                    // Do not yank the scrollbar if the target slide is already comfortably visible
-                    const margin = 24;
-                    const isAlreadyVisible =
-                        elRect.left >= containerRect.left + margin &&
-                        elRect.right <= containerRect.right - margin;
-                    if (isAlreadyVisible) return;
-
+                    // Always center the active preview slide horizontally, naturally clamped to [0, maxScroll]
+                    // so start/end slides rest flush without overscrolling.
                     const relativeLeft = elRect.left - containerRect.left + container.scrollLeft;
-                    const scrollLeft = relativeLeft - (container.clientWidth / 2) + (elRect.width / 2);
-                    
+                    const desiredLeft = relativeLeft - (container.clientWidth / 2) + (elRect.width / 2);
+                    const targetScrollLeft = Math.max(0, Math.min(maxScroll, desiredLeft));
+                    if (Math.abs(container.scrollLeft - targetScrollLeft) < 2) return;
+
                     isProgrammaticScroll.current = true;
                     if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
-                    
+
                     container.scrollTo({
-                        left: scrollLeft,
+                        left: targetScrollLeft,
                         behavior: 'smooth'
                     });
-                    
+
                     scrollTimeout.current = setTimeout(() => {
                         isProgrammaticScroll.current = false;
                     }, 500);

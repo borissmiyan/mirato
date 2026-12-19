@@ -57,7 +57,9 @@ export const useRelayStore = create<RelayState>((set) => ({
                 type: 'set-relay-pin',
                 payload: { pin, ip, port }
             });
-        } catch {}
+        } catch (err) {
+            console.warn('[relayStore] Failed to notify presenter of relay PIN:', err);
+        }
         set({
             isReceiverActive: true,
             pin,
@@ -73,7 +75,9 @@ export const useRelayStore = create<RelayState>((set) => ({
                 type: 'set-relay-pin',
                 payload: { pin: '' }
             });
-        } catch {}
+        } catch (err) {
+            console.warn('[relayStore] Failed to clear relay PIN on presenter:', err);
+        }
         set({
             isReceiverActive: false,
             pin: '',

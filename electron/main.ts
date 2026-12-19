@@ -12,6 +12,7 @@ import {
 } from './windows/windowManager';
 import { registerHymnHandlers } from './ipc/hymnHandlers';
 import { registerHymnalAudioPackHandlers } from './ipc/hymnalAudioPackHandlers';
+import { registerHymnalPackHandlers } from './ipc/mrtaPackInstaller';
 import { registerScreenCaptureHandlers } from './ipc/screenCaptureHandlers';
 import { registerFontHandlers } from './ipc/fontHandlers';
 import { registerFileSystemHandlers } from './ipc/fileSystemHandlers';
@@ -52,18 +53,27 @@ process.env.DIST = path.join(__dirname, '../dist');
 // audit-ignore: Node.js main process environment
 process.env.VITE_PUBLIC = app.isPackaged ? process.env.DIST : path.join(__dirname, '../public');
 
+const restoreOrCreateMainWindow = () => {
+    if (process.platform === 'darwin') {
+        app.dock?.show();
+    }
+    const mainWindow = getMainWindow();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+    } else if (app.isReady()) {
+        createMainWindow();
+    }
+};
+
 // Single instance lock
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
     app.quit();
 } else {
-    app.on('second-instance', () => {
-        const mainWindow = getMainWindow();
-        if (mainWindow) {
-            if (mainWindow.isMinimized()) mainWindow.restore();
-            mainWindow.focus();
-        }
-    });
+    app.on('second-instance', restoreOrCreateMainWindow);
+    app.on('activate', restoreOrCreateMainWindow);
 }
 
 // Quit when all windows are closed, except on macOS
@@ -115,10 +125,13 @@ app.whenReady().then(() => {
             const url = new URL(request.url);
             let filePath = decodeURIComponent(url.pathname);
 
-            if (url.host && url.host !== 'localhost' && !/^[a-zA-Z]:$/.test(url.host)) {
-                filePath = url.host + filePath;
-            } else if (url.host && /^[a-zA-Z]:$/.test(url.host)) {
-                filePath = url.host + filePath;
+            if (url.host && url.host !== 'localhost') {
+                if (process.platform === 'win32' && /^[a-zA-Z]$/.test(url.host)) {
+                    // WHATWG URL strips ':' from drive letters in local-resource://C:/... -> host='C'
+                    filePath = `${url.host}:${filePath}`;
+                } else {
+                    filePath = url.host + filePath;
+                }
             }
 
             filePath = filePath.replace(/\\/g, '/');
@@ -279,6 +292,7 @@ app.whenReady().then(() => {
     registerFileSystemHandlers(getMainWindow);
     registerHymnHandlers(getMainWindow);
     registerHymnalAudioPackHandlers(getMainWindow);
+    registerHymnalPackHandlers(getMainWindow);
     registerScreenCaptureHandlers(getMainWindow);
     registerFontHandlers();
     registerMediaHandlers();

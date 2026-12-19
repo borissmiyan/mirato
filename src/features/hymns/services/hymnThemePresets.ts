@@ -32,6 +32,25 @@ const CRISP_SHADOW: ICanvasEffect[] = [
     { id: 'preset-crisp-shadow', type: 'drop-shadow', visible: true, color: 'rgba(0, 0, 0, 0.85)', x: 0, y: 3, blur: 12 },
 ];
 
+/**
+ * Optically calibrated church-hall font sizes (for 1920x1080 logical canvas, 90% box width)
+ * and balanced line-heights tuned to each typeface's natural x-height & vertical metrics.
+ */
+const FONT_TYPOGRAPHY_CALIBRATION: Record<string, { fontSize: number; lineHeight: number }> = {
+    'Trajan Pro':         { fontSize: 88,  lineHeight: 1.32 },
+    'Lora':               { fontSize: 94,  lineHeight: 1.26 },
+    'Playfair Display':   { fontSize: 94,  lineHeight: 1.24 },
+    'PT Serif':           { fontSize: 94,  lineHeight: 1.26 },
+    'Alice':              { fontSize: 96,  lineHeight: 1.26 },
+    'Cormorant Garamond': { fontSize: 108, lineHeight: 1.18 },
+    'Crimson Pro':        { fontSize: 106, lineHeight: 1.20 },
+    'Merriweather':       { fontSize: 86,  lineHeight: 1.30 },
+    'Montserrat':         { fontSize: 88,  lineHeight: 1.26 },
+    'Raleway':            { fontSize: 90,  lineHeight: 1.28 },
+    'Inter':              { fontSize: 88,  lineHeight: 1.26 },
+    'PT Sans':            { fontSize: 86,  lineHeight: 1.26 },
+};
+
 function buildPresetTheme(spec: PresetSpec): IHymnTheme {
     const layers: IStyleLayer[] = [];
 
@@ -73,6 +92,10 @@ function buildPresetTheme(spec: PresetSpec): IHymnTheme {
             ? CRISP_SHADOW
             : SOFT_SHADOW;
 
+    const calibrated = FONT_TYPOGRAPHY_CALIBRATION[spec.fontFamily] ?? { fontSize: 90, lineHeight: 1.26 };
+    const isLowerThird = spec.textAnchor === 'bottom-center' || spec.textAnchor === 'bottom-left' || spec.textAnchor === 'bottom-right';
+    const resolvedFontSize = isLowerThird ? Math.round(calibrated.fontSize * 0.82) : calibrated.fontSize;
+
     return {
         id: spec.id,
         name: spec.name,
@@ -82,17 +105,17 @@ function buildPresetTheme(spec: PresetSpec): IHymnTheme {
         background: layers,
         textStyle: {
             fontFamily: spec.fontFamily,
-            fontSize: spec.fontSize ?? 60,
+            fontSize: resolvedFontSize,
             color: spec.color,
             alignHorizontal: spec.alignHorizontal ?? 'center',
             alignVertical: spec.alignVertical ?? 'middle',
-            lineHeight: spec.lineHeight ?? 1.26,
+            lineHeight: calibrated.lineHeight,
             ...(spec.letterSpacing ? { letterSpacing: spec.letterSpacing } : {}),
             fontWeight: 'normal',
         },
         ...(textEffects ? { textEffects } : {}),
         textAnchor: spec.textAnchor ?? 'center',
-        updatedAt: 2,
+        updatedAt: 3,
     };
 }
 

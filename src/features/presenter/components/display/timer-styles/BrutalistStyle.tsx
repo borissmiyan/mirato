@@ -46,7 +46,7 @@ export const BrutalistStyle: React.FC<TimerStyleProps> = ({ timeLeft, settings }
         <div className="absolute inset-0 grid grid-cols-2 uppercase tracking-tighter border-12" style={{ borderColor: borderColor, color: timerTextColor }}>
             <div className="flex flex-col justify-between border-r-12 p-10 pb-0 overflow-hidden relative" style={{ borderColor: borderColor }}>
                 <span className="text-6xl z-10 font-black">MIN</span>
-                <div ref={minContainerRef} className="flex-1 flex items-end justify-center overflow-hidden">
+                <div ref={minContainerRef} className="flex-1 flex items-end justify-center overflow-hidden min-w-0">
                     <div
                         ref={minContentRef}
                         className="font-black leading-[0.7] whitespace-nowrap text-center w-full tabular-nums"
@@ -58,7 +58,7 @@ export const BrutalistStyle: React.FC<TimerStyleProps> = ({ timeLeft, settings }
             </div>
             <TimerFill className="flex flex-col justify-between p-10 pb-0 overflow-hidden relative" fill={rightPanelFill} style={{ backgroundColor: '#ffea00' }}>
                 <span className="text-6xl z-10 font-black">SEC</span>
-                <div ref={secContainerRef} className="flex-1 flex items-end justify-center overflow-hidden w-full">
+                <div ref={secContainerRef} className="flex-1 flex items-end justify-center overflow-hidden w-full min-w-0">
                     <div
                         ref={secContentRef}
                         className="font-black leading-[0.7] whitespace-nowrap text-center w-full tabular-nums"

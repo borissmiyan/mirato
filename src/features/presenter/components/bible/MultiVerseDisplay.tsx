@@ -9,7 +9,8 @@ import { formatMultiVerseReference } from '@/features/bible-browser/utils/bibleU
 
 import { usePresenterStore } from '@/features/presenter/store/presenterStore';
 import { SlideBackground } from '../display/SlideBackground';
-import { loadFontOffline } from '@/core/utils/fontLoader';
+import { fontInstallerService } from '@/core/services/fontInstallerService';
+import { resolveFontFamily } from '@/core/utils/fontResolver';
 import { useTextFit } from '@/core/hooks/useTextFit';
 
 interface MultiVerseDisplayProps {
@@ -51,27 +52,31 @@ export const MultiVerseDisplay: React.FC<MultiVerseDisplayProps> = ({
         maxFontSize: 640,    // 40rem * 16
         precision: 0.5,
         safetyMargin: 8,
+        enabled: autoFit,
     });
 
     const computedFontSize = autoFit ? fittedFontSize : (settings.font.size || 40);
     const isReady = autoFit ? isFitted : true;
 
-    // Load custom fonts locally
+    // Load bundled & custom fonts in the active window (including Projector/Stage)
     useEffect(() => {
         const standardFonts = ['sans', 'serif', 'mono', 'system-ui', 'inherit'];
         if (settings.font.family && !standardFonts.includes(settings.font.family)) {
-            loadFontOffline(settings.font.family, settings.font.weight);
+            fontInstallerService.ensureFontLoaded(settings.font.family, String(settings.font.weight || '400')).catch(() => {});
         }
         if (settings.reference.fontFamily && !standardFonts.includes(settings.reference.fontFamily)) {
-            loadFontOffline(settings.reference.fontFamily, '700');
+            fontInstallerService.ensureFontLoaded(settings.reference.fontFamily, '700').catch(() => {});
         }
     }, [settings.font.family, settings.font.weight, settings.reference.fontFamily]);
 
     // Адаптируем скаляр тени (т.к. база теперь не rem, а px: 64px / 64 = 1.0)
     const shadowScale = computedFontSize / 64;
 
+    const resolvedBodyFont = resolveFontFamily(settings.font.family).cssFontStack;
+    const resolvedRefFont = resolveFontFamily(settings.reference.fontFamily || settings.font.family).cssFontStack;
+
     const referenceStyle = {
-        fontFamily: settings.reference.fontFamily || settings.font.family,
+        fontFamily: resolvedRefFont,
         color: settings.reference.color || settings.font.color,
         fontSize: settings.reference.fontSize
             ? `${settings.reference.fontSize}px`
@@ -190,7 +195,7 @@ export const MultiVerseDisplay: React.FC<MultiVerseDisplayProps> = ({
 
                 <div
                     ref={containerRef}
-                    className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden"
+                    className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden min-w-0"
                 >
                     <div
                         ref={fittedContentRef}
@@ -198,7 +203,7 @@ export const MultiVerseDisplay: React.FC<MultiVerseDisplayProps> = ({
                         style={{
                             fontSize: `${computedFontSize}px`,
                             opacity: isReady ? 1 : 0,
-                            fontFamily: settings.font.family,
+                            fontFamily: resolvedBodyFont,
                             fontWeight: settings.font.weight,
                             color: settings.font.color,
                             textShadow: settings.font.shadow
@@ -216,4 +221,3 @@ export const MultiVerseDisplay: React.FC<MultiVerseDisplayProps> = ({
     );
 };
 
-export default MultiVerseDisplay;

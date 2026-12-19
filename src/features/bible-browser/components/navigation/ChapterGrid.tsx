@@ -71,4 +71,3 @@ export const ChapterGrid: React.FC<ChapterGridProps> = React.memo(({
 
 ChapterGrid.displayName = 'ChapterGrid';
 
-export default ChapterGrid;

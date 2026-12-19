@@ -13,21 +13,21 @@ export const MIRATO_EXT: Record<MiratoFileKind, string> = {
     gracelib: '.mrtgl',
 };
 
-export const LEGACY_EXT: Record<MiratoFileKind, string> = {
+const LEGACY_EXT: Record<MiratoFileKind, string> = {
     service: '.ekt',
     presentation: '.ektp',
     template: '.ektmp',
     gracelib: '.ektgl',
 };
 
-export const ACCEPTED_EXT: Record<MiratoFileKind, readonly [string, string]> = {
+const ACCEPTED_EXT: Record<MiratoFileKind, readonly [string, string]> = {
     service: ['.mrt', '.ekt'],
     presentation: ['.mrtp', '.ektp'],
     template: ['.mrtmp', '.ektmp'],
     gracelib: ['.mrtgl', '.ektgl'],
 };
 
-export const ACCEPTED_EXT_BARE: Record<MiratoFileKind, readonly [string, string]> = {
+const ACCEPTED_EXT_BARE: Record<MiratoFileKind, readonly [string, string]> = {
     service: ['mrt', 'ekt'],
     presentation: ['mrtp', 'ektp'],
     template: ['mrtmp', 'ektmp'],

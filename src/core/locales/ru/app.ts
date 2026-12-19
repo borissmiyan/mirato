@@ -37,8 +37,8 @@ export default {
     "media_bins": "Медиа корзины",
     "new_media_bin": "Новая медиа корзина",
     "configure_media_bins": "Создайте корзины для организации локальных медиа",
-    "wireless_display": "AirDeck",
-    "wireless_display_title": "AirDeck",
+    "wireless_display": "MiraShare",
+    "wireless_display_title": "MiraShare",
     "wireless_display_subtitle": "Беспроводная трансляция",
     "tab_deck_cast": "Презентация",
     "tab_deck_cast_desc": "Прямой показ слайдов в 4K",
@@ -93,5 +93,8 @@ export default {
     "live_on_projector": "В эфире на проекторе",
     "deck_cast_title": "Кастинг презентации",
     "deck_cast_desc": "Запуск презентации напрямую на удалённом проекторе с нулевой задержкой и чистыми векторными слайдами в 4K.",
-    "slide_nav_hint": "Управляйте слайдами с этого ноутбука — изменения синхронно отображаются на проекторе."
+    "slide_nav_hint": "Управляйте слайдами с этого ноутбука — изменения синхронно отображаются на проекторе.",
+    "live_mode_desync_tooltip": "В эфире: {{mode}} • Нажмите Enter, чтобы переключить эфир",
+    "select_translation": "Выбрать перевод",
+    "search_themes": "Поиск темы..."
 };

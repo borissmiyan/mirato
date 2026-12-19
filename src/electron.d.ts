@@ -87,6 +87,14 @@ declare global {
                     removePack: (hymnalId: string, variant?: 'minus' | 'plus') => Promise<{ success: boolean; error?: string }>;
                     onProgress: (callback: (payload: { hymnalId: string; variant?: 'minus' | 'plus'; packKey?: string; phase: 'downloading' | 'verifying' | 'extracting' | 'done' | 'error' | 'canceled'; percent: number; bytesReceived: number; totalBytes: number; speedBytesPerSec?: number; error?: string }) => void) => () => void;
                 };
+                hymnalPacks?: {
+                    fetchCatalog: (params: { url: string; etag?: string }) => Promise<{ ok: boolean; status: number; notModified?: boolean; data?: unknown; etag?: string; error?: string }>;
+                    downloadPack: (params: { hymnalId: string; language?: string; url?: string; expectedSha256?: string; expectedBytes?: number; parts?: Array<{ url: string; sha256?: string; sizeBytes?: number }> }) => Promise<{ success: boolean; canceled?: boolean; error?: string; kind?: 'lyrics' | 'audio' | 'bible' | 'bundle' | 'starter-pack'; hymnalId?: string; language?: string; name?: string; lyricsInstalled?: boolean; audioInstalled?: boolean; audioVariant?: 'minus' | 'plus'; trackCount?: number; installedBiblePaths?: string[]; installedHymnalsCount?: number }>;
+                    cancelDownload: (hymnalId: string) => Promise<boolean>;
+                    installFromFile: (filter?: { includeLyrics?: boolean; includeMinus?: boolean; includePlus?: boolean }) => Promise<{ success: boolean; canceled?: boolean; error?: string; kind?: 'lyrics' | 'audio' | 'bible' | 'bundle' | 'starter-pack'; hymnalId?: string; language?: string; name?: string; lyricsInstalled?: boolean; audioInstalled?: boolean; audioVariant?: 'minus' | 'plus'; trackCount?: number; installedBiblePaths?: string[]; installedHymnalsCount?: number }>;
+                    removeDownloaded: (hymnalId: string, language?: string) => Promise<{ success: boolean; error?: string }>;
+                    onProgress: (callback: (payload: { packId: string; phase: 'downloading' | 'verifying' | 'extracting' | 'done' | 'error' | 'canceled'; percent: number; bytesReceived: number; totalBytes: number; speedBytesPerSec?: number; error?: string }) => void) => () => void;
+                };
             };
         };
         showSaveFilePicker?: (options?: unknown) => Promise<FileSystemFileHandle>;

@@ -20,6 +20,9 @@ import { useRelayStore } from '@/core/store/relayStore';
 import { PresenterService } from '@/features/presenter/services/presenterService';
 import { useControllerLogic } from '../hooks/useControllerLogic';
 import { useRemoteCastListener } from '@/features/presenter/hooks/useRemoteCastListener';
+import { OnboardingWizard } from '@/features/onboarding/components/OnboardingWizard';
+import { InteractiveTourOverlay } from '@/features/onboarding/components/InteractiveTourOverlay';
+import { useOnboardingBootstrap } from '@/features/onboarding/hooks/useOnboardingBootstrap';
 
 /**
  * Presentational layout for the main controller view.
@@ -31,6 +34,8 @@ export const ControllerLayout: React.FC = () => {
 
   // Listen to remote cast and privacy commands from network speaker laptop
   useRemoteCastListener(actions.openProjector);
+  // First-run onboarding check & localhost dev triggers (?onboarding=1, ?tour=1)
+  useOnboardingBootstrap();
 
   // audit-ignore: local modal state isolated to layout
   const [isRelayModalOpen, setIsRelayModalOpen] = useState(false);
@@ -55,10 +60,12 @@ export const ControllerLayout: React.FC = () => {
     <div className="flex h-screen w-screen overflow-hidden bg-stone-950 text-stone-200">
       {/* Sidebar Area */}
       {state.sidebarOpen && (
-        <AppSidebar
-          appMode={state.appMode}
-          onOpenSettings={handleOpenSettings}
-        />
+        <div data-tour="sidebar-area" className="relative flex h-full shrink-0">
+          <AppSidebar
+            appMode={state.appMode}
+            onOpenSettings={handleOpenSettings}
+          />
+        </div>
       )}
 
       {/* Main Stage (Slide Display) */}
@@ -124,7 +131,7 @@ export const ControllerLayout: React.FC = () => {
         )}
 
         {/* Main Display Area */}
-        <div className="flex-1 min-h-0 relative z-0">
+        <div data-tour="slide-stage" className="flex-1 min-h-0 relative z-0">
           <SlideDisplay />
           {isPrivacyActive && (
             <div className="absolute inset-0 z-40 bg-stone-950/85 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center animate-in fade-in duration-300">
@@ -143,11 +150,13 @@ export const ControllerLayout: React.FC = () => {
 
         {/* Slide Timeline (Bottom) */}
         {timelineMode !== 'hidden' && (
-          <SlideTimeline
-            openProjector={actions.openProjector}
-            isOpen={(state.appMode === 'presentation' || state.appMode === 'hymns') && !isPrivacyActive}
-            timelineMode={timelineMode}
-          />
+          <div data-tour="slide-timeline" className="shrink-0">
+            <SlideTimeline
+              openProjector={actions.openProjector}
+              isOpen={(state.appMode === 'presentation' || state.appMode === 'hymns') && !isPrivacyActive}
+              timelineMode={timelineMode}
+            />
+          </div>
         )}
 
         {/* Slide Design Panel — self-managed visibility via createPortal */}
@@ -163,7 +172,7 @@ export const ControllerLayout: React.FC = () => {
         />
       </main>
 
-      {state.historyOpen && (
+      {state.appMode === 'scripture' && state.historyOpen && (
         <div style={{ width: 300 }} className="h-full shrink-0 animate-in slide-in-from-right duration-300">
           <HistoryPanel />
         </div>
@@ -182,6 +191,9 @@ export const ControllerLayout: React.FC = () => {
         isOpen={isRelayModalOpen}
         onClose={handleCloseRelay}
       />
+
+      <OnboardingWizard />
+      <InteractiveTourOverlay />
     </div>
   );
 };

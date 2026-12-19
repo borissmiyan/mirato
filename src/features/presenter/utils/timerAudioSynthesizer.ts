@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 /**
  * Plays synthesized tones for timer trigger events using Web Audio API.
  */

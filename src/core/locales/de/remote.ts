@@ -35,5 +35,11 @@ export default {
     "previous_slide": "Vorherige Folie",
     "next_slide": "Nächste Folie",
     "blackout_char": "S",
-    "whiteout_char": "W"
+    "whiteout_char": "W",
+    "bible_search_placeholder": "Joh 3,16, Röm 8:28-39 oder Stichwörter...",
+    "bible_search_aria": "Bibelverse suchen",
+    "clear_search": "Suche löschen",
+    "bible_search_error": "Suche fehlgeschlagen. Verbindung zum PC prüfen.",
+    "bible_search_empty": "Nichts gefunden",
+    "bible_search_hint": "Z. B. „Joh 3,16“, „Röm 8:28-39“, „Ps 23, Ps 90“ oder Textwörter"
 };

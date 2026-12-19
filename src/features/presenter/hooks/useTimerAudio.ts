@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
@@ -11,13 +12,14 @@ export const useTimerAudio = (id: string, settings: ITimerSettings, isLive: bool
     const lastInitiatedIndexRef = useRef<number | null>(null);
     const crossFadeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+    const playlistKey = settings.playlist?.join(',') || '';
     const livePlaylistItems = useLiveQuery(
         async () => {
             if (!settings.playlist?.length) return [];
             const items = await db.mediaPool.where('id').anyOf(settings.playlist).toArray();
             return settings.playlist.map(id => items.find(item => item.id === id)).filter(Boolean) as IMediaItem[];
         },
-        [settings.playlist]
+        [playlistKey]
     );
     const playlistItems = useMemo(() => livePlaylistItems || [], [livePlaylistItems]);
 

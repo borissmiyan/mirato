@@ -165,6 +165,7 @@ const TextRendererContent: React.FC<TextRendererContentProps> = ({
                   zIndex: 0
                 }}
                 // audit-ignore: sanitized with DOMPurify
+                // @harness-ignore: unsafe-html (sanitized via DOMPurify sanitizeHtml)
                 dangerouslySetInnerHTML={{ __html: sanitizedContent }}
              />
           );

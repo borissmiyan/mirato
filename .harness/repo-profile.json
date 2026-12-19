@@ -1,0 +1,105 @@
+{
+  "version": "2.0",
+  "updatedAt": "2026-12-16T02:09:15.325Z",
+  "detected": {
+    "stack": {
+      "react": true,
+      "vite": true,
+      "nextjs": false,
+      "supabase": false,
+      "edgeFunctions": false,
+      "zustand": true,
+      "jotai": true,
+      "tanstackQuery": false,
+      "dexie": true,
+      "telegramMiniApp": false,
+      "cloudflareWorkers": false
+    },
+    "backend": {
+      "functions": [],
+      "customAuthHelpers": [],
+      "mfaHelpers": [],
+      "tokenHelpers": []
+    },
+    "frontend": {
+      "stores": [
+        {
+          "file": "src/core/store/displayStore.ts",
+          "name": "useDisplayStore"
+        },
+        {
+          "file": "src/core/store/historyStore.ts",
+          "name": "useHistoryStore"
+        },
+        {
+          "file": "src/core/store/loadingStore.ts",
+          "name": "useLoadingStore"
+        },
+        {
+          "file": "src/core/store/modalStore.ts",
+          "name": "useModalStore"
+        },
+        {
+          "file": "src/core/store/relayStore.ts",
+          "name": "useRelayStore"
+        },
+        {
+          "file": "src/features/bible-browser/store/bibleStore.ts",
+          "name": "useBibleStore"
+        },
+        {
+          "file": "src/features/hymns/store/useHymnThemeEditorStore.ts",
+          "name": "useHymnThemeEditorStore"
+        },
+        {
+          "file": "src/features/presenter/store/presentationStore.ts",
+          "name": "usePresentationStore"
+        },
+        {
+          "file": "src/features/presenter/store/presenterStore.ts",
+          "name": "usePresenterStore"
+        }
+      ],
+      "resetLocations": [],
+      "mfaFlagName": null,
+      "hasMutationQueue": false,
+      "privacyAxes": {}
+    },
+    "database": {
+      "migrationCount": 0,
+      "tableCount": 0,
+      "securityDefinerRpcCount": 0,
+      "tablesWithUserId": [],
+      "privacyAxisTables": {}
+    }
+  },
+  "overrides": {
+    "piiTables": [],
+    "serverOwnedColumns": {},
+    "sensitiveFunctions": [],
+    "centralizedEnvVars": [],
+    "storeScopes": {},
+    "privacyGuards": [],
+    "uiOnlyStorageKeys": [
+      "deck_ce_relay_host",
+      "dev-full-hymns-ver",
+      "ekk_media_view_mode",
+      "remote-lang",
+      "remote-theme",
+      "remote_pin",
+      "remote_token",
+      "search_expanded_sections"
+    ]
+  },
+  "baseline": {
+    "dbSecurity": [],
+    "backendAuth": [],
+    "frontendIsolation": [],
+    "domainInvariants": [],
+    "edgeContracts": [],
+    "syncAndStorage": [],
+    "asyncHygiene": [],
+    "uiCraft": [],
+    "deadCode": []
+  }
+}

@@ -101,6 +101,36 @@ export const rewriteHymnalAudioFileIdVariant = (
         : `hymnal-audio://${parsed.hymnalId}/${parsed.trackFile}`;
 };
 
+const normalizeHymnalTitleForAudioMatch = (name?: string): string =>
+    (name || '')
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, '')
+        .replace(/ё/g, 'е')
+        .replace(/[^a-zа-я0-9]+/gi, ' ')
+        .trim();
+
+/**
+ * Resolves a Dexie hymnal ID (which may be a legacy or custom folder ID) to the
+ * canonical audio pack `hymnalId` stored under `userData/hymnal-audio/<hymnalId>`.
+ */
+export const resolveCanonicalAudioHymnalId = (
+    hymnalId?: string,
+    hymnalName?: string
+): string | undefined => {
+    if (!hymnalId && !hymnalName) return undefined;
+    if (hymnalId && BUILTIN_HYMNAL_AUDIO_CATALOG.some(p => p.hymnalId === hymnalId)) {
+        return hymnalId;
+    }
+    const norm = normalizeHymnalTitleForAudioMatch(hymnalName);
+    if (norm) {
+        const byName = BUILTIN_HYMNAL_AUDIO_CATALOG.find(
+            p => normalizeHymnalTitleForAudioMatch(p.name) === norm
+        );
+        if (byName) return byName.hymnalId;
+    }
+    return hymnalId;
+};
+
 /**
  * Built-in catalog of downloadable hymnal audio packs (backing tracks & vocal tracks).
  * Additional future hymnals can be added here or via remote catalog.json
@@ -121,6 +151,17 @@ export const BUILTIN_HYMNAL_AUDIO_CATALOG: HymnalAudioPackEntry[] = [
         downloadUrl: 'https://github.com/borissmiyan/mirato-hymnals/releases/download/hymns-of-hope-ru-v1/hymns-of-hope-ru-audio.mrta',
     },
     {
+        hymnalId: 'hymns-of-hope-ru',
+        name: 'Гимны Надежды (1–385)',
+        language: 'ru',
+        variant: 'plus',
+        version: 1,
+        trackCount: 248,
+        sizeBytes: 617080989,
+        sha256: '8b781ba34e5a80a6950d17323c9e2281438c181df5426306b95e40a2f520acb4',
+        downloadUrl: `${RU_AUDIO_V1_BASE}/hymns-of-hope-ru-plus.mrta`,
+    },
+    {
         hymnalId: 'psalmy-siona-ru',
         name: 'Псалмы Сиона',
         language: 'ru',
@@ -136,10 +177,10 @@ export const BUILTIN_HYMNAL_AUDIO_CATALOG: HymnalAudioPackEntry[] = [
         name: 'Псалмы Сиона',
         language: 'ru',
         variant: 'plus',
-        version: 1,
-        trackCount: 78,
-        sizeBytes: 129529783,
-        sha256: 'a829404c767a574dac272f3052b8729160362e7b4ef6df6feb018fd49566de75',
+        version: 2,
+        trackCount: 95,
+        sizeBytes: 262633193,
+        sha256: '449a8939d8c512a5a5226cb7846ecc9b6b779529fb6eafc76585ee158ad8428f',
         downloadUrl: `${RU_AUDIO_V1_BASE}/psalmy-siona-ru-plus.mrta`,
     },
     {
@@ -158,10 +199,10 @@ export const BUILTIN_HYMNAL_AUDIO_CATALOG: HymnalAudioPackEntry[] = [
         name: 'Источник хвалы',
         language: 'ru',
         variant: 'plus',
-        version: 1,
-        trackCount: 60,
-        sizeBytes: 94184924,
-        sha256: 'f7758eee0c7401ae25a17106f11c7c02e159f7bc700c771462d771b20fb1ba2b',
+        version: 2,
+        trackCount: 61,
+        sizeBytes: 181741862,
+        sha256: '98d381c1c40a5ada98a976877fd3f8fa219822737385233affb8ae03756c545a',
         downloadUrl: `${RU_AUDIO_V1_BASE}/istochnik-hvaly-ru-plus.mrta`,
     },
     {
@@ -180,10 +221,10 @@ export const BUILTIN_HYMNAL_AUDIO_CATALOG: HymnalAudioPackEntry[] = [
         name: 'Родник хвалы и вдохновения',
         language: 'ru',
         variant: 'plus',
-        version: 1,
-        trackCount: 12,
-        sizeBytes: 20486538,
-        sha256: 'dd868dbc5ca90f372ef96ae03289281825fd0a7e6658c97b579b57ec81a6ef19',
+        version: 2,
+        trackCount: 17,
+        sizeBytes: 51966284,
+        sha256: 'e62ad142b3450673ae5bf7ff94f5dd2c3e49339c684aaef3555596081e8dd29c',
         downloadUrl: `${RU_AUDIO_V1_BASE}/rodnik-hvaly-ru-plus.mrta`,
     },
     {
@@ -241,10 +282,10 @@ export const BUILTIN_HYMNAL_AUDIO_CATALOG: HymnalAudioPackEntry[] = [
         name: 'Ближе быть к Тебе',
         language: 'ru',
         variant: 'plus',
-        version: 1,
-        trackCount: 11,
-        sizeBytes: 22259172,
-        sha256: '9f69977d6f3219a7d3a3e2949530278324e9a68c780c2251527e3f2f1ab3f786',
+        version: 2,
+        trackCount: 337,
+        sizeBytes: 1001450037,
+        sha256: '38524fe5f4ddabb10db035bf958d4049ff03fc69461fc72d537eb8196a8ef57b',
         downloadUrl: `${RU_AUDIO_V1_BASE}/blizhe-byt-k-tebe-ru-plus.mrta`,
     },
     {
@@ -257,6 +298,17 @@ export const BUILTIN_HYMNAL_AUDIO_CATALOG: HymnalAudioPackEntry[] = [
         sizeBytes: 4934708,
         sha256: '0ddadd4fb8e4d44fb15c88e1f68504ef5ee0c65ad4512681f8fadf689c1cf4e6',
         downloadUrl: `${RU_AUDIO_V1_BASE}/poyuschie-serdechki-ru-minus.mrta`,
+    },
+    {
+        hymnalId: 'poyuschie-serdechki-ru',
+        name: 'Поющие сердечки',
+        language: 'ru',
+        variant: 'plus',
+        version: 1,
+        trackCount: 43,
+        sizeBytes: 88594779,
+        sha256: 'a66695953350e6e83f925fada7599ee235cffefff7775852c6b65d45b02e5ae9',
+        downloadUrl: `${RU_AUDIO_V1_BASE}/poyuschie-serdechki-ru-plus.mrta`,
     },
 ];
 
@@ -276,4 +328,27 @@ export const formatTrackCount = (count: number): string => {
             ? 'мелодии'
             : 'мелодий';
     return `${count} ${word}`;
+};
+
+/**
+ * Returns the available instrumental (minus) and vocal (plus) track counts
+ * for a hymnal by combining remote catalog specs with the built-in audio catalog.
+ */
+export const getHymnalAudioTrackCounts = (
+    hymnalId: string,
+    remoteAudioPacks?: {
+        minus?: { trackCount?: number };
+        plus?: { trackCount?: number };
+    }
+): { minusCount: number; plusCount: number } => {
+    const builtinMinus = BUILTIN_HYMNAL_AUDIO_CATALOG.find(
+        (p) => p.hymnalId === hymnalId && (p.variant ?? 'minus') === 'minus'
+    );
+    const builtinPlus = BUILTIN_HYMNAL_AUDIO_CATALOG.find(
+        (p) => p.hymnalId === hymnalId && p.variant === 'plus'
+    );
+    return {
+        minusCount: remoteAudioPacks?.minus?.trackCount ?? builtinMinus?.trackCount ?? 0,
+        plusCount: remoteAudioPacks?.plus?.trackCount ?? builtinPlus?.trackCount ?? 0,
+    };
 };

@@ -78,7 +78,7 @@ export class ErrorBoundary extends Component<Props, State> {
       const isReadyToCopy = Boolean(this.state.errorId);
 
       return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#0c0a09] p-6 selection:bg-accent/30 font-sans relative overflow-hidden">
+        <div className="min-h-dvh w-full flex items-center justify-center bg-[#0c0a09] p-6 selection:bg-accent/30 font-sans relative overflow-hidden">
           {/* Subtle warm studio glow matching Mirato aesthetic */}
           <div
             className="fixed w-[520px] h-[520px] rounded-full pointer-events-none"

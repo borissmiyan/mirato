@@ -31,5 +31,3 @@ export const CanvasMarqueeBox: React.FC<CanvasMarqueeBoxProps> = memo(({ box }) 
 });
 
 CanvasMarqueeBox.displayName = 'CanvasMarqueeBox';
-export default CanvasMarqueeBox;
-

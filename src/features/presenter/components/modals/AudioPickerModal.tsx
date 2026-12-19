@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
+import { toast } from '@/core/utils/toast';
 import { useShallow } from 'zustand/react/shallow';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
@@ -123,6 +124,7 @@ const AudioPickerModalContent: React.FC<AudioPickerModalContentProps> = ({ modal
                 return;
             } catch (error) {
                 console.error('Failed to import via Electron:', error);
+                toast.error(t('error', 'Error'), t('audio_import_failed', 'Failed to import audio files'));
             }
         }
 
@@ -149,7 +151,7 @@ const AudioPickerModalContent: React.FC<AudioPickerModalContentProps> = ({ modal
 
     return createPortal(
         <div className="fixed inset-0 z-10001 flex items-center justify-center apple-backdrop bg-stone-950/75 backdrop-blur-xl p-6">
-            <div className="bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden shadow-2xl apple-modal">
+            <div className="bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-lg max-h-[80dvh] flex flex-col overflow-hidden shadow-2xl apple-modal">
                 {/* Header */}
                 <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between shrink-0 bg-stone-900">
                     <div className="flex items-center gap-4">
@@ -195,7 +197,7 @@ const AudioPickerModalContent: React.FC<AudioPickerModalContentProps> = ({ modal
                 </div>
 
                 {/* Audio List (Virtualized) */}
-                <div ref={listScrollRef} className="flex-1 overflow-y-auto p-4 no-scrollbar">
+                <div ref={listScrollRef} className="flex-1 overflow-y-auto p-4 no-scrollbar min-h-0">
                     {audioItems.length === 0 ? (
                         <div className="h-64 flex flex-col items-center justify-center text-center p-6 space-y-4">
                             <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center">

@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useEffect, useState, useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shapes, Trash2, Plus, X } from 'lucide-react';
@@ -20,6 +21,7 @@ const PresetCard = memo<{
   onSelect: (p: IShapePreset) => void;
   onDelete?: (id: string) => void;
 }>(({ preset, onSelect, onDelete }) => {
+  const { t } = useTranslation();
   return (
     <div
       role="button"
@@ -48,7 +50,7 @@ const PresetCard = memo<{
           {preset.name}
         </div>
         <div className="text-[10px] text-stone-500 uppercase tracking-wider mt-0.5">
-          {preset.category === 'factory' ? 'Встроенный' : 'Мой пресет'}
+          {preset.category === 'factory' ? t('preset_factory', 'Built-in') : t('preset_custom', 'My preset')}
         </div>
       </div>
 
@@ -60,7 +62,7 @@ const PresetCard = memo<{
             onDelete(preset.id);
           }}
           className="absolute top-2 right-2 p-1 rounded-lg text-stone-500 hover:text-red-400 hover:bg-red-500/10 transition-colors opacity-0 group-hover:opacity-100"
-          title="Удалить пресет"
+          title={t('delete_preset', 'Delete preset')}
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>
@@ -137,6 +139,7 @@ export const ShapePresetsModal: React.FC<ShapePresetsModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
+                aria-label={t('close', 'Close')}
                 className="text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />

@@ -73,7 +73,7 @@ export const hexToLinearRGBA = (hex: string, opacity = 1): RGBA => {
 /**
  * Parse an `rgba(r,g,b,a)` or `rgb(r,g,b)` CSS string into linear RGBA.
  */
-export const cssToLinearRGBA = (css: string, opacity = 1): RGBA => {
+const cssToLinearRGBA = (css: string, opacity = 1): RGBA => {
   const match = css.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+))?\s*\)/);
   if (!match) return hexToLinearRGBA('#000000', opacity);
 
@@ -94,7 +94,7 @@ export const linearRGBAToHex = (rgba: RGBA): string => {
 };
 
 /** Serialize linear RGBA to `rgba()` CSS string. */
-export const linearRGBAToCSS = (rgba: RGBA): string => {
+const linearRGBAToCSS = (rgba: RGBA): string => {
   const r = Math.round(linearToSrgb(clamp01(rgba.r)) * 255);
   const g = Math.round(linearToSrgb(clamp01(rgba.g)) * 255);
   const b = Math.round(linearToSrgb(clamp01(rgba.b)) * 255);

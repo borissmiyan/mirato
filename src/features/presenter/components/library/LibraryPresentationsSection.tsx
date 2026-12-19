@@ -1,3 +1,4 @@
+// @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React from 'react';
 import { Folder, FolderPlus, MoreVertical, Trash2, Edit2, Download } from 'lucide-react';
 import { CustomSlideStackIcon } from '@/shared/ui';

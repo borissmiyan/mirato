@@ -42,12 +42,22 @@ export const getSupportedLanguages = () => {
   });
 };
 
+const reportedMissingKeys = new Set<string>();
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     fallbackLng: 'en',
-    debug: import.meta.env.DEV,
+    debug: false,
+    saveMissing: import.meta.env.DEV && import.meta.env.MODE !== 'test',
+    missingKeyHandler: (lngs, _ns, key, fallbackValue) => {
+      const lang = lngs[0] || 'unknown';
+      const dedupeKey = `${lang}:${key}`;
+      if (reportedMissingKeys.has(dedupeKey)) return;
+      reportedMissingKeys.add(dedupeKey);
+      console.warn(`[i18n] Missing key (${lang}): "${key}"`, fallbackValue ? `→ fallback: "${fallbackValue}"` : '');
+    },
     supportedLngs,
     resources,
     interpolation: {

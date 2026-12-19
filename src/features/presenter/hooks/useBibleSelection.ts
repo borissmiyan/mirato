@@ -85,6 +85,8 @@ export function useBibleSelection(presentation: IPresentationFile | null | undef
       .sort((a, b) => a.verseNumber - b.verseNumber);
   }, [versesInChapter, selectedVerseNumbers]);
 
+  const selectedVersesKey = selectedVerses.map(v => `${v.bookId}:${v.chapter}:${v.verseNumber}`).join(',');
+
   const secondTranslationVerse = useLiveQuery(async () => {
     if (!secondTranslationId || selectedVerses.length !== 1) return null;
     const primaryVerse = selectedVerses[0];
@@ -94,7 +96,7 @@ export function useBibleSelection(presentation: IPresentationFile | null | undef
       .equals([secondTranslationId, primaryVerse.bookId, primaryVerse.chapter])
       .and(v => v.verseNumber === primaryVerse.verseNumber)
       .first();
-  }, [secondTranslationId, selectedVerses]) || null;
+  }, [secondTranslationId, selectedVersesKey]) || null;
 
   const secondTranslationVerses = useLiveQuery(async () => {
     if (!secondTranslationId || selectedVerses.length <= 1) return [];
@@ -106,7 +108,7 @@ export function useBibleSelection(presentation: IPresentationFile | null | undef
       .filter(v => selectedVerseNumbers.includes(v.verseNumber))
       .toArray();
     return allSecondVerses.sort((a, b) => a.verseNumber - b.verseNumber);
-  }, [secondTranslationId, selectedVerses, selectedVerseNumbers]) || [];
+  }, [secondTranslationId, selectedVersesKey]) || [];
 
   // 3. Lifecycle / Sync
   useEffect(() => {

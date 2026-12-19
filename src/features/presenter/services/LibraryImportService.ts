@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import type { TFunction } from 'i18next';
 import { db } from '@/core/db/index';
 import { EktpService } from './ektpService';

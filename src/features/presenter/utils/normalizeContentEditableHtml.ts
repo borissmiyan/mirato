@@ -10,7 +10,7 @@ export type BlockStyleProp =
     | 'line-height' 
     | 'text-transform';
 
-export const BLOCK_STYLE_PROPS: BlockStyleProp[] = [
+const BLOCK_STYLE_PROPS: BlockStyleProp[] = [
     'color', 'font-size', 'font-family', 'font-weight', 'font-style', 
     'text-decoration', 'text-decoration-style', 'letter-spacing', 'line-height', 'text-transform'
 ];

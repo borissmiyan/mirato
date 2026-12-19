@@ -96,7 +96,9 @@ class MediaCache {
                                             data: blob, 
                                             mimeType: blob.type || 'image/jpeg' 
                                         });
-                                    } catch {}
+                                    } catch (putErr) {
+                                        console.warn('[mediaCache] Failed to persist proxied background to Dexie:', putErr);
+                                    }
                                     return this.put(mediaId, blob);
                                 }
                             }

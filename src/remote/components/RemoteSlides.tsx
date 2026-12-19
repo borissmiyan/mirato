@@ -103,7 +103,7 @@ export const RemoteSlides: React.FC<RemoteSlidesProps> = ({
                                     style={{
                                         fontFamily: slideState.settings?.font?.family || 'inherit'
                                     }}
-                                    // audit-ignore: sanitized with DOMPurify
+                                    // @harness-ignore: unsafe-html (sanitized with DOMPurify)
                                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(slideState.slidePreviewText || t('remote.no_slide_selected')) }}
                                 />
                             </div>

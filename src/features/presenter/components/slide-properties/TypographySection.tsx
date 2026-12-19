@@ -1,3 +1,4 @@
+// @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
 import {
@@ -55,24 +56,31 @@ export const TypographySection: React.FC<ITypographySectionProps> = ({
   const currentFamily = getSelectionValue(i => i.text?.fontFamily || 'Inter') as string;
 
   useEffect(() => {
+    let cancelled = false;
     const fetchStyles = async () => {
-      const isBundled = AVAILABLE_FONTS.some(f => f.name === currentFamily);
-      if (isBundled) {
-        const def = AVAILABLE_FONTS.find(f => f.name === currentFamily);
-        setAvailableStyles(def?.weights || []);
-      } else {
-        const allData = await getSystemFontData();
-        const familyData = allData.filter(f => f.family === currentFamily);
-        if (familyData.length > 0) {
-          const styles = familyData.map(f => ({ name: getWeightName(f.style, t), value: f.style }));
-          const seen = new Set();
-          setAvailableStyles(styles.filter(s => !seen.has(s.value) && seen.add(s.value)));
+      try {
+        const isBundled = AVAILABLE_FONTS.some(f => f.name === currentFamily);
+        if (isBundled) {
+          const def = AVAILABLE_FONTS.find(f => f.name === currentFamily);
+          if (!cancelled) setAvailableStyles(def?.weights || []);
         } else {
-          setAvailableStyles([]);
+          const allData = await getSystemFontData();
+          if (cancelled) return;
+          const familyData = allData.filter(f => f.family === currentFamily);
+          if (familyData.length > 0) {
+            const styles = familyData.map(f => ({ name: getWeightName(f.style, t), value: f.style }));
+            const seen = new Set();
+            setAvailableStyles(styles.filter(s => !seen.has(s.value) && seen.add(s.value)));
+          } else {
+            setAvailableStyles([]);
+          }
         }
+      } catch (err) {
+        console.warn('[TypographySection] Failed to load font styles:', err);
       }
     };
     fetchStyles();
+    return () => { cancelled = true; };
   }, [currentFamily, t]);
 
   const applyTextFormat = (command: TextCommand['command'], updateFn: (item: ICanvasItem) => Partial<ICanvasItem>) => {

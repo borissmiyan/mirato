@@ -34,6 +34,7 @@ import SlideCanvas from '../slide-editor/SlideCanvas';
 import SlideEditorToolbar from '../slide-editor/SlideEditorToolbar';
 import TimelineModeToggle from '../timeline/TimelineModeToggle';
 import { SlideContentOrchestrator } from './SlideContentOrchestrator';
+import { StageSlideSkeleton, SkeletonOverlay, isForceSkeletonMode } from '@/app/components/ModeScreenSkeletons';
 
 const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
   const { isProjector = false, isPreview = false } = props;
@@ -90,8 +91,8 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
       parallelVerse={parallelVerse}
       selectedSlide={selectedSlide}
       hasActiveService={!!presentationStore.activeServiceId}
-      hasActivePresentation={!!presentation && (!presentation.hymnalId || !!presentationStore.navigationParentSlideId) && !!presentationStore.activeServiceId}
-      hasSlides={!!presentation && (!presentation.hymnalId || !!presentationStore.navigationParentSlideId) && !!presentationStore.activeServiceId && (presentation.slides?.length ?? 0) > 0}
+      hasActivePresentation={!!presentation && (!presentation.hymnalId || !!presentation.serviceId || !!presentationStore.navigationParentSlideId) && !!presentationStore.activeServiceId}
+      hasSlides={!!presentation && (!presentation.hymnalId || !!presentation.serviceId || !!presentationStore.navigationParentSlideId) && !!presentationStore.activeServiceId && (presentation.slides?.length ?? 0) > 0}
       showRef={showRef}
       previewFontSize={previewFontSize}
       settings={settings}
@@ -387,6 +388,16 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
               </div>
             </SlideExitingContext.Provider>
           ))}
+          {!isProjector && (
+            <SkeletonOverlay
+              show={
+                isForceSkeletonMode() ||
+                (appMode !== 'scripture' && Boolean(presentationStore.activePresentationId) && !presentation)
+              }
+            >
+              <StageSlideSkeleton />
+            </SkeletonOverlay>
+          )}
         </div>
       </LogicalCanvas>
 

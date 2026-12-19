@@ -67,8 +67,11 @@ export const LogicalCanvas: React.FC<LogicalCanvasProps> = ({
         const wrapper = wrapperRef.current;
         if (!wrapper) return;
 
+        let settleTimer: ReturnType<typeof setTimeout> | null = null;
+        let isFirstMeasure = true;
+
         const observer = new ResizeObserver((entries) => {
-            for (let entry of entries) {
+            for (const entry of entries) {
                 const { width, height } = entry.contentRect;
                 if (width === 0 || height === 0) continue;
 
@@ -78,27 +81,40 @@ export const LogicalCanvas: React.FC<LogicalCanvasProps> = ({
                 const targetScaleX = safeW / logicalWidth;
                 const targetScaleY = safeH / logicalHeight;
                 const newScale = Math.min(targetScaleX, targetScaleY);
-                
-                // <Rocket className="w-4 h-4 inline-block" /> PERFORMANCE: Update DOM directly during animation to avoid React render lag
+
+                // Direct GPU/DOM update every frame for 120Hz smoothness during panel animations
                 if (boundingBoxRef.current) {
                     boundingBoxRef.current.style.width = `${logicalWidth * newScale}px`;
                     boundingBoxRef.current.style.height = `${logicalHeight * newScale}px`;
                 }
                 if (innerRef.current) {
-                    innerRef.current.style.transform = `translate(-50%, -50%) scale(${newScale})`;
+                    innerRef.current.style.transform = `translate3d(-50%, -50%, 0) scale(${newScale})`;
                 }
 
-                // Batch the state update to avoid frame drop
-                setScale(newScale);
+                // Sync React state immediately on first layout, then debounce during panel transitions
+                // so 120Hz sidebar/timeline animations trigger 0 React re-renders per frame.
+                const commitState = () => {
+                    setScale(newScale);
+                    if (!aspectRatioOverride) {
+                        setContainerRatio(safeW / safeH);
+                    }
+                };
 
-                if (!aspectRatioOverride) {
-                    setContainerRatio(safeW / safeH);
+                if (isFirstMeasure) {
+                    isFirstMeasure = false;
+                    commitState();
+                } else {
+                    if (settleTimer) clearTimeout(settleTimer);
+                    settleTimer = setTimeout(commitState, 120);
                 }
             }
         });
 
         observer.observe(wrapper);
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            if (settleTimer) clearTimeout(settleTimer);
+        };
     }, [logicalWidth, logicalHeight, aspectRatioOverride, viewportPadding]);
 
     // Multiplier for final scale: if zoom is 1.0, it fits to container (adaptive). 
@@ -135,13 +151,14 @@ export const LogicalCanvas: React.FC<LogicalCanvasProps> = ({
                 ref={boundingBoxRef}
                 className={cn(
                     "relative overflow-visible shrink-0",
-                    isStaticAdaptive && "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", // Apple HIG spring animation only when resetting/centering
+                    isStaticAdaptive && "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", // Smooth offset centering only; width/height track ResizeObserver 1:1 at 120Hz
                     containerClassName
                 )}
                 style={{
                     width: `${logicalWidth * effectiveScale}px`,
                     height: `${logicalHeight * effectiveScale}px`,
-                    transform: `translate(${effectiveOffset.x}px, ${effectiveOffset.y}px)`,
+                    transform: `translate3d(${effectiveOffset.x}px, ${effectiveOffset.y}px, 0)`,
+                    contain: 'layout style',
                     ...style
                 }}
             >
@@ -149,14 +166,13 @@ export const LogicalCanvas: React.FC<LogicalCanvasProps> = ({
                 <div
                     ref={innerRef}
                     className={cn(
-                        "absolute top-1/2 left-1/2 origin-center overflow-visible",
-                        isStaticAdaptive && "transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                        "absolute top-1/2 left-1/2 origin-center overflow-visible will-change-transform",
                         className
                     )}
                     style={{
                         width: `${logicalWidth}px`,
                         height: `${logicalHeight}px`,
-                        transform: `translate(-50%, -50%) scale(${effectiveScale})`,
+                        transform: `translate3d(-50%, -50%, 0) scale(${effectiveScale})`,
                     }}
                 >
                     {children}

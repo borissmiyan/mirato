@@ -25,7 +25,7 @@ export const MinimalRingStyle: React.FC<TimerStyleProps> = ({ timeLeft, totalTim
     return (
         <div className="absolute inset-0 flex flex-col items-center justify-center transition-colors duration-700">
             <div className="relative flex items-center justify-center">
-                <svg viewBox="0 0 100 100" className="w-[60vh] h-[60vh] -rotate-90 overflow-visible">
+                <svg viewBox="0 0 100 100" className="w-[60vh] h-[60dvh] -rotate-90 overflow-visible">
                     <circle
                         cx="50"
                         cy="50"

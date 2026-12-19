@@ -35,5 +35,11 @@ export default {
     "previous_slide": "Previous Slide",
     "next_slide": "Next Slide",
     "blackout_char": "B",
-    "whiteout_char": "W"
+    "whiteout_char": "W",
+    "bible_search_placeholder": "Jn 3.16, Rom 8:28-39, or verse words...",
+    "bible_search_aria": "Search Bible verses",
+    "clear_search": "Clear search",
+    "bible_search_error": "Search failed. Check connection to PC.",
+    "bible_search_empty": "Nothing found",
+    "bible_search_hint": "Try \"Jn 3.16\", \"Rom 8:28-39\", \"Ps 23, Ps 90\", or verse words"
 };

@@ -1,5 +1,28 @@
+import * as jotai from 'jotai';
 import { Verse, ISlide, ILogo, PresenterSettings } from '../types';
 import { ipcService } from '../services/ipcService';
+import { liveBroadcastModeAtom } from '../store/liveSyncAtoms';
+
+function getLiveBroadcastModeSafe(): 'scripture' | 'presentation' | 'hymns' | null {
+    try {
+        if (typeof jotai.getDefaultStore === 'function') {
+            return jotai.getDefaultStore().get(liveBroadcastModeAtom);
+        }
+    } catch {
+        // Safe fallback in partial jotai mock environments
+    }
+    return null;
+}
+
+function setLiveBroadcastMode(mode: 'scripture' | 'presentation' | 'hymns' | null): void {
+    try {
+        if (typeof jotai.getDefaultStore === 'function') {
+            jotai.getDefaultStore().set(liveBroadcastModeAtom, mode);
+        }
+    } catch {
+        // Safe no-op in partial jotai mock environments
+    }
+}
 
 /**
  * Service to centralize IPC communication with the Projector window.
@@ -9,6 +32,8 @@ export const liveSyncService = {
      * Send a verse to the projector
      */
     showVerse(verse: Verse, secondTranslationId: string | null = null, translationId?: string) {
+        setLiveBroadcastMode('scripture');
+        ipcService.send('projector-command', 'set-app-mode', 'scripture');
         ipcService.send('projector-command', 'show-verse', {
             verse,
             secondTranslationId,
@@ -20,6 +45,8 @@ export const liveSyncService = {
      * Send multiple selected verses to the projector
      */
     showMultiVerses(verses: Verse[], secondTranslationId: string | null = null, translationId?: string) {
+        setLiveBroadcastMode('scripture');
+        ipcService.send('projector-command', 'set-app-mode', 'scripture');
         ipcService.send('projector-command', 'show-multiverses', {
             verses,
             secondTranslationId,
@@ -32,6 +59,9 @@ export const liveSyncService = {
     },
 
     showSlide(slide: ISlide, presentationId?: string, rootPresentationId?: string, navigationParentSlideId?: string | null) {
+        const currentMode = getLiveBroadcastModeSafe();
+        setLiveBroadcastMode(currentMode === 'hymns' ? 'hymns' : 'presentation');
+        ipcService.send('projector-command', 'set-app-mode', 'presentation');
         ipcService.send('projector-command', 'show-slide', { 
             slide, 
             presentationId,
@@ -63,6 +93,7 @@ export const liveSyncService = {
      * Clear the projector screen
      */
     clear() {
+        setLiveBroadcastMode(null);
         ipcService.send('projector-command', 'clear');
     },
 

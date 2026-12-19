@@ -90,7 +90,7 @@ export const BookList: React.FC<BookListProps> = React.memo(({
         )}
       >
         <BookIcon className={cn("w-4 h-4 shrink-0", isActive ? "scale-110" : "opacity-40")} />
-        <span className="truncate flex-1">
+        <span className="truncate flex-1 min-w-0">
           <SearchHighlight text={getBookName(book.bookId, lang)} query={searchQuery} />
         </span>
         {isActive && <ChevronRight className="w-3.5 h-3.5 opacity-50" />}
@@ -113,4 +113,3 @@ export const BookList: React.FC<BookListProps> = React.memo(({
 
 BookList.displayName = 'BookList';
 
-export default BookList;

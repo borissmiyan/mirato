@@ -121,6 +121,17 @@ export const createPresentationSlice: PresentationSliceCreator = (set, get) => (
             }
         }
 
+        if (get().liveRootPresentationId === presentationId) {
+            get().setLiveSlide(null);
+        }
+        if (get().nestedPresentationsCache[presentationId]) {
+            set((state) => {
+                const nextCache = { ...state.nestedPresentationsCache };
+                delete nextCache[presentationId];
+                return { nestedPresentationsCache: nextCache };
+            });
+        }
+
         if (get().activePresentationId === presentationId) {
             const service = pres.serviceId ? await db.serviceFiles.get(pres.serviceId) : null;
             if (service) {

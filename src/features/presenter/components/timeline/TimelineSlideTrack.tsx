@@ -6,6 +6,7 @@ import {
 } from '@dnd-kit/sortable';
 import { ISlide, IBlock, ITemplate, IPresentationFile, IMediaItem } from '@/core/types';
 import { TimelineDroppableZone } from './TimelineDroppableZone';
+import { TimelineTrackSkeleton, SkeletonOverlay } from '@/app/components/ModeScreenSkeletons';
 import { SortableSlideBlock } from './SortableSlideBlock';
 import { TimelineItem } from './hooks/useTimelineLayout';
 import TrackContainer, { TrackContainerHandle } from './TrackContainer';
@@ -50,6 +51,7 @@ interface TimelineSlideTrackProps {
     children?: React.ReactNode;
     onUserScroll?: () => void;
     disabled?: boolean;
+    isLoading?: boolean;
 }
 
 /**
@@ -90,7 +92,8 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
     audioTrack,
     children,
     onUserScroll,
-    disabled
+    disabled,
+    isLoading = false,
 }) => {
     const handleSelect = React.useCallback((id: string, e?: React.MouseEvent) => {
         const isMod = !!(e?.metaKey || e?.ctrlKey);
@@ -321,6 +324,9 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
                     )}
                 </div>
             </TrackContainer>
+            <SkeletonOverlay show={isLoading} className="flex flex-col">
+                <TimelineTrackSkeleton expanded={Boolean(audioTrack)} />
+            </SkeletonOverlay>
         </div>
     );
 });

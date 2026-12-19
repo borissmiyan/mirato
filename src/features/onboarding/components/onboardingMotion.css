@@ -1,0 +1,199 @@
+/* Mirato Onboarding Wizard — Silky Push Transitions, Savored Stagger & Forager Completion Choreography */
+
+@keyframes mirato-push-in-forward {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mirato-push-in-backward {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mirato-stagger-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Phase 1: Real installed cards glide smoothly from their list rows into the exact center */
+@keyframes mirato-real-card-converge {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, var(--start-y, 0px), 0) scale(1);
+    border-radius: 12px;
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, var(--start-y, 0px), 0) scale(1.015);
+    border-radius: 14px;
+  }
+  78% {
+    opacity: 0.92;
+    transform: translate3d(0, 0px, 0) scaleX(0.32) scaleY(1.18);
+    border-radius: 22px;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0px, 0) scaleX(0.24) scaleY(1.25);
+    border-radius: 24px;
+  }
+}
+
+/* Phase 2: Central rounded square emerges & shakes Forager-style while filling bottom-to-top */
+@keyframes mirato-forager-charge {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg) scale(0.72); }
+  12%  { opacity: 1; transform: translate3d(-2px, 1.5px, 0) rotate(-1.6deg) scale(0.96); }
+  24%  { opacity: 1; transform: translate3d(2.5px, -1.5px, 0) rotate(1.8deg) scale(1.02); }
+  36%  { opacity: 1; transform: translate3d(-3px, -1px, 0) rotate(-2.2deg) scale(1.06); }
+  48%  { opacity: 1; transform: translate3d(3px, 1.5px, 0) rotate(2.2deg) scale(1.1); }
+  60%  { opacity: 1; transform: translate3d(-3.2px, 1.2px, 0) rotate(-2.4deg) scale(1.14); }
+  72%  { opacity: 1; transform: translate3d(2.8px, -1.8px, 0) rotate(2deg) scale(1.18); }
+  85%  { opacity: 1; transform: translate3d(-1.8px, 1px, 0) rotate(-1.2deg) scale(1.21); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1.24); }
+}
+
+/* Solid accent fill rising bottom-to-top inside the charging square */
+@keyframes mirato-forager-fill {
+  0% {
+    transform: scaleY(0);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+/* Phase 3: Badge rises smoothly into the centered hero stack and locks down with eased crispness */
+@keyframes mirato-badge-lock {
+  0% {
+    transform: translate3d(0, 44px, 0) scale(1.3);
+  }
+  56% {
+    transform: translate3d(0, 0, 0) scale(1.18);
+  }
+  80% {
+    transform: translate3d(0, 0, 0) scale(0.94);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Crisp SVG checkmark stroke draw */
+@keyframes mirato-check-draw {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* Masked upward text reveal */
+@keyframes mirato-mask-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Bottom buttons smooth fade-in */
+@keyframes mirato-buttons-fade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mirato-step-forward {
+  animation: mirato-push-in-forward 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mirato-step-backward {
+  animation: mirato-push-in-backward 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mirato-stagger-item {
+  animation: mirato-stagger-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mirato-real-card-converge {
+  animation: mirato-real-card-converge 960ms cubic-bezier(0.32, 0.04, 0.18, 1) both;
+}
+
+.mirato-forager-charge {
+  animation: mirato-forager-charge 780ms cubic-bezier(0.4, 0, 0.2, 1) 660ms both;
+}
+
+.mirato-forager-fill {
+  transform-origin: bottom center;
+  animation: mirato-forager-fill 680ms cubic-bezier(0.22, 1, 0.36, 1) 700ms both;
+}
+
+.mirato-badge-lock {
+  animation: mirato-badge-lock 760ms cubic-bezier(0.45, 0, 0.15, 1) both;
+}
+
+.mirato-check-path {
+  stroke-dasharray: 34;
+  stroke-dashoffset: 0;
+  animation: mirato-check-draw 420ms cubic-bezier(0.22, 1, 0.36, 1) 960ms both;
+}
+
+.mirato-mask-rise-title {
+  animation: mirato-mask-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.mirato-mask-rise-sub {
+  animation: mirato-mask-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both;
+}
+
+.mirato-buttons-fade {
+  animation: mirato-buttons-fade 580ms cubic-bezier(0.22, 1, 0.36, 1) 620ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mirato-step-forward,
+  .mirato-step-backward,
+  .mirato-stagger-item,
+  .mirato-real-card-converge,
+  .mirato-forager-charge,
+  .mirato-forager-fill,
+  .mirato-badge-lock,
+  .mirato-check-path,
+  .mirato-mask-rise-title,
+  .mirato-mask-rise-sub,
+  .mirato-buttons-fade {
+    animation: none !important;
+  }
+}

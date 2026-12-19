@@ -52,7 +52,3 @@ export const CanvasSmartGuides: React.FC<CanvasSmartGuidesProps> = memo(({ guide
 });
 
 CanvasSmartGuides.displayName = 'CanvasSmartGuides';
-export default CanvasSmartGuides;
-
-
-

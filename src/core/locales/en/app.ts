@@ -37,8 +37,8 @@ export default {
     "media_bins": "Media Bins",
     "new_media_bin": "New Media Bin",
     "configure_media_bins": "Create bins to organize local media",
-    "wireless_display": "AirDeck",
-    "wireless_display_title": "AirDeck",
+    "wireless_display": "MiraShare",
+    "wireless_display_title": "MiraShare",
     "wireless_display_subtitle": "Wireless Cast & Screen Stream",
     "tab_deck_cast": "Presentation",
     "tab_deck_cast_desc": "Native 4K slide launch",
@@ -93,5 +93,8 @@ export default {
     "live_on_projector": "Live on Projector",
     "deck_cast_title": "Presentation Cast",
     "deck_cast_desc": "Launch presentation directly on remote projector with zero latency and clean 4K vector slides.",
-    "slide_nav_hint": "Control slides from this laptop — updates appear synchronously on projector."
+    "slide_nav_hint": "Control slides from this laptop — updates appear synchronously on projector.",
+    "live_mode_desync_tooltip": "Live now: {{mode}} • Press Enter to switch broadcast",
+    "select_translation": "Select Translation",
+    "search_themes": "Search theme..."
 };

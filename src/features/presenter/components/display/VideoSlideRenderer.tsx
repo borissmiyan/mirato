@@ -374,7 +374,7 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
               {mediaMetadata?.name && (
                 <div className="flex items-center gap-4 -mb-2">
                   <div className="px-3 py-1 rounded-xl bg-accent/20 border border-accent/30 text-accent text-[12px] font-black uppercase tracking-wider">Video</div>
-                  <span className="text-2xl font-bold text-stone-100 truncate flex-1 uppercase tracking-tight font-mono">{mediaMetadata.name}</span>
+                  <span className="text-2xl font-bold text-stone-100 truncate flex-1 uppercase tracking-tight font-mono min-w-0">{mediaMetadata.name}</span>
                 </div>
               )}
 
@@ -384,8 +384,8 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
                 className={cn("group w-full h-3 bg-white/10 rounded-full cursor-pointer relative overflow-visible transition-all", isDraggingScrubber ? "h-4" : "hover:h-4")}
                 onMouseDown={handleScrubberMouseDown}
               >
-                <div className="absolute inset-y-0 left-0 bg-white/15 rounded-full transition-[width] duration-300 ease-out" style={{ width: `${bufferedFraction * 100}%` }} />
-                <div className="absolute inset-y-0 left-0 bg-accent rounded-full transition-[width] duration-150 ease-out" style={{ width: `${progressFraction * 100}%` }} />
+                <div className="absolute inset-0 bg-white/15 rounded-full origin-left transition-transform duration-300 ease-out" style={{ transform: `scaleX(${bufferedFraction})` }} />
+                <div className="absolute inset-0 bg-accent rounded-full origin-left transition-transform duration-150 ease-out" style={{ transform: `scaleX(${progressFraction})` }} />
                 <div
                   className={cn(
                     "absolute top-1/2 -translate-y-1/2 w-6 h-6 bg-accent rounded-full shadow-lg ring-2 ring-black/30 transition-all z-10",
@@ -406,7 +406,6 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
                   {isPlaying ? <Pause className="w-10 h-10" /> : <Play className="w-10 h-10 ml-1" />}
                 </button>
 
-                {/* Time display — large mono text */}
                 <div className="font-mono font-bold tabular-nums shrink-0 min-w-[160px]">
                   <span className="text-2xl text-stone-100">{formatTime(displayCurrentTime)}</span>
                   <span className="text-xl text-stone-600 mx-2">/</span>
@@ -415,7 +414,6 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
 
                 <div className="flex-1" />
 
-                {/* Speed */}
                 <div className="relative">
                   <button
                     ref={speedButtonRef}
@@ -439,7 +437,6 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
 
                 <div className="w-px h-10 bg-white/10 shrink-0" />
 
-                {/* Volume */}
                 <div className="flex items-center gap-4">
                   <button
                     type="button"
@@ -457,17 +454,11 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
                   {/* audit-ignore: event propagation boundary */}
                   <div className="w-32" onClick={(e) => e.stopPropagation()}>
                     <Slider
-                      mode="track"
-                      min={0}
-                      max={1}
-                      step={0.01}
+                      mode="track" min={0} max={1} step={0.01}
                       value={localPreviewMuted ? 0 : localPreviewVolume}
                       onChange={(val) => {
                         setLocalPreviewVolume(val);
-                        if (val > 0 && localPreviewMuted) {
-                          setLocalPreviewMuted(false);
-                          actions.setMuted(false);
-                        }
+                        if (val > 0 && localPreviewMuted) { setLocalPreviewMuted(false); actions.setMuted(false); }
                         actions.setVolume(val);
                       }}
                     />
@@ -477,22 +468,13 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
             </div>
           </div>
 
-          {/* Speed menu — Portal-based */}
           {showSpeedMenu && createPortal(
-            <div
-              className="fixed bg-stone-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl py-2 min-w-[140px] z-9999 animate-in fade-in zoom-in-95 duration-150"
-              style={{ bottom: menuPosition.bottom, right: menuPosition.right }}
-            >
+            <div className="fixed bg-stone-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl py-2 min-w-[140px] z-9999 animate-in fade-in zoom-in-95 duration-150" style={{ bottom: menuPosition.bottom, right: menuPosition.right }}>
               <div className="px-4 py-2 border-b border-white/5 mb-1">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500">{t('playback_speed', 'Speed')}</span>
               </div>
               {SPEED_OPTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => { actions.setSpeed(s); setShowSpeedMenu(false); }}
-                  className={cn("w-full px-4 py-2 text-left text-sm font-medium transition-colors cursor-pointer block", s === settings.speed ? "text-accent bg-accent/10" : "text-stone-400 hover:text-white hover:bg-white/5")}
-                >
+                <button key={s} type="button" onClick={() => { actions.setSpeed(s); setShowSpeedMenu(false); }} className={cn("w-full px-4 py-2 text-left text-sm font-medium transition-colors cursor-pointer block", s === settings.speed ? "text-accent bg-accent/10" : "text-stone-400 hover:text-white hover:bg-white/5")}>
                   {s}x
                 </button>
               ))}

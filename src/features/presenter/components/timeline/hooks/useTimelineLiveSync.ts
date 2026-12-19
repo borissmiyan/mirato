@@ -4,7 +4,7 @@ import { ICanvasSlide, INestedSlide, IPresentationFile, ISlide } from '@/core/ty
 import { TimelineItem } from './useTimelineLayout';
 import { LiveSyncService } from '@/core/services/liveSyncService';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
-import { hasPendingLiveUpdateAtom, liveUpdateTriggerAtom } from '@/core/store/liveSyncAtoms';
+import { hasPendingLiveUpdateAtom, liveBroadcastModeAtom, liveUpdateTriggerAtom } from '@/core/store/liveSyncAtoms';
 import { isEqual } from '@/core/utils/isEqual';
 
 interface UseTimelineLiveSyncProps {
@@ -36,7 +36,9 @@ export function useTimelineLiveSync({
     visualTimeline,
 }: UseTimelineLiveSyncProps) {
     const liveNavigationParentSlideId = usePresentationStore(s => s.liveNavigationParentSlideId);
+    const liveRootPresentationId = usePresentationStore(s => s.liveRootPresentationId);
     const liveUpdateTrigger = useAtomValue(liveUpdateTriggerAtom);
+    const liveBroadcastMode = useAtomValue(liveBroadcastModeAtom);
     const setHasPendingLiveUpdate = useSetAtom(hasPendingLiveUpdateAtom);
 
     const lastSentLiveRef = useRef<{
@@ -47,14 +49,22 @@ export function useTimelineLiveSync({
         trigger: number;
     } | null>(null);
 
-    // Sync Live slide to projector (staged edits for currently live slide)
+    // Sync Live slide to projector (staged edits for currently live slide & background Cmd+Arrows from Scripture mode)
     useEffect(() => {
-        if (appMode !== 'presentation' && appMode !== 'hymns') {
+        // Outside presentation/hymns mode, only stay active if a presentation slide is currently live in background
+        if (appMode !== 'presentation' && appMode !== 'hymns' && !liveSlideId) {
             lastSentLiveRef.current = null;
             setHasPendingLiveUpdate(false);
             return;
         }
+
         if (!liveSlideId) {
+            // Never clear an active Scripture broadcast when switching into Presentations
+            if (liveBroadcastMode === 'scripture') {
+                lastSentLiveRef.current = null;
+                setHasPendingLiveUpdate(false);
+                return;
+            }
             if (lastSentLiveRef.current?.slideId !== null) {
                 LiveSyncService.clear();
                 lastSentLiveRef.current = { slideId: null, trigger: liveUpdateTrigger };
@@ -67,10 +77,10 @@ export function useTimelineLiveSync({
             ? selectedPresentation
             : activePresentation;
 
-        // Match liveSlideId using liveNavigationParentSlideId (never preview's navigationParentSlideId)
+        // Match liveSlideId using liveNavigationParentSlideId (never match a nested item when live is on a root slide)
         const liveItem = visualTimeline.find(item =>
             item.id === liveSlideId &&
-            (liveNavigationParentSlideId ? item.parentSlideId === liveNavigationParentSlideId : true)
+            (liveNavigationParentSlideId ? item.parentSlideId === liveNavigationParentSlideId : !item.parentSlideId)
         );
 
         let targetSlide = liveItem?.slide;
@@ -157,7 +167,7 @@ export function useTimelineLiveSync({
                 trigger: liveUpdateTrigger,
             };
             setHasPendingLiveUpdate(false);
-            LiveSyncService.showSlide(targetSlide, targetPresId, activePresentationId || undefined, targetParentId);
+            LiveSyncService.showSlide(targetSlide, targetPresId, liveRootPresentationId || activePresentationId || undefined, targetParentId);
             return;
         }
 
@@ -173,7 +183,9 @@ export function useTimelineLiveSync({
         visualTimeline,
         appMode,
         liveNavigationParentSlideId,
+        liveRootPresentationId,
         liveUpdateTrigger,
+        liveBroadcastMode,
         setHasPendingLiveUpdate,
     ]);
 }

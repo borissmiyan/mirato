@@ -243,9 +243,11 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
         },
     });
 
-    if (!hiddenPrewarm && process.platform === 'darwin') {
-        projectorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false, skipTransformProcessType: true });
-        projectorWindow.setAlwaysOnTop(true, 'screen-saver');
+    if (!hiddenPrewarm) {
+        if (process.platform === 'darwin') {
+            projectorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false, skipTransformProcessType: true });
+            projectorWindow.setAlwaysOnTop(true, 'screen-saver');
+        }
         projectorWindow.setBounds({
             x: targetDisplay.bounds.x,
             y: targetDisplay.bounds.y,

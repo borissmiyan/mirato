@@ -21,7 +21,9 @@ import { migrateFromEkklesienterIfNeeded } from './migration/ekklesienterMigrati
 import {
     appendStartupLog,
     buildSafeModeRelaunchArgs,
+    clearGpuBootPending,
     configureGpuAcceleration,
+    markGpuBootPending,
     writeGpuSafeModeMarker,
 } from './startup/gpuResilience';
 
@@ -103,6 +105,7 @@ app.on('web-contents-created', (_event, contents) => {
         const mainWin = getMainWindow();
         if (mainWin && !mainWin.isDestroyed() && mainWin.webContents.id === contents.id) {
             hasMainWindowLoaded = true;
+            clearGpuBootPending(startupUserDataDir);
             appendStartupLog(startupUserDataDir, '[Startup] Main window finished loading successfully');
         }
     });
@@ -150,6 +153,16 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
     app.quit();
 } else {
+    if (!gpuConfig.safeMode) {
+        // Persist boot sentinel before creating any GPU-backed BrowserWindow.
+        // Cleared on main window `did-finish-load` or normal `before-quit`.
+        // If a native GPU/compositor crash kills the process first, the next launch detects this file
+        // and automatically switches to software rendering (`gpu-safe-mode.json`).
+        markGpuBootPending(startupUserDataDir, app.getVersion());
+    }
+    app.on('before-quit', () => {
+        clearGpuBootPending(startupUserDataDir);
+    });
     app.on('second-instance', restoreOrCreateMainWindow);
     app.on('activate', restoreOrCreateMainWindow);
 }

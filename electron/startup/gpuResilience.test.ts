@@ -5,10 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     appendStartupLog,
     buildSafeModeRelaunchArgs,
+    clearGpuBootPending,
     clearGpuSafeModeMarker,
     configureGpuAcceleration,
+    getGpuBootPendingPath,
     getGpuSafeModePath,
     getStartupLogPath,
+    hasGpuBootPending,
+    markGpuBootPending,
     readGpuSafeModeMarker,
     writeGpuSafeModeMarker,
     type GpuAppLike,
@@ -47,16 +51,30 @@ describe('gpuResilience (AMD/Intel/NVIDIA Windows GPU safety & startup.log)', ()
         fs.rmSync(tempDir, { recursive: true, force: true });
     });
 
-    it('respects Chromium GPU blocklist on Windows (no ignore-gpu-blocklist) while keeping video decode enabled', () => {
+    it('uses clean Chromium GPU defaults on Windows (no ignore-gpu-blocklist or forced flags)', () => {
         const appMock = createMockApp(tempDir);
         const res = configureGpuAcceleration(appMock, 'win32', ['Mirato.exe']);
 
         expect(res.safeMode).toBe(false);
         expect(appMock.hwDisabled).toBe(false);
-        expect(appMock.switches).toContain('enable-accelerated-video-decode');
-        expect(appMock.switches).not.toContain('ignore-gpu-blocklist');
-        expect(appMock.switches).not.toContain('enable-gpu-rasterization');
+        expect(appMock.switches).toEqual([]);
         expect(fs.existsSync(getStartupLogPath(tempDir))).toBe(true);
+    });
+
+    it('auto-switches to software rendering if previous launch left gpu-boot-pending.json (native crash)', () => {
+        markGpuBootPending(tempDir, '2.4.6');
+        expect(hasGpuBootPending(tempDir)).toBe(true);
+
+        const appMock = createMockApp(tempDir);
+        const res = configureGpuAcceleration(appMock, 'win32', ['Mirato.exe']);
+
+        expect(res.safeMode).toBe(true);
+        expect(res.reason).toBe('native-startup-crash');
+        expect(appMock.hwDisabled).toBe(true);
+        expect(fs.existsSync(getGpuBootPendingPath(tempDir))).toBe(false);
+        expect(readGpuSafeModeMarker(tempDir)?.reason).toBe('native-startup-crash');
+
+        clearGpuBootPending(tempDir);
     });
 
     it('keeps Metal GPU rasterization flags on macOS', () => {

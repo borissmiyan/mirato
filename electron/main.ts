@@ -18,6 +18,12 @@ import { registerFontHandlers } from './ipc/fontHandlers';
 import { registerFileSystemHandlers } from './ipc/fileSystemHandlers';
 import { registerMediaHandlers, MEDIA_AUDIO_DIR, MEDIA_VIDEOS_DIR, MEDIA_IMAGES_DIR } from './ipc/mediaHandlers';
 import { migrateFromEkklesienterIfNeeded } from './migration/ekklesienterMigration';
+import {
+    appendStartupLog,
+    buildSafeModeRelaunchArgs,
+    configureGpuAcceleration,
+    writeGpuSafeModeMarker,
+} from './startup/gpuResilience';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -25,10 +31,82 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // audit-ignore: Node.js main process environment
 process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
 
-// Hardware acceleration & GPU video decoding flags for 4K/1080p 60fps presentation playback
-app.commandLine.appendSwitch('enable-accelerated-video-decode');
-app.commandLine.appendSwitch('enable-gpu-rasterization');
-app.commandLine.appendSwitch('ignore-gpu-blocklist');
+// Configure GPU acceleration safely for AMD, Intel & NVIDIA (respects Chromium GPU blocklist on Windows/Linux
+// and automatically falls back to software rendering if a startup GPU crash was recorded)
+const gpuConfig = configureGpuAcceleration(app);
+const startupUserDataDir = app.getPath('userData');
+let hasMainWindowLoaded = false;
+let gpuCrashCount = 0;
+let isRelaunchingForSafeMode = false;
+
+const triggerGpuSafeModeFallback = (reason: string, exitCode?: number): void => {
+    appendStartupLog(
+        startupUserDataDir,
+        `[GPU] Crash detected (reason=${reason}, exitCode=${exitCode ?? 'n/a'}, safeMode=${gpuConfig.safeMode}, loaded=${hasMainWindowLoaded})`
+    );
+    if (gpuConfig.safeMode || isRelaunchingForSafeMode) {
+        return;
+    }
+    isRelaunchingForSafeMode = true;
+    writeGpuSafeModeMarker(startupUserDataDir, {
+        enabledAt: new Date().toISOString(),
+        reason,
+        exitCode,
+        appVersion: app.getVersion(),
+    });
+    const relaunchArgs = buildSafeModeRelaunchArgs(process.argv);
+    appendStartupLog(
+        startupUserDataDir,
+        `[GPU] Persisted gpu-safe-mode.json and relaunching with software rendering: ${JSON.stringify(relaunchArgs)}`
+    );
+    app.relaunch({ args: relaunchArgs });
+    app.exit(0);
+};
+
+app.on('child-process-gone', (_event, details) => {
+    appendStartupLog(
+        startupUserDataDir,
+        `[ChildProcessGone] type=${details.type} reason=${details.reason} exitCode=${details.exitCode} serviceName=${details.serviceName || ''}`
+    );
+    if (details.type === 'GPU' && details.reason !== 'clean-exit') {
+        gpuCrashCount += 1;
+        if (!hasMainWindowLoaded || gpuCrashCount >= 2) {
+            triggerGpuSafeModeFallback(`gpu-${details.reason}`, details.exitCode);
+        }
+    }
+});
+
+app.on('render-process-gone', (_event, _webContents, details) => {
+    appendStartupLog(
+        startupUserDataDir,
+        `[RenderProcessGone] reason=${details.reason} exitCode=${details.exitCode} loaded=${hasMainWindowLoaded}`
+    );
+    if (!hasMainWindowLoaded && details.reason !== 'clean-exit') {
+        triggerGpuSafeModeFallback(`renderer-${details.reason}`, details.exitCode);
+    }
+});
+
+app.on('web-contents-created', (_event, contents) => {
+    contents.on('did-fail-load', (_e, errorCode, errorDescription, validatedURL) => {
+        appendStartupLog(
+            startupUserDataDir,
+            `[WebContents] did-fail-load code=${errorCode} desc="${errorDescription}" url="${validatedURL}"`
+        );
+    });
+    contents.on('preload-error', (_e, preloadPath, error) => {
+        appendStartupLog(
+            startupUserDataDir,
+            `[WebContents] preload-error path="${preloadPath}" error="${error?.message || String(error)}"`
+        );
+    });
+    contents.once('did-finish-load', () => {
+        const mainWin = getMainWindow();
+        if (mainWin && !mainWin.isDestroyed() && mainWin.webContents.id === contents.id) {
+            hasMainWindowLoaded = true;
+            appendStartupLog(startupUserDataDir, '[Startup] Main window finished loading successfully');
+        }
+    });
+});
 
 // Register custom protocol as privileged before app is ready
 protocol.registerSchemesAsPrivileged([
@@ -102,13 +180,19 @@ app.whenReady().then(() => {
     // Global uncaught error logging for Main Process
     process.on('uncaughtException', (error) => {
         console.error('CRITICAL MAIN PROCESS ERROR:', error);
+        appendStartupLog(startupUserDataDir, `[UncaughtException] ${error?.stack || error?.message || String(error)}`);
     });
 
     process.on('unhandledRejection', (reason) => {
         console.error('UNHANDLED MAIN PROCESS REJECTION:', reason);
+        appendStartupLog(startupUserDataDir, `[UnhandledRejection] ${reason instanceof Error ? (reason.stack || reason.message) : String(reason)}`);
     });
 
     console.log('Main Process: Error Logging Initialized');
+    appendStartupLog(
+        startupUserDataDir,
+        `[Startup] App ready (version=${app.getVersion()}, electron=${process.versions.electron}, platform=${process.platform}, arch=${process.arch}, safeGpu=${gpuConfig.safeMode})`
+    );
 
     // Grant local-fonts permission automatically
     session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {

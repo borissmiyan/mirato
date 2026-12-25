@@ -97,5 +97,20 @@ for (const bDir of bundledDirs) {
     }
 }
 
+// 4. Инвариант Windows GPU Resilience (защита AMD/Intel/NVIDIA от краша при старте)
+const mainSrcPath = path.join(ROOT_DIR, 'electron', 'main.ts');
+if (fs.existsSync(mainSrcPath)) {
+    const mainSrc = fs.readFileSync(mainSrcPath, 'utf-8');
+    if (mainSrc.includes("appendSwitch('ignore-gpu-blocklist')")) {
+        console.error('❌ [Electron Smoke Gate] В electron/main.ts запрещён безусловный ignore-gpu-blocklist (ломает запуск на Windows с Intel/AMD/NVIDIA драйверами). Используйте configureGpuAcceleration().');
+        process.exit(1);
+    }
+    if (!mainSrc.includes('configureGpuAcceleration') || !mainSrc.includes('child-process-gone')) {
+        console.error('❌ [Electron Smoke Gate] В electron/main.ts отсутствуют configureGpuAcceleration() или обработчик child-process-gone для GPU safe-mode.');
+        process.exit(1);
+    }
+    console.log('  ✅ Windows GPU Resilience (AMD/Intel/NVIDIA blocklist + auto safe-mode + startup.log) подтверждён.');
+}
+
 console.log('✅ [Electron Smoke Gate] Все проверки артефактов Electron успешно пройдены (0 ошибок).');
 process.exit(0);

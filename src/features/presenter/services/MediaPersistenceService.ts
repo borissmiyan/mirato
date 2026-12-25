@@ -65,6 +65,28 @@ export class MediaPersistenceService {
         let resolvedPath = sourcePath || hash;
         let blobToStore: Blob | undefined = processedBlob;
 
+        // Persist images to permanent disk storage (<userData>/media/images) in Electron
+        // so images survive IndexedDB resets just like videos and audio.
+        if (type === 'image' && IpcService.isElectron()) {
+            try {
+                const ext = processedBlob.type === 'image/webp'
+                    ? 'webp'
+                    : processedBlob.type === 'image/svg+xml'
+                        ? 'svg'
+                        : (sourcePath ? (sourcePath.split('.').pop() || 'webp') : 'webp');
+                const savedPath = await IpcService.invoke<string>('media:save-image-blob', {
+                    hash,
+                    ext,
+                    buffer: await processedBlob.arrayBuffer()
+                });
+                if (savedPath) {
+                    resolvedPath = savedPath;
+                }
+            } catch (err) {
+                console.warn('[MediaPersistenceService] Failed to persist image to disk, keeping blob in DB:', err);
+            }
+        }
+
         // If it is a video and we are running in Electron, persist to disk instead of IndexedDB Blob
         if (type === 'video' && IpcService.isElectron()) {
             try {
@@ -217,6 +239,12 @@ export class MediaPersistenceService {
                 } catch (err) {
                     console.warn('[MediaPersistenceService] Failed to remove audio file from disk:', err);
                 }
+            } else if (item.type === 'image') {
+                try {
+                    await IpcService.invoke('media:delete-image-file', item.path);
+                } catch (err) {
+                    console.warn('[MediaPersistenceService] Failed to remove image file from disk:', err);
+                }
             }
         }
     }
@@ -246,6 +274,12 @@ export class MediaPersistenceService {
                             await IpcService.invoke('media:delete-audio-file', item.path);
                         } catch (err) {
                             console.warn('[MediaPersistenceService] Failed to remove audio file from disk:', err);
+                        }
+                    } else if (item.type === 'image') {
+                        try {
+                            await IpcService.invoke('media:delete-image-file', item.path);
+                        } catch (err) {
+                            console.warn('[MediaPersistenceService] Failed to remove image file from disk:', err);
                         }
                     }
                 }

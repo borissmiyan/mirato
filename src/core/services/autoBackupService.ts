@@ -4,6 +4,7 @@ import type {
     IAudioScope,
     ILogoEntry,
     IMediaBin,
+    IMediaItem,
     IPresentationBin,
     IPresentationFile,
     IServiceFile,
@@ -31,6 +32,8 @@ export interface BackupRestoreResult {
     audioScopesCount: number;
 }
 
+type MediaPoolBackupItem = Omit<IMediaItem, 'data'>;
+
 interface BackupPayload {
     version?: string;
     createdAt?: string;
@@ -40,6 +43,7 @@ interface BackupPayload {
         audioScopes?: IAudioScope[];
         presentationBins?: IPresentationBin[];
         mediaBins?: IMediaBin[];
+        mediaPool?: MediaPoolBackupItem[];
         templates?: ITemplate[];
         logos?: ILogoEntry[];
         settings?: Array<{ key: string; value: unknown }>;
@@ -119,6 +123,7 @@ export class AutoBackupService {
                 audioScopes,
                 presentationBins,
                 mediaBins,
+                rawMediaPool,
                 templates,
                 logos,
                 settings,
@@ -130,12 +135,15 @@ export class AutoBackupService {
                 typeof db.audioScopes?.toArray === 'function' ? db.audioScopes.toArray() : Promise.resolve([]),
                 typeof db.presentationBins?.toArray === 'function' ? db.presentationBins.toArray() : Promise.resolve([]),
                 typeof db.mediaBins?.toArray === 'function' ? db.mediaBins.toArray() : Promise.resolve([]),
+                typeof db.mediaPool?.toArray === 'function' ? db.mediaPool.toArray() : Promise.resolve([]),
                 db.templates.toArray(),
                 db.logos.toArray(),
                 db.settings.toArray(),
                 db.hymnThemes.toArray(),
                 db.hymnStableIdMap.toArray(),
             ]);
+
+            const mediaPool: MediaPoolBackupItem[] = rawMediaPool.map(({ data: _blob, ...meta }) => meta);
 
             // Never overwrite rotation with an empty snapshot when DB has zero user data
             if (services.length === 0 && presentations.length === 0) {
@@ -144,7 +152,7 @@ export class AutoBackupService {
             }
 
             const payload: BackupPayload = {
-                version: '2.1',
+                version: '2.2',
                 createdAt: new Date().toISOString(),
                 tables: {
                     serviceFiles: services,
@@ -152,6 +160,7 @@ export class AutoBackupService {
                     audioScopes,
                     presentationBins,
                     mediaBins,
+                    mediaPool,
                     templates,
                     logos,
                     settings,
@@ -199,6 +208,7 @@ export class AutoBackupService {
         const audioScopes = Array.isArray(tables.audioScopes) ? tables.audioScopes : [];
         const presentationBins = Array.isArray(tables.presentationBins) ? tables.presentationBins : [];
         const mediaBins = Array.isArray(tables.mediaBins) ? tables.mediaBins : [];
+        const mediaPool = Array.isArray(tables.mediaPool) ? tables.mediaPool : [];
         const templates = Array.isArray(tables.templates) ? tables.templates : [];
         const logos = Array.isArray(tables.logos) ? tables.logos : [];
         const hymnThemes = Array.isArray(tables.hymnThemes) ? tables.hymnThemes : [];
@@ -217,6 +227,15 @@ export class AutoBackupService {
         }
         if (mediaBins.length > 0 && typeof db.mediaBins?.bulkPut === 'function') {
             await db.mediaBins.bulkPut(mediaBins);
+        }
+        if (mediaPool.length > 0 && typeof db.mediaPool?.bulkPut === 'function') {
+            const existingMedia = typeof db.mediaPool.toArray === 'function' ? await db.mediaPool.toArray() : [];
+            const existingById = new Map(existingMedia.map((m) => [m.id, m]));
+            const merged = mediaPool.map((item) => {
+                const prev = existingById.get(item.id);
+                return prev?.data ? { ...item, data: prev.data } : item;
+            });
+            await db.mediaPool.bulkPut(merged);
         }
         if (templates.length > 0 && typeof db.templates?.bulkPut === 'function') {
             await db.templates.bulkPut(templates);
@@ -305,9 +324,48 @@ export class AutoBackupService {
     }
 
     /**
+     * Re-indexes permanent disk media files (<userData>/media/{videos,audio,images})
+     * back into `db.mediaPool` whenever IndexedDB lost its media catalog.
+     * Never duplicates existing entries.
+     */
+    public static async reconcileDiskMediaToPool(): Promise<number> {
+        if (!IpcService.isElectron() || typeof db.mediaPool?.bulkPut !== 'function') return 0;
+        try {
+            const diskFiles = await IpcService.invoke<Array<{
+                id: string;
+                name: string;
+                path: string;
+                type: 'video' | 'audio' | 'image';
+                createdAt: number;
+            }>>('media:scan-disk-media');
+            if (!Array.isArray(diskFiles) || diskFiles.length === 0) return 0;
+
+            const existing = typeof db.mediaPool.toArray === 'function' ? await db.mediaPool.toArray() : [];
+            const existingIds = new Set(existing.map((m) => m.id));
+            const missing: IMediaItem[] = diskFiles
+                .filter((f) => f.id && !existingIds.has(f.id))
+                .map((f) => ({
+                    id: f.id,
+                    name: f.name,
+                    path: f.path,
+                    type: f.type,
+                    createdAt: f.createdAt || Date.now(),
+                }));
+
+            if (missing.length === 0) return 0;
+            await db.mediaPool.bulkPut(missing);
+            console.log(`[AutoBackupService] Reconciled ${missing.length} permanent disk media file(s) into mediaPool.`);
+            return missing.length;
+        } catch (err) {
+            console.warn('[AutoBackupService] Failed to reconcile disk media:', err);
+            return 0;
+        }
+    }
+
+    /**
      * Automatically recovers the most recent non-empty backup snapshot if IndexedDB was
      * unexpectedly wiped (e.g. Electron/Chromium upgrade reset) and the user did not
-     * explicitly request a manual DB reset.
+     * explicitly request a manual DB reset. Also reconciles permanent disk media if `mediaPool` is empty.
      */
     public static async autoRecoverIfEmpty(): Promise<BackupRestoreResult | null> {
         if (!IpcService.isElectron()) return null;
@@ -318,12 +376,16 @@ export class AutoBackupService {
                 return null;
             }
 
-            const [services, presentations] = await Promise.all([
+            const [services, presentations, mediaCount] = await Promise.all([
                 db.serviceFiles.toArray(),
                 readUserPresentations(),
+                typeof db.mediaPool?.count === 'function' ? db.mediaPool.count() : Promise.resolve(1),
             ]);
 
             if (services.length > 0 || presentations.length > 0) {
+                if (mediaCount === 0) {
+                    await this.reconcileDiskMediaToPool();
+                }
                 return null;
             }
 
@@ -331,12 +393,19 @@ export class AutoBackupService {
             const bestSnapshot = snapshots.find(
                 (s) => s.servicesCount > 0 || s.presentationsCount > 0
             );
-            if (!bestSnapshot) return null;
+            if (!bestSnapshot) {
+                if (mediaCount === 0) {
+                    await this.reconcileDiskMediaToPool();
+                }
+                return null;
+            }
 
             console.warn(
                 `[AutoBackupService] Empty DB detected on launch. Auto-recovering from ${bestSnapshot.filename} (${bestSnapshot.servicesCount} services, ${bestSnapshot.presentationsCount} presentations)...`
             );
-            return await this.restoreFromSnapshotFile(bestSnapshot.filename);
+            const restored = await this.restoreFromSnapshotFile(bestSnapshot.filename);
+            await this.reconcileDiskMediaToPool();
+            return restored;
         } catch (err) {
             console.error('[AutoBackupService] Auto-recovery failed:', err);
             return null;

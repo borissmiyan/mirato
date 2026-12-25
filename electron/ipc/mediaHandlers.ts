@@ -133,6 +133,57 @@ export function registerMediaHandlers(): void {
         }
     });
 
+    ipcMain.handle('media:save-image-blob', async (_event, { hash, ext, buffer }: { hash: string; ext: string; buffer: ArrayBuffer }) => {
+        try {
+            if (!fs.existsSync(MEDIA_IMAGES_DIR)) {
+                fs.mkdirSync(MEDIA_IMAGES_DIR, { recursive: true });
+            }
+            const cleanExt = (ext || 'webp').replace(/^\./, '').toLowerCase();
+            const targetPath = path.join(MEDIA_IMAGES_DIR, `${hash}.${cleanExt}`);
+            await fs.promises.writeFile(targetPath, Buffer.from(buffer));
+            return targetPath;
+        } catch (err) {
+            console.error('[IPC] media:save-image-blob error:', err);
+            return null;
+        }
+    });
+
+    ipcMain.handle('media:delete-image-file', async (_event, filePath: string) => {
+        try {
+            if (filePath && filePath.startsWith(MEDIA_IMAGES_DIR) && fs.existsSync(filePath)) {
+                await fs.promises.unlink(filePath);
+                return true;
+            }
+            return false;
+        } catch (err) {
+            console.error('[IPC] media:delete-image-file error:', err);
+            return false;
+        }
+    });
+
+    ipcMain.handle('media:scan-disk-media', async () => {
+        const dirs: Array<{ dir: string; type: 'video' | 'audio' | 'image' }> = [
+            { dir: MEDIA_VIDEOS_DIR, type: 'video' },
+            { dir: MEDIA_AUDIO_DIR, type: 'audio' },
+            { dir: MEDIA_IMAGES_DIR, type: 'image' },
+        ];
+        const results: Array<{ id: string; name: string; path: string; type: 'video' | 'audio' | 'image'; createdAt: number }> = [];
+        for (const { dir, type } of dirs) {
+            if (!fs.existsSync(dir)) continue;
+            try {
+                const files = await fs.promises.readdir(dir);
+                for (const file of files) {
+                    if (file.startsWith('.') || file.startsWith('proxy_')) continue;
+                    const fullPath = path.join(dir, file);
+                    const stat = await fs.promises.stat(fullPath).catch(() => null);
+                    if (!stat || !stat.isFile()) continue;
+                    results.push({ id: path.parse(file).name, name: file, path: fullPath, type, createdAt: Math.round(stat.mtimeMs) });
+                }
+            } catch { /* ignore unreadable media dir */ }
+        }
+        return results;
+    });
+
     ipcMain.handle('media:resolve-audio-path', async (_event, { fileId, fileName }: { fileId?: string; fileName?: string }) => {
         try {
             if (!fileId && !fileName) return null;

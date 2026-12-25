@@ -22,6 +22,51 @@ const SAFE_MODE_FILENAME = 'gpu-safe-mode.json';
 const BOOT_PENDING_FILENAME = 'gpu-boot-pending.json';
 const STARTUP_LOG_FILENAME = 'startup.log';
 
+/**
+ * Disposable Chromium/Electron cache and state entries that can become corrupted
+ * across Electron major upgrades or native crashes (causing 0xc0000409 on Windows).
+ * NEVER includes user data (`IndexedDB`, `Local Storage`, `backups`, `media`, `Hymnals`, `hymnal-audio`, `downloaded-bibles`).
+ */
+export const DISPOSABLE_CHROMIUM_CACHES = [
+    'Cache',
+    'Code Cache',
+    'GPUCache',
+    'DawnGraphiteCache',
+    'DawnWebGPUCache',
+    'ShaderCache',
+    'GrShaderCache',
+    'GraphiteDawnCache',
+    'Service Worker',
+    'WidevineCdm',
+    'component_crx_cache',
+    'Session Storage',
+    'Shared Dictionary',
+    'Network Persistent State',
+    'TransportSecurity',
+    'Preferences',
+    'Local State',
+] as const;
+
+/**
+ * Safely removes disposable Chromium caches inside `userDataDir` while strictly preserving
+ * all user databases, backups, media, and hymnals. Returns the list of removed entries.
+ */
+export function purgeCorruptedChromiumCaches(userDataDir: string): string[] {
+    const removed: string[] = [];
+    for (const entry of DISPOSABLE_CHROMIUM_CACHES) {
+        const target = path.join(userDataDir, entry);
+        try {
+            if (fs.existsSync(target)) {
+                fs.rmSync(target, { recursive: true, force: true });
+                removed.push(entry);
+            }
+        } catch {
+            // Best-effort cleanup; locked files are skipped without crashing
+        }
+    }
+    return removed;
+}
+
 export function getStartupLogPath(userDataDir: string): string {
     return path.join(userDataDir, STARTUP_LOG_FILENAME);
 }
@@ -157,19 +202,30 @@ export function configureGpuAcceleration(
 
     const cliDisabled = argv.includes('--disable-gpu') || argv.includes('--safe-gpu');
     const existingMarker = readGpuSafeModeMarker(userDataDir);
-    const previousBootCrashed = !cliDisabled && !existingMarker && hasGpuBootPending(userDataDir);
+    const previousBootCrashed = !cliDisabled && hasGpuBootPending(userDataDir);
 
     if (previousBootCrashed) {
         clearGpuBootPending(userDataDir);
-        writeGpuSafeModeMarker(userDataDir, {
-            enabledAt: new Date().toISOString(),
-            reason: 'native-startup-crash',
-            appVersion: appInstance.getVersion?.(),
-        });
-        appInstance.disableHardwareAcceleration();
+        const purged = purgeCorruptedChromiumCaches(userDataDir);
         appendStartupLog(
             userDataDir,
-            `[GPU] Previous hardware-accelerated launch crashed natively before window load. Switched to software rendering (platform=${platform})`
+            `[Recovery] Previous launch crashed natively before window load. Purged ${purged.length} disposable Chromium cache(s): ${purged.join(', ') || 'none'}`
+        );
+        if (!existingMarker) {
+            writeGpuSafeModeMarker(userDataDir, {
+                enabledAt: new Date().toISOString(),
+                reason: 'native-startup-crash',
+                appVersion: appInstance.getVersion?.(),
+            });
+        }
+        appInstance.disableHardwareAcceleration();
+        if (platform === 'win32') {
+            appInstance.commandLine.appendSwitch('disable-direct-composition');
+            appInstance.commandLine.appendSwitch('disable-gpu-compositing');
+        }
+        appendStartupLog(
+            userDataDir,
+            `[GPU] Switched to software rendering after native startup crash (platform=${platform})`
         );
         return { safeMode: true, reason: 'native-startup-crash' };
     }
@@ -179,6 +235,10 @@ export function configureGpuAcceleration(
             ? 'cli-flag'
             : `persisted-marker:${existingMarker?.reason || 'gpu-crash'}`;
         appInstance.disableHardwareAcceleration();
+        if (platform === 'win32') {
+            appInstance.commandLine.appendSwitch('disable-direct-composition');
+            appInstance.commandLine.appendSwitch('disable-gpu-compositing');
+        }
         appendStartupLog(
             userDataDir,
             `[GPU] Hardware acceleration disabled (safe mode: ${reason}, platform=${platform})`

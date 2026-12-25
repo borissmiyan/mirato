@@ -153,13 +153,12 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
     app.quit();
 } else {
-    if (!gpuConfig.safeMode) {
-        // Persist boot sentinel before creating any GPU-backed BrowserWindow.
-        // Cleared on main window `did-finish-load` or normal `before-quit`.
-        // If a native GPU/compositor crash kills the process first, the next launch detects this file
-        // and automatically switches to software rendering (`gpu-safe-mode.json`).
-        markGpuBootPending(startupUserDataDir, app.getVersion());
-    }
+    // Always persist boot sentinel before creating any BrowserWindow.
+    // Cleared on main window `did-finish-load` or normal `before-quit`.
+    // If a native crash (GPU driver or corrupted Chromium cache) kills the process first,
+    // the next launch detects this file, purges disposable Chromium caches (preserving IndexedDB/backups/media),
+    // and engages software rendering (`gpu-safe-mode.json`).
+    markGpuBootPending(startupUserDataDir, app.getVersion());
     app.on('before-quit', () => {
         clearGpuBootPending(startupUserDataDir);
     });

@@ -13,6 +13,7 @@ import {
     getStartupLogPath,
     hasGpuBootPending,
     markGpuBootPending,
+    purgeCorruptedChromiumCaches,
     readGpuSafeModeMarker,
     writeGpuSafeModeMarker,
     type GpuAppLike,
@@ -61,7 +62,14 @@ describe('gpuResilience (AMD/Intel/NVIDIA Windows GPU safety & startup.log)', ()
         expect(fs.existsSync(getStartupLogPath(tempDir))).toBe(true);
     });
 
-    it('auto-switches to software rendering if previous launch left gpu-boot-pending.json (native crash)', () => {
+    it('auto-switches to software rendering and purges disposable Chromium caches while preserving user data', () => {
+        fs.mkdirSync(path.join(tempDir, 'GPUCache'), { recursive: true });
+        fs.mkdirSync(path.join(tempDir, 'WidevineCdm'), { recursive: true });
+        fs.mkdirSync(path.join(tempDir, 'IndexedDB'), { recursive: true });
+        fs.mkdirSync(path.join(tempDir, 'backups'), { recursive: true });
+        fs.writeFileSync(path.join(tempDir, 'IndexedDB', 'keep.txt'), 'user-presentations');
+        fs.writeFileSync(path.join(tempDir, 'backups', 'mirato-backup-1.json'), '{}');
+
         markGpuBootPending(tempDir, '2.4.6');
         expect(hasGpuBootPending(tempDir)).toBe(true);
 
@@ -71,10 +79,20 @@ describe('gpuResilience (AMD/Intel/NVIDIA Windows GPU safety & startup.log)', ()
         expect(res.safeMode).toBe(true);
         expect(res.reason).toBe('native-startup-crash');
         expect(appMock.hwDisabled).toBe(true);
+        expect(appMock.switches).toContain('disable-direct-composition');
+        expect(appMock.switches).toContain('disable-gpu-compositing');
         expect(fs.existsSync(getGpuBootPendingPath(tempDir))).toBe(false);
         expect(readGpuSafeModeMarker(tempDir)?.reason).toBe('native-startup-crash');
 
+        // Disposable caches removed
+        expect(fs.existsSync(path.join(tempDir, 'GPUCache'))).toBe(false);
+        expect(fs.existsSync(path.join(tempDir, 'WidevineCdm'))).toBe(false);
+        // User data strictly preserved
+        expect(fs.existsSync(path.join(tempDir, 'IndexedDB', 'keep.txt'))).toBe(true);
+        expect(fs.existsSync(path.join(tempDir, 'backups', 'mirato-backup-1.json'))).toBe(true);
+
         clearGpuBootPending(tempDir);
+        expect(purgeCorruptedChromiumCaches(tempDir)).toEqual([]);
     });
 
     it('keeps Metal GPU rasterization flags on macOS', () => {
@@ -94,7 +112,7 @@ describe('gpuResilience (AMD/Intel/NVIDIA Windows GPU safety & startup.log)', ()
         expect(res.safeMode).toBe(true);
         expect(res.reason).toBe('cli-flag');
         expect(appMock.hwDisabled).toBe(true);
-        expect(appMock.switches).toEqual([]);
+        expect(appMock.switches).toEqual(['disable-direct-composition', 'disable-gpu-compositing']);
     });
 
     it('activates software safe mode when gpu-safe-mode.json marker exists from a previous crash', () => {
@@ -111,7 +129,7 @@ describe('gpuResilience (AMD/Intel/NVIDIA Windows GPU safety & startup.log)', ()
         expect(res.safeMode).toBe(true);
         expect(res.reason).toContain('gpu-crashed');
         expect(appMock.hwDisabled).toBe(true);
-        expect(appMock.switches).toEqual([]);
+        expect(appMock.switches).toEqual(['disable-direct-composition', 'disable-gpu-compositing']);
     });
 
     it('clears persisted safe-mode marker when --reset-gpu-safe-mode is passed', () => {

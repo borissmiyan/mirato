@@ -112,5 +112,28 @@ if (fs.existsSync(mainSrcPath)) {
     console.log('  ✅ Windows GPU Resilience (AMD/Intel/NVIDIA blocklist + auto safe-mode + startup.log) подтверждён.');
 }
 
+// 5. Инвариант запрета fs.cpSync в Electron main process (вызывает нативный краш 0xc0000409 в Electron 40 на Windows)
+const scanForCpSync = (dir) => {
+    const violations = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            violations.push(...scanForCpSync(full));
+        } else if (entry.isFile() && /\.(ts|js|cjs|mjs)$/.test(entry.name) && !entry.name.includes('.test.')) {
+            const content = fs.readFileSync(full, 'utf-8');
+            if (/\bfs\.cpSync\s*\(/.test(content)) {
+                violations.push(path.relative(ROOT_DIR, full));
+            }
+        }
+    }
+    return violations;
+};
+const cpSyncViolations = scanForCpSync(path.join(ROOT_DIR, 'electron'));
+if (cpSyncViolations.length > 0) {
+    console.error(`❌ [Electron Smoke Gate] Обнаружен запрещённый вызов fs.cpSync() в Electron: ${cpSyncViolations.join(', ')}. Используйте copyDirSyncSafe() (fs.cpSync вызывает краш 0xc0000409 в Electron 40 на Windows).`);
+    process.exit(1);
+}
+console.log('  ✅ Запрет fs.cpSync() в Electron main process подтверждён (0 нарушений).');
+
 console.log('✅ [Electron Smoke Gate] Все проверки артефактов Electron успешно пройдены (0 ошибок).');
 process.exit(0);

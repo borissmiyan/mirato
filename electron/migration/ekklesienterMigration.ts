@@ -59,6 +59,10 @@ function copyDirectoryRecursiveSync(srcDir: string, destDir: string): { count: n
             count += sub.count;
             bytes += sub.bytes;
         } else if (entry.isFile()) {
+            // Never copy transient LevelDB/Chromium lock files (can trigger native 0xc0000409 on Windows)
+            if (entry.name === 'LOCK' || entry.name.endsWith('.lock')) {
+                continue;
+            }
             // Only copy if destination doesn't exist or size is different
             let shouldCopy = true;
             if (fs.existsSync(destPath)) {

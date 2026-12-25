@@ -27,6 +27,28 @@ export const BUNDLED_TEMPLATES_DIR = resolveBundledDir('bundled-templates');
 export const BUNDLED_HYMNALS_DIR = resolveBundledDir('bundled-hymnals');
 
 /**
+ * Safely copies a directory recursively using only `fs.readdirSync` + `fs.mkdirSync` + `fs.copyFileSync`.
+ * Avoids `fs.cpSync`, which crashes natively with 0xc0000409 in Electron 40's ASAR-patched fs on Windows.
+ */
+export function copyDirSyncSafe(srcDir: string, destDir: string): void {
+    if (!fs.existsSync(srcDir)) return;
+    fs.mkdirSync(destDir, { recursive: true });
+    const entries = fs.readdirSync(srcDir, { withFileTypes: true });
+    for (const entry of entries) {
+        if (entry.isSymbolicLink()) continue;
+        const srcPath = path.join(srcDir, entry.name);
+        const destPath = path.join(destDir, entry.name);
+        if (entry.isDirectory()) {
+            copyDirSyncSafe(srcPath, destPath);
+        } else if (entry.isFile()) {
+            try {
+                fs.copyFileSync(srcPath, destPath);
+            } catch { /* ignore individual copy errors */ }
+        }
+    }
+}
+
+/**
  * Initializes required directories and migrates legacy hymnals to custom/ subfolder.
  */
 export function initHymnDirectoriesAndMigration(): void {
@@ -62,7 +84,7 @@ export function initHymnDirectoriesAndMigration(): void {
                     const destHymnal = path.join(destLangDir, hEntry.name);
                     if (!fs.existsSync(destHymnal)) {
                         try {
-                            fs.cpSync(srcHymnal, destHymnal, { recursive: true });
+                            copyDirSyncSafe(srcHymnal, destHymnal);
                         } catch { /* ignore individual copy errors */ }
                     }
                 }

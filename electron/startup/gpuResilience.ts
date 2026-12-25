@@ -23,9 +23,22 @@ const BOOT_PENDING_FILENAME = 'gpu-boot-pending.json';
 const STARTUP_LOG_FILENAME = 'startup.log';
 
 /**
+ * Maximum consecutive automatic relaunch attempts during startup crash recovery.
+ * Prevents infinite restart loops while ensuring inexperienced users recover automatically.
+ */
+export const MAX_AUTO_RELAUNCH_ATTEMPTS = 5;
+
+export interface GpuBootPendingMarker {
+    startedAt: string;
+    pid: number;
+    appVersion?: string;
+    attempt: number;
+}
+
+/**
  * Disposable Chromium/Electron cache and state entries that can become corrupted
  * across Electron major upgrades or native crashes (causing 0xc0000409 on Windows).
- * NEVER includes user data (`IndexedDB`, `Local Storage`, `backups`, `media`, `Hymnals`, `hymnal-audio`, `downloaded-bibles`).
+ * NEVER includes user data (`IndexedDB`, `Local Storage`, `backups`, `media`, `Hymnals`, `hymnal-audio`, `downloaded-bibles`, `templates`).
  */
 export const DISPOSABLE_CHROMIUM_CACHES = [
     'Cache',
@@ -38,14 +51,47 @@ export const DISPOSABLE_CHROMIUM_CACHES = [
     'GraphiteDawnCache',
     'Service Worker',
     'WidevineCdm',
+    'MediaFoundationWidevineCdm',
     'component_crx_cache',
     'Session Storage',
     'Shared Dictionary',
+    'Network',
     'Network Persistent State',
     'TransportSecurity',
+    'WebStorage',
+    'DIPS',
+    'DIPS-wal',
+    'DIPS-shm',
+    'Cookies',
+    'Cookies-journal',
+    'Trust Tokens',
+    'Trust Tokens-journal',
+    'SharedStorage',
+    'SharedStorage-wal',
+    'shared_proto_db',
+    'VideoDecodeStats',
+    'Crashpad',
     'Preferences',
     'Local State',
 ] as const;
+
+/**
+ * Non-destructively quarantines a corrupted `Local Storage` folder by renaming it
+ * to `Local Storage.corrupted-<timestamp>.bak` so Chromium can recreate a clean
+ * Local Storage without touching `IndexedDB`, `backups`, `media`, `Hymnals`, or `downloaded-bibles`.
+ */
+export function quarantineLocalStorage(userDataDir: string): string | null {
+    const localStoragePath = path.join(userDataDir, 'Local Storage');
+    try {
+        if (!fs.existsSync(localStoragePath)) return null;
+        const backupName = `Local Storage.corrupted-${Date.now()}.bak`;
+        const backupPath = path.join(userDataDir, backupName);
+        fs.renameSync(localStoragePath, backupPath);
+        return backupName;
+    } catch {
+        return null;
+    }
+}
 
 /**
  * Safely removes disposable Chromium caches inside `userDataDir` while strictly preserving
@@ -138,14 +184,41 @@ export function clearGpuSafeModeMarker(userDataDir: string): void {
     }
 }
 
-export function markGpuBootPending(userDataDir: string, appVersion?: string): boolean {
+export function readGpuBootPending(userDataDir: string): GpuBootPendingMarker | null {
+    try {
+        const pendingPath = getGpuBootPendingPath(userDataDir);
+        if (!fs.existsSync(pendingPath)) return null;
+        const raw = fs.readFileSync(pendingPath, 'utf8');
+        const parsed = JSON.parse(raw) as Partial<GpuBootPendingMarker>;
+        return {
+            startedAt: parsed.startedAt || new Date().toISOString(),
+            pid: typeof parsed.pid === 'number' ? parsed.pid : 0,
+            appVersion: parsed.appVersion,
+            attempt: typeof parsed.attempt === 'number' && parsed.attempt >= 1 ? parsed.attempt : 1,
+        };
+    } catch {
+        return {
+            startedAt: new Date().toISOString(),
+            pid: 0,
+            attempt: 1,
+        };
+    }
+}
+
+export function markGpuBootPending(userDataDir: string, appVersion?: string, attempt = 1): boolean {
     try {
         if (!fs.existsSync(userDataDir)) {
             fs.mkdirSync(userDataDir, { recursive: true });
         }
+        const payload: GpuBootPendingMarker = {
+            startedAt: new Date().toISOString(),
+            pid: process.pid,
+            appVersion,
+            attempt: Math.max(1, attempt),
+        };
         fs.writeFileSync(
             getGpuBootPendingPath(userDataDir),
-            JSON.stringify({ startedAt: new Date().toISOString(), pid: process.pid, appVersion }, null, 2),
+            JSON.stringify(payload, null, 2),
             'utf8'
         );
         return true;
@@ -176,6 +249,8 @@ export function hasGpuBootPending(userDataDir: string): boolean {
 export interface GpuConfigResult {
     safeMode: boolean;
     reason: string;
+    attempt: number;
+    quarantinedLocalStorage?: string | null;
 }
 
 /**
@@ -184,8 +259,11 @@ export interface GpuConfigResult {
  * - Supports AMD, Intel, and NVIDIA hardware acceleration natively via Chromium's
  *   built-in driver blocklist on Windows/Linux (NEVER forces `ignore-gpu-blocklist`
  *   on Windows, which causes instant GPU crashes on certain Intel/AMD/hybrid drivers).
- * - Automatically engages software rendering (`app.disableHardwareAcceleration()`)
- *   when `--disable-gpu`, `--safe-gpu`, or a persisted `gpu-safe-mode.json` marker is present.
+ * - Multi-tier native crash self-healing:
+ *   - Attempt 2 (after 1st crash): purges all disposable Chromium caches + engages software GPU.
+ *   - Attempt 3+ (if crash persists even with software GPU): non-destructively quarantines
+ *     corrupted `Local Storage` into `Local Storage.corrupted-<ts>.bak` + purges caches.
+ *   - NEVER touches `IndexedDB`, `backups`, `media`, `Hymnals`, `hymnal-audio`, `downloaded-bibles`, `templates`.
  */
 export function configureGpuAcceleration(
     appInstance: GpuAppLike,
@@ -202,15 +280,30 @@ export function configureGpuAcceleration(
 
     const cliDisabled = argv.includes('--disable-gpu') || argv.includes('--safe-gpu');
     const existingMarker = readGpuSafeModeMarker(userDataDir);
-    const previousBootCrashed = !cliDisabled && hasGpuBootPending(userDataDir);
+    const pendingBoot = !cliDisabled && hasGpuBootPending(userDataDir)
+        ? readGpuBootPending(userDataDir)
+        : null;
 
-    if (previousBootCrashed) {
+    if (pendingBoot) {
+        const nextAttempt = pendingBoot.attempt + 1;
         clearGpuBootPending(userDataDir);
         const purged = purgeCorruptedChromiumCaches(userDataDir);
         appendStartupLog(
             userDataDir,
-            `[Recovery] Previous launch crashed natively before window load. Purged ${purged.length} disposable Chromium cache(s): ${purged.join(', ') || 'none'}`
+            `[Recovery] Previous launch (attempt=${pendingBoot.attempt}) crashed natively before window load. Purged ${purged.length} disposable Chromium cache(s): ${purged.join(', ') || 'none'}`
         );
+
+        let quarantined: string | null = null;
+        if (nextAttempt >= 3 || existingMarker) {
+            quarantined = quarantineLocalStorage(userDataDir);
+            if (quarantined) {
+                appendStartupLog(
+                    userDataDir,
+                    `[Recovery] Tier-2 recovery (attempt=${nextAttempt}): quarantined corrupted Local Storage to "${quarantined}" (IndexedDB/backups/media preserved)`
+                );
+            }
+        }
+
         if (!existingMarker) {
             writeGpuSafeModeMarker(userDataDir, {
                 enabledAt: new Date().toISOString(),
@@ -225,9 +318,14 @@ export function configureGpuAcceleration(
         }
         appendStartupLog(
             userDataDir,
-            `[GPU] Switched to software rendering after native startup crash (platform=${platform})`
+            `[GPU] Switched to software rendering after native startup crash (platform=${platform}, attempt=${nextAttempt}/${MAX_AUTO_RELAUNCH_ATTEMPTS})`
         );
-        return { safeMode: true, reason: 'native-startup-crash' };
+        return {
+            safeMode: true,
+            reason: 'native-startup-crash',
+            attempt: nextAttempt,
+            quarantinedLocalStorage: quarantined,
+        };
     }
 
     if (cliDisabled || existingMarker) {
@@ -243,7 +341,7 @@ export function configureGpuAcceleration(
             userDataDir,
             `[GPU] Hardware acceleration disabled (safe mode: ${reason}, platform=${platform})`
         );
-        return { safeMode: true, reason };
+        return { safeMode: true, reason, attempt: 1 };
     }
 
     // Standard hardware-accelerated path for AMD / Intel / NVIDIA GPUs.
@@ -260,7 +358,7 @@ export function configureGpuAcceleration(
         userDataDir,
         `[GPU] Hardware acceleration enabled (platform=${platform}, blocklist=${platform === 'darwin' ? 'ignored' : 'respected'})`
     );
-    return { safeMode: false, reason: 'hardware-accelerated' };
+    return { safeMode: false, reason: 'hardware-accelerated', attempt: 1 };
 }
 
 /**

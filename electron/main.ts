@@ -19,6 +19,7 @@ import { registerFileSystemHandlers } from './ipc/fileSystemHandlers';
 import { registerMediaHandlers, MEDIA_AUDIO_DIR, MEDIA_VIDEOS_DIR, MEDIA_IMAGES_DIR } from './ipc/mediaHandlers';
 import { migrateFromEkklesienterIfNeeded } from './migration/ekklesienterMigration';
 import {
+    MAX_AUTO_RELAUNCH_ATTEMPTS,
     appendStartupLog,
     buildSafeModeRelaunchArgs,
     clearGpuBootPending,
@@ -26,6 +27,7 @@ import {
     markGpuBootPending,
     writeGpuSafeModeMarker,
 } from './startup/gpuResilience';
+import { spawnNativeCrashWatchdog } from './startup/nativeCrashWatchdog';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -44,9 +46,9 @@ let isRelaunchingForSafeMode = false;
 const triggerGpuSafeModeFallback = (reason: string, exitCode?: number): void => {
     appendStartupLog(
         startupUserDataDir,
-        `[GPU] Crash detected (reason=${reason}, exitCode=${exitCode ?? 'n/a'}, safeMode=${gpuConfig.safeMode}, loaded=${hasMainWindowLoaded})`
+        `[GPU] Crash detected (reason=${reason}, exitCode=${exitCode ?? 'n/a'}, safeMode=${gpuConfig.safeMode}, attempt=${gpuConfig.attempt}/${MAX_AUTO_RELAUNCH_ATTEMPTS}, loaded=${hasMainWindowLoaded})`
     );
-    if (gpuConfig.safeMode || isRelaunchingForSafeMode) {
+    if (isRelaunchingForSafeMode || gpuConfig.attempt >= MAX_AUTO_RELAUNCH_ATTEMPTS) {
         return;
     }
     isRelaunchingForSafeMode = true;
@@ -56,10 +58,12 @@ const triggerGpuSafeModeFallback = (reason: string, exitCode?: number): void => 
         exitCode,
         appVersion: app.getVersion(),
     });
+    // Keep boot-pending marker with current attempt so the next launch increments attempt and escalates recovery tier if needed
+    markGpuBootPending(startupUserDataDir, app.getVersion(), gpuConfig.attempt);
     const relaunchArgs = buildSafeModeRelaunchArgs(process.argv);
     appendStartupLog(
         startupUserDataDir,
-        `[GPU] Persisted gpu-safe-mode.json and relaunching with software rendering: ${JSON.stringify(relaunchArgs)}`
+        `[GPU] Auto-relaunching recovery attempt ${gpuConfig.attempt + 1}/${MAX_AUTO_RELAUNCH_ATTEMPTS}: ${JSON.stringify(relaunchArgs)}`
     );
     app.relaunch({ args: relaunchArgs });
     app.exit(0);
@@ -153,12 +157,27 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
     app.quit();
 } else {
-    // Always persist boot sentinel before creating any BrowserWindow.
+    // 0. Auto-migrate user database, presentations and media from legacy Ekklesienter BEFORE Chromium opens profile storage
+    try {
+        migrateFromEkklesienterIfNeeded();
+    } catch (migErr) {
+        console.error('[Migration] Non-fatal startup migration error:', migErr);
+    }
+
+    // Always persist boot sentinel (with attempt counter) before creating any BrowserWindow.
     // Cleared on main window `did-finish-load` or normal `before-quit`.
-    // If a native crash (GPU driver or corrupted Chromium cache) kills the process first,
-    // the next launch detects this file, purges disposable Chromium caches (preserving IndexedDB/backups/media),
-    // and engages software rendering (`gpu-safe-mode.json`).
-    markGpuBootPending(startupUserDataDir, app.getVersion());
+    // If a native crash (e.g. Windows 0xc0000409) kills the process first, the detached watchdog
+    // automatically relaunches Mirato (up to 5 attempts) while escalating self-healing tiers.
+    markGpuBootPending(startupUserDataDir, app.getVersion(), gpuConfig.attempt);
+    if (app.isPackaged && !process.argv.includes('--smoke-test')) {
+        spawnNativeCrashWatchdog({
+            parentPid: process.pid,
+            userDataDir: startupUserDataDir,
+            execPath: process.execPath,
+            currentAttempt: gpuConfig.attempt,
+            maxAttempts: MAX_AUTO_RELAUNCH_ATTEMPTS,
+        });
+    }
     app.on('before-quit', () => {
         clearGpuBootPending(startupUserDataDir);
     });
@@ -180,13 +199,6 @@ app.on('activate', () => {
 });
 
 app.whenReady().then(() => {
-    // 0. Auto-migrate user database, presentations and media from legacy Ekklesienter before opening windows
-    try {
-        migrateFromEkklesienterIfNeeded();
-    } catch (migErr) {
-        console.error('[Migration] Non-fatal startup migration error:', migErr);
-    }
-
     createMenu();
 
     // Global uncaught error logging for Main Process

@@ -1,36 +1,14 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
-import { BOOK_ORDER } from '@/core/data/bookData';
-import { Verse, ICanvasSlide, ISlide, IPresentationFile, Translation, Book } from '@/core/types';
+import { IPresentationFile } from '@/core/types';
+import {
+  UseBibleSelectionReturn,
+  sortBibleBooks,
+  parseSlideBibleSelection,
+} from './bibleSelectionUtils';
 
-export interface UseBibleSelectionReturn {
-  selectedTranslationId: string;
-  setSelectedTranslationId: React.Dispatch<React.SetStateAction<string>>;
-  secondTranslationId: string | null;
-  setSecondTranslationId: React.Dispatch<React.SetStateAction<string | null>>;
-  selectedBookId: string;
-  setSelectedBookId: React.Dispatch<React.SetStateAction<string>>;
-  selectedChapter: number;
-  setSelectedChapter: React.Dispatch<React.SetStateAction<number>>;
-  selectedVerseNumbers: number[];
-  setSelectedVerseNumbers: React.Dispatch<React.SetStateAction<number[]>>;
-  lastClickedVerseNumber: number | null;
-  setLastClickedVerseNumber: React.Dispatch<React.SetStateAction<number | null>>;
-  insertMode: 'single' | 'multiple';
-  setInsertMode: React.Dispatch<React.SetStateAction<'single' | 'multiple'>>;
-  showSecondTranslation: boolean;
-  setShowSecondTranslation: React.Dispatch<React.SetStateAction<boolean>>;
-  carouselIndex: number;
-  setCarouselIndex: React.Dispatch<React.SetStateAction<number>>;
-  translations: Translation[];
-  sortedBooks: Book[];
-  versesInChapter: Verse[];
-  chaptersCount: number;
-  selectedVerses: Verse[];
-  secondTranslationVerse: Verse | null;
-  secondTranslationVerses: Verse[];
-}
+export type { UseBibleSelectionReturn };
 
 /**
  * Hook to manage the state and data for Bible selection in modals.
@@ -55,15 +33,7 @@ export function useBibleSelection(presentation: IPresentationFile | null | undef
     () => db.books.where('translationId').equals(selectedTranslationId || '').toArray(),
     [selectedTranslationId]
   );
-  const books = useMemo(() => liveBooks || [], [liveBooks]);
-
-  const sortedBooks = useMemo(() => {
-    return [...books].sort((a, b) => {
-      const orderA = BOOK_ORDER.find(o => o.id === a.bookId)?.order || 99;
-      const orderB = BOOK_ORDER.find(o => o.id === b.bookId)?.order || 99;
-      return orderA - orderB;
-    });
-  }, [books]);
+  const sortedBooks = useMemo(() => sortBibleBooks(liveBooks || []), [liveBooks]);
 
   const liveVersesInChapter = useLiveQuery(async () => {
     if (!selectedTranslationId || !selectedBookId) return [];
@@ -124,32 +94,16 @@ export function useBibleSelection(presentation: IPresentationFile | null | undef
   }, [sortedBooks, selectedBookId]);
 
   useEffect(() => {
-    if (!slideId || !presentation?.slides) return;
-    const slide = presentation.slides.find((s: ISlide) => s.id === slideId);
-    if (!slide || slide.type !== 'normal') return;
-
-    const canvasSlide = slide as ICanvasSlide;
-    const vars = canvasSlide.content.variables;
-    if (vars.translationId) setSelectedTranslationId(String(vars.translationId));
-    if (vars.bookId) setSelectedBookId(String(vars.bookId));
-    if (vars.chapter) setSelectedChapter(Number(vars.chapter));
-    if (vars.secondTranslationId) {
-      setSecondTranslationId(String(vars.secondTranslationId));
+    const parsed = parseSlideBibleSelection(presentation, slideId);
+    if (!parsed) return;
+    if (parsed.translationId) setSelectedTranslationId(parsed.translationId);
+    if (parsed.bookId) setSelectedBookId(parsed.bookId);
+    if (parsed.chapter !== undefined) setSelectedChapter(parsed.chapter);
+    if (parsed.secondTranslationId) {
+      setSecondTranslationId(parsed.secondTranslationId);
       setShowSecondTranslation(true);
     }
-    if (vars.verseStart) {
-      const start = Number(vars.verseStart);
-      const end = vars.verseEnd ? Number(vars.verseEnd) : start;
-      const range: number[] = [];
-      for (let i = start; i <= end; i++) range.push(i);
-      setSelectedVerseNumbers(range);
-    } else if (vars.verses) {
-      try {
-        setSelectedVerseNumbers(JSON.parse(String(vars.verses)));
-      } catch {
-        setSelectedVerseNumbers([]);
-      }
-    }
+    if (parsed.verseNumbers) setSelectedVerseNumbers(parsed.verseNumbers);
   }, [slideId, presentation]);
 
   useEffect(() => {

@@ -55,7 +55,7 @@ HymnalStageSkeleton.displayName = 'HymnalStageSkeleton';
  */
 export const HymnalTraySkeleton: React.FC = React.memo(() => (
     <div
-        className="h-[112px] shrink-0 bg-[#141210] flex items-center px-6 gap-3 overflow-hidden"
+        className="h-[112px] shrink-0 bg-[var(--surface-panel)] flex items-center px-6 gap-3 overflow-hidden"
         aria-busy="true"
     >
         {Array.from({ length: TRAY_SKELETON_COUNT }, (_, idx) => (

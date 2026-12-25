@@ -47,7 +47,7 @@ export const BibleSelectionVerseList: React.FC<BibleSelectionVerseListProps> = (
             'group w-full text-left px-3 py-2.5 rounded-xl border transition-colors duration-150 cursor-pointer select-none',
             isSelected
               ? 'bg-stone-800 border-stone-600'
-              : 'bg-[#1f1c1a] border-stone-800/90 hover:bg-[#262320] hover:border-stone-700'
+              : 'bg-[var(--surface-card)] border-stone-800/90 hover:bg-[var(--surface-card-hover)] hover:border-stone-700'
           )}
         >
           <div className="flex items-start gap-2.5">
@@ -82,7 +82,7 @@ export const BibleSelectionVerseList: React.FC<BibleSelectionVerseListProps> = (
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden min-w-0">
-      <div className="px-3.5 py-2.5 border-b border-white/[0.06] flex items-center justify-between bg-[#141210] shrink-0">
+      <div className="px-3.5 py-2.5 border-b border-white/[0.06] flex items-center justify-between bg-[var(--surface-panel)] shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="p-1 bg-accent/20 rounded-lg shrink-0">
             <CustomScriptureStackIcon className="w-3.5 h-3.5 text-accent" />

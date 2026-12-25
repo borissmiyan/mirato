@@ -68,8 +68,8 @@ export const VerseItem = React.memo(({
         isActive
           ? 'bg-stone-800 border-stone-600'
           : isSelected
-            ? 'bg-[#262320] border-stone-700'
-            : 'bg-[#1f1c1a] border-stone-800/90 hover:bg-[#262320] hover:border-stone-700 [.is-dragging_&]:hover:bg-[#1f1c1a] [.is-dragging_&]:hover:border-stone-800/90',
+            ? 'bg-[var(--surface-card-hover)] border-stone-700'
+            : 'bg-[var(--surface-card)] border-stone-800/90 hover:bg-[var(--surface-card-hover)] hover:border-stone-700 [.is-dragging_&]:hover:bg-[var(--surface-card)] [.is-dragging_&]:hover:border-stone-800/90',
       )}
     >
       <div className="flex items-start gap-3 pointer-events-none">

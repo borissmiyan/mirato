@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { IHymnal } from '@/core/types/hymn';
 import { IpcService } from '@/core/services/ipcService';
 import { toast } from '@/core/utils/toast';
-import { hymnLibraryService } from '@/features/hymns/services/hymnLibraryService';
-import { importBibleFromLocalPath } from '@/features/onboarding/services/biblePackImporter';
 import {
     BUILTIN_HYMNAL_AUDIO_CATALOG,
     HymnalAudioPackEntry,
@@ -17,15 +15,13 @@ import {
     mergeAudioCatalogs,
     readCachedRemoteCatalog,
 } from '@/features/hymns/services/hymnalRemoteCatalog';
+import {
+    LyricsPackProgress,
+    notifyCatalogRefresh,
+    syncInstalledPackArtifacts,
+} from './hymnalRemoteCatalogHelpers';
 
-export interface LyricsPackProgress {
-    phase: 'downloading' | 'verifying' | 'extracting' | 'done' | 'error' | 'canceled';
-    percent: number;
-    bytesReceived: number;
-    totalBytes: number;
-    speedBytesPerSec?: number;
-    error?: string;
-}
+export type { LyricsPackProgress };
 
 /**
  * Manages remote hymnal catalog discovery (catalog.json), lyrics pack downloads/updates,
@@ -48,17 +44,8 @@ export function useHymnalRemoteCatalog(
         setIsRefreshing(true);
         try {
             const res = await fetchRemoteHymnalCatalog({ force });
-            if (res.catalog) {
-                setCatalog(res.catalog);
-            }
-            if (force && !res.catalog && res.error) {
-                toast.info(
-                    t('hymnal_catalog_unavailable', 'Каталог пока недоступен'),
-                    t('hymnal_catalog_offline_hint', 'Проверьте подключение к интернету или установите пакет из файла .mrta.')
-                );
-            } else if (force && res.catalog) {
-                toast.success(t('hymnal_catalog_updated', 'Каталог сборников обновлён'));
-            }
+            if (res.catalog) setCatalog(res.catalog);
+            notifyCatalogRefresh(force, res, t);
         } finally {
             setIsRefreshing(false);
         }
@@ -92,12 +79,7 @@ export function useHymnalRemoteCatalog(
         const packId = `lyrics:${entry.id}`;
         setProgressMap(prev => ({
             ...prev,
-            [packId]: {
-                phase: 'downloading',
-                percent: 0,
-                bytesReceived: 0,
-                totalBytes: entry.lyricsPack?.sizeBytes ?? 0,
-            },
+            [packId]: { phase: 'downloading', percent: 0, bytesReceived: 0, totalBytes: entry.lyricsPack?.sizeBytes ?? 0 },
         }));
         try {
             const res = await api.downloadPack({
@@ -109,21 +91,8 @@ export function useHymnalRemoteCatalog(
                 parts: entry.lyricsPack.parts,
             });
             if (res.success) {
-                if (res.installedBiblePaths && res.installedBiblePaths.length > 0) {
-                    for (const biblePath of res.installedBiblePaths) {
-                        await importBibleFromLocalPath(biblePath);
-                    }
-                }
-                if (res.lyricsInstalled) {
-                    await hymnLibraryService.syncFileSystemHymnals();
-                }
-                if (res.audioInstalled && onAudioChanged) {
-                    await onAudioChanged();
-                }
-                toast.success(
-                    t('hymnal_pack_installed', 'Сборник установлен'),
-                    res.name || entry.name
-                );
+                await syncInstalledPackArtifacts(res, onAudioChanged);
+                toast.success(t('hymnal_pack_installed', 'Сборник установлен'), res.name || entry.name);
             } else if (!res.canceled) {
                 toast.error(t('hymnal_pack_download_error', 'Не удалось загрузить сборник'), res.error || '');
             }
@@ -150,21 +119,8 @@ export function useHymnalRemoteCatalog(
         try {
             const res = await api.installFromFile(filter);
             if (res.success) {
-                if (res.installedBiblePaths && res.installedBiblePaths.length > 0) {
-                    for (const biblePath of res.installedBiblePaths) {
-                        await importBibleFromLocalPath(biblePath);
-                    }
-                }
-                if (res.lyricsInstalled) {
-                    await hymnLibraryService.syncFileSystemHymnals();
-                }
-                if (res.audioInstalled && onAudioChanged) {
-                    await onAudioChanged();
-                }
-                toast.success(
-                    t('hymnal_pack_installed', 'Пакет установлен'),
-                    res.name || res.hymnalId || ''
-                );
+                await syncInstalledPackArtifacts(res, onAudioChanged);
+                toast.success(t('hymnal_pack_installed', 'Пакет установлен'), res.name || res.hymnalId || '');
             } else if (!res.canceled) {
                 toast.error(t('hymnal_audio_install_error', 'Не удалось установить архив'), res.error || '');
             }

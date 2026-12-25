@@ -32,6 +32,13 @@ export async function migratePresentationAudioScopes(id: string, pres: IPresenta
                     ...scope,
                     presentationId: id
                 });
+            } else if (existing.presentationId !== id) {
+                // Scope ID belongs to another presentation (e.g. legacy clone) — mint a fresh ID instead of dropping it
+                await db.audioScopes.add({
+                    ...scope,
+                    id: crypto.randomUUID(),
+                    presentationId: id
+                });
             }
         }
     }

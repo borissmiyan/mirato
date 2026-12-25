@@ -10,6 +10,7 @@ import { IServiceFile } from '@/core/types';
 import { db } from '@/core/db';
 import { toast } from '@/core/utils/toast';
 import { getUniqueServiceName, getUniquePresentationName } from '@/core/utils/nameUtils';
+import { clonePresentationWithAudio } from '../../services/presentationCloneService';
 import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
 
 interface ServiceContextMenuProps {
@@ -46,22 +47,22 @@ export const ServiceContextMenu: React.FC<ServiceContextMenuProps> = ({
         for (const presId of contextMenu.service.presentationIds) {
             const originalPres = await db.presentationFiles.get(presId);
             if (originalPres) {
-                const clonePres = structuredClone(originalPres);
-                clonePres.id = crypto.randomUUID();
-                clonePres.serviceId = serviceId;
-                clonePres.createdAt = now;
-                clonePres.updatedAt = now;
-                clonePres.lastOpened = now;
-                
-                if (originalPres.id === contextMenu.service.masterPresentationId) {
-                    clonePres.name = `${newName} (Master)`;
-                    clonePres.isMaster = true;
-                    newMasterPresId = clonePres.id;
-                } else {
-                    clonePres.name = await getUniquePresentationName(originalPres.name);
+                const isMasterPres = originalPres.id === contextMenu.service.masterPresentationId;
+                const cloneName = isMasterPres
+                    ? `${newName} (Master)`
+                    : await getUniquePresentationName(originalPres.name);
+                const cloned = await clonePresentationWithAudio(originalPres.id, {
+                    serviceId,
+                    name: cloneName,
+                    isMaster: isMasterPres,
+                    createdAt: now,
+                    updatedAt: now,
+                    lastOpened: now,
+                });
+                if (cloned) {
+                    if (isMasterPres) newMasterPresId = cloned.id;
+                    duplicatedPresIds.push(cloned.id);
                 }
-                await db.presentationFiles.add(clonePres);
-                duplicatedPresIds.push(clonePres.id);
             }
         }
 

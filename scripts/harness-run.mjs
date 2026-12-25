@@ -23,6 +23,7 @@ const ALL_GATES = [
     'verify-backend-resilience',
     'verify-frontend-isolation',
     'verify-domain-invariants',
+    'verify-presentation-invariants',
     'verify-edge-contracts',
     'verify-db-schema-queries',
     'verify-sync-and-storage',
@@ -68,10 +69,12 @@ export function selectGatesForChangedFiles(changedFiles) {
             selected.add('verify-db-schema-queries');
             selected.add('verify-privacy-and-errors');
             selected.add('verify-domain-invariants');
+            selected.add('verify-presentation-invariants');
         }
         if (f.startsWith('src/')) {
             selected.add('verify-frontend-isolation');
             selected.add('verify-domain-invariants');
+            selected.add('verify-presentation-invariants');
             selected.add('verify-sync-and-storage');
             selected.add('verify-ui-and-i18n-hygiene');
             selected.add('verify-db-schema-queries');

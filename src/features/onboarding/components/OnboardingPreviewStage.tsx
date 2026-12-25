@@ -3,175 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import { CustomHymnStackIcon } from '@/shared/ui';
 import { OnboardingHymnalPreviewPane } from './OnboardingHymnalPreviewPane';
+import { OnboardingBiblePreviewPane } from './OnboardingBiblePreviewPane';
 import { cn } from '@/core/utils/cn';
 import { useContainFit } from '@/core/hooks/useContainFit';
-import { VerseDisplay } from '@/features/presenter/components/bible/VerseDisplay';
-import { DEFAULT_SETTINGS } from '@/features/presenter/store/defaultPresenterSettings';
-import { BUILT_IN_HYMN_THEMES as ALL_HYMN_THEMES, DEFAULT_HYMN_THEME } from '@/features/hymns/services/hymnThemeConstants';
-import type { ICanvasSlide, IHymnSlide, IPresentationFile, PresenterSettings, Verse } from '@/core/types';
+import type { IHymnSlide } from '@/core/types';
 import type {
     RemoteBibleCatalogEntry,
     RemoteHymnalCatalogEntry,
     RemoteHymnalPreview,
     RemoteHymnalPreviewItem,
 } from '@/features/hymns/services/hymnalRemoteCatalog';
-
-interface CuratedSampleVerse {
-    bookId: string;
-    bookName: string;
-    chapter: number;
-    verseNumber: number;
-    text: string;
-}
-
-const CURATED_SAMPLE_VERSES: Record<string, CuratedSampleVerse> = {
-    'rstm-ru': {
-        bookId: 'ISA',
-        bookName: 'Исаия',
-        chapter: 53,
-        verseNumber: 5,
-        text: 'Но Он изъязвлен был за грехи наши и мучим за беззакония наши; наказание мира нашего было на Нём, и ранами Его мы исцелились.',
-    },
-    'rsti-ru': {
-        bookId: 'ISA',
-        bookName: 'Исаия',
-        chapter: 53,
-        verseNumber: 5,
-        text: 'Но Он был изранен за преступления наши и сокрушён за беззакония наши; наказание, принёсшее нам мир, было на Нём, и ранами Его мы исцелились.',
-    },
-    'kjv-en': {
-        bookId: 'ISA',
-        bookName: 'Isaiah',
-        chapter: 53,
-        verseNumber: 5,
-        text: 'But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.',
-    },
-    'asv-en': {
-        bookId: 'ISA',
-        bookName: 'Isaiah',
-        chapter: 53,
-        verseNumber: 5,
-        text: 'But he was wounded for our transgressions, he was bruised for our iniquities; the chastisement of our peace was upon him; and with his stripes we are healed.',
-    },
-};
-
-const EMERALD_HYMN_THEME =
-    ALL_HYMN_THEMES.find((th) => th.id === 'builtin-emerald-peace') || DEFAULT_HYMN_THEME;
-
-const BIBLE_PREVIEW_SETTINGS: PresenterSettings = {
-    ...DEFAULT_SETTINGS,
-    background: [
-        {
-            id: 'onboarding-bible-bg',
-            type: 'gradient',
-            visible: true,
-            opacity: 1,
-            blendMode: 'normal',
-            gradient: {
-                type: 'linear',
-                from: '#221c16',
-                to: '#0a0908',
-                angle: 145,
-                cssGradient: 'linear-gradient(145deg, #221c16 0%, #14110e 52%, #0a0908 100%)',
-            },
-        },
-    ],
-    font: {
-        ...DEFAULT_SETTINGS.font,
-        family: 'Lora',
-        size: 64,
-        color: '#F5F3EF',
-        shadow: true,
-        shadowColor: 'rgba(0,0,0,0.65)',
-        shadowBlur: 18,
-        shadowOffsetX: 0,
-        shadowOffsetY: 4,
-    },
-    reference: {
-        ...DEFAULT_SETTINGS.reference,
-        style: 'classic',
-        position: 'bottom',
-        color: '#F59E0B',
-        opacity: 0.95,
-        fontSize: 18,
-        fontFamily: 'sans',
-    },
-    translationLabel: {
-        ...DEFAULT_SETTINGS.translationLabel,
-        enabled: true,
-        color: '#E7E5E4',
-        opacity: 0.5,
-        fontSize: 13,
-        fontFamily: 'sans',
-    },
-    display: {
-        ...DEFAULT_SETTINGS.display,
-        padding: {
-            top: 40,
-            bottom: 40,
-            left: 56,
-            right: 56,
-        },
-    },
-};
+import { EMERALD_HYMN_THEME, buildVirtualHymnPresentation } from './onboardingPreviewPresets';
 
 const previewCache = new Map<string, RemoteHymnalPreview>();
-
-/** Builds a lightweight in-memory IPresentationFile so the real HymnSlideRenderer can render preview slides 1:1. */
-function buildVirtualHymnPresentation(
-    hymnalId: string,
-    hymn: RemoteHymnalPreviewItem
-): IPresentationFile {
-    const slides: ICanvasSlide[] = (hymn.s.length > 0 ? hymn.s : [hymn.t]).map((text, idx) => ({
-        id: `preview-${hymnalId}-${hymn.n}-${idx}`,
-        type: 'normal',
-        order: idx,
-        blockId: 'default',
-        templateId: '',
-        content: {
-            variables: {
-                content: text,
-                title: idx === 0 ? hymn.t : '',
-            },
-            canvasItems: [
-                {
-                    id: `preview-text-${hymnalId}-${hymn.n}-${idx}`,
-                    type: 'text',
-                    x: 50,
-                    y: 50,
-                    width: 90,
-                    height: 82,
-                    rotation: 0,
-                    opacity: 1,
-                    zIndex: 1,
-                    fills: [],
-                    strokes: [],
-                    locked: false,
-                    visible: true,
-                    text: {
-                        content: text,
-                        fontFamily: 'Lora',
-                        fontSize: 62,
-                        fontWeight: '400',
-                        resizingMode: 'fixed',
-                        color: '#FFFFFF',
-                        alignHorizontal: 'center',
-                        alignVertical: 'middle',
-                    },
-                },
-            ],
-        },
-    }));
-
-    return {
-        id: `preview-pres-${hymnalId}-${hymn.n}`,
-        name: `${hymn.n} — ${hymn.t}`,
-        hymnalId,
-        slides,
-        createdAt: new Date(0),
-        updatedAt: new Date(0),
-    };
-}
 
 interface OnboardingPreviewStageProps {
     bible?: RemoteBibleCatalogEntry | null;
@@ -324,8 +168,8 @@ export const OnboardingPreviewStage: React.FC<OnboardingPreviewStageProps> = Rea
                 className={cn(
                     'w-full h-12 shrink-0 text-left px-3 rounded-xl text-sm flex items-center gap-3 cursor-pointer group transition-colors',
                     isSelected
-                        ? 'bg-[#332d27] text-white'
-                        : 'bg-[#1b1917] text-stone-400 hover:bg-[#24201c] hover:text-stone-200'
+                        ? 'bg-[var(--surface-card-active)] text-white'
+                        : 'bg-[var(--surface-track)] text-stone-400 hover:bg-[var(--surface-card-hover)] hover:text-stone-200'
                 )}
             >
                 <span
@@ -333,7 +177,7 @@ export const OnboardingPreviewStage: React.FC<OnboardingPreviewStageProps> = Rea
                         'shrink-0 min-w-[56px] h-7 px-2 rounded-lg inline-flex items-center justify-center gap-1.5 text-xs font-bold tabular-nums transition-colors',
                         isSelected
                             ? 'bg-accent text-stone-950'
-                            : 'bg-[#12100e] text-stone-300 group-hover:text-white'
+                            : 'bg-[var(--surface-well)] text-stone-300 group-hover:text-white'
                     )}
                 >
                     <CustomHymnStackIcon className={cn('w-3.5 h-3.5 shrink-0', isSelected ? 'text-stone-950' : 'text-accent/80')} />
@@ -347,75 +191,19 @@ export const OnboardingPreviewStage: React.FC<OnboardingPreviewStageProps> = Rea
         );
     }, [activeHymn?.n, handleSelectHymn]);
 
-    // 1. REAL BIBLE SLIDE PREVIEW (<VerseDisplay />)
     if (bible) {
-        const cleanName = bible.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
-        const code = (bible.shortName || bible.id.split('-')[0] || '').toUpperCase();
-        const curated = CURATED_SAMPLE_VERSES[bible.id];
-        const fallback = bible.language === 'ru' ? CURATED_SAMPLE_VERSES['rstm-ru'] : CURATED_SAMPLE_VERSES['kjv-en'];
-        const sample: CuratedSampleVerse = curated
-            || (bible.sampleVerse
-                ? {
-                    bookId: 'ISA',
-                    bookName: bible.language === 'ru' ? 'Исаия' : 'Isaiah',
-                    chapter: 53,
-                    verseNumber: 5,
-                    text: bible.sampleVerse.text,
-                }
-                : fallback);
-
-        const previewVerse: Verse = {
-            id: sample.chapter * 1000 + sample.verseNumber,
-            bookId: sample.bookId,
-            chapter: sample.chapter,
-            verseNumber: sample.verseNumber,
-            text: sample.text,
-            translationId: code,
-        };
-        const bookName = sample.bookName;
         const w = bibleW || 800;
         const h = bibleH || Math.round(w / (16 / 9));
-
         return (
-            <div className="hidden md:flex flex-1 h-full bg-[#0e0c0a] flex-col overflow-hidden min-w-0">
-                {/* Header */}
-                <div className="px-8 py-4 bg-[#141210] flex items-center justify-between gap-4 shrink-0">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="p-2 rounded-md bg-[#23201d] text-xs font-bold uppercase leading-none text-stone-300 shrink-0">
-                            {bible.language.toUpperCase()}
-                        </span>
-                        <h3 className="text-base font-bold text-white truncate">{cleanName}</h3>
-                    </div>
-                    {code && (
-                        <span className="p-2 rounded-md bg-[#23201d] text-xs font-bold leading-none text-stone-200 shrink-0">
-                            {code}
-                        </span>
-                    )}
-                </div>
-
-                {/* Real VerseDisplay natively fitted to the 16:9 stage */}
-                <div ref={bibleContainerRef} className="flex-1 flex items-center justify-center min-h-0 p-6 overflow-hidden min-w-0">
-                    <div
-                        className="relative rounded-2xl overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.75)] shrink-0"
-                        style={{ width: w, height: h }}
-                    >
-                        <VerseDisplay
-                            key={`${bible.id}-isa-53-5-${w}`}
-                            verse={previewVerse}
-                            bookName={bookName}
-                            showReference={true}
-                            autoFit={false}
-                            fontSize={Math.max(22, Math.round(w * 0.038))}
-                            settings={BIBLE_PREVIEW_SETTINGS}
-                            className="w-full h-full"
-                        />
-                    </div>
-                </div>
-            </div>
+            <OnboardingBiblePreviewPane
+                bible={bible}
+                width={w}
+                height={h}
+                containerRef={bibleContainerRef}
+            />
         );
     }
 
-    // 2. REAL HYMNAL PICKER PREVIEW (<HymnSlideRenderer /> + 16:9 Mini-Slide Tray + Real Hymn List)
     if (hymnal) {
         const w = hymnW || 640;
         const h = hymnH || Math.round(w / (16 / 9));

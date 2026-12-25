@@ -4,6 +4,7 @@ import { PresentationSliceCreator } from '../types';
 import { ISlide, ICanvasSlide } from '@/core/types';
 import { toast } from '@/core/utils/toast';
 import i18n from '@/core/i18n';
+import { cloneAudioScopesForPresentation, deleteAudioScopesForPresentation } from '../../services/presentationCloneService';
 
 export const createNestedPresentationSlice: PresentationSliceCreator = (set, get) => ({
     nestedPresentationsCache: {},
@@ -133,12 +134,21 @@ export const createNestedPresentationSlice: PresentationSliceCreator = (set, get
                 // Otherwise create a snapshot to "import" it into this service
                 const snapshotPresId = await get().createPresentation(`${libraryPres.name} (Snapshot)`, { serviceId: activeServiceId });
                 
-                const processedSlides = libraryPres.slides.map((s, i) => ({
-                    ...s,
-                    id: crypto.randomUUID(),
-                    order: i
-                }));
+                const slideIdMap = new Map<string, string>();
+                const processedSlides = libraryPres.slides.map((s, i) => {
+                    const newSlideId = crypto.randomUUID();
+                    slideIdMap.set(s.id, newSlideId);
+                    return {
+                        ...s,
+                        id: newSlideId,
+                        order: i
+                    };
+                });
                 await get().updatePresentationSlides(snapshotPresId, processedSlides);
+                await cloneAudioScopesForPresentation(presentationId, snapshotPresId, {
+                    slideIdMap,
+                    sourceSlides: libraryPres.slides,
+                });
                 
                 masterPresentationId = snapshotPresId;
                 linkedPresentationId = presentationId;
@@ -186,12 +196,22 @@ export const createNestedPresentationSlice: PresentationSliceCreator = (set, get
             return;
         }
 
-        const processedSlides = libraryPres.slides.map((s, i) => ({
-            ...s,
-            id: crypto.randomUUID(),
-            order: i
-        }));
+        const slideIdMap = new Map<string, string>();
+        const processedSlides = libraryPres.slides.map((s, i) => {
+            const newSlideId = crypto.randomUUID();
+            slideIdMap.set(s.id, newSlideId);
+            return {
+                ...s,
+                id: newSlideId,
+                order: i
+            };
+        });
         await get().updatePresentationSlides(parentSlide.masterPresentationId, processedSlides);
+        await deleteAudioScopesForPresentation(parentSlide.masterPresentationId);
+        await cloneAudioScopesForPresentation(parentSlide.linkedPresentationId, parentSlide.masterPresentationId, {
+            slideIdMap,
+            sourceSlides: libraryPres.slides,
+        });
 
         const updatedSlides = activePresentation.slides.map(s => {
             if (s.id === parentSlideId) {

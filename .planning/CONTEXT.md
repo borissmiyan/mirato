@@ -62,6 +62,7 @@ Hymnal (id, title, language, hymns[])
 | [D-14](./decisions/D-14-hymn-typography-and-dynamic-release-website.md) | Optical Hymn Typography Calibration & Self-Updating Marketing Website | Accepted | 2026-11-29 | 90% wide hymn box + per-font `lineHeight` calibration, dynamic GitHub Releases & `starterPacks` on `mirato-website` |
 | [D-15](./decisions/D-15-projector-font-loading-and-pptx-import-fidelity.md) | Secondary-Window Font Loading & Full-Fidelity PPTX Import Engine | Accepted | 2026-11-29 | Per-window `ensureFontLoaded` in `CanvasItemView`, sans-serif monospace stack, PPTX `backgroundOverride`/gradients/`clrMap`/color modifiers/`txStyles`/inline runs/shapes/group transforms |
 | [D-16](./decisions/D-16-independent-live-mode-and-desync-navigation.md) | Independent Live Broadcast Mode vs Workspace Mode, Background Live Navigation & Zero-Glow Design Rule | Accepted | 2026-11-29 | `liveBroadcastModeAtom` decoupling Live from `appMode`, `Cmd/Ctrl+Arrows` background live control, crisp 1px border + tooltip + `LIVE` badge (no glow), per-verse history deletion |
+| [D-17](./decisions/D-17-presentation-clone-and-audio-scope-invariant.md) | Presentation Clone Single Source of Truth & Relational AudioScope Harness Gate | Accepted | 2026-12-25 | Canonical `presentationCloneService.ts`, full `.mrtp` cross-machine audio round-trip preservation, deterministic `verify-presentation-invariants.mjs` gate in `harness-run.mjs` |
 
 ---
 

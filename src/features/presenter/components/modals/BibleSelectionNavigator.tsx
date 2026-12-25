@@ -125,7 +125,7 @@ export const BibleSelectionNavigator: React.FC<BibleSelectionNavigatorProps> = (
 
                     <div className="h-px bg-white/[0.06] shrink-0" />
 
-                    <div className="flex-[45] flex flex-col min-h-0 bg-[#141210] overflow-hidden">
+                    <div className="flex-[45] flex flex-col min-h-0 bg-[var(--surface-panel)] overflow-hidden">
                         <ChapterGrid
                             currentBook={currentBook}
                             currentChapter={selectedChapter}
@@ -133,7 +133,7 @@ export const BibleSelectionNavigator: React.FC<BibleSelectionNavigatorProps> = (
                         />
                     </div>
 
-                    <div className="shrink-0 p-3 border-t border-white/[0.06] bg-[#141210]">
+                    <div className="shrink-0 p-3 border-t border-white/[0.06] bg-[var(--surface-panel)]">
                         <NavigationSelectorCard
                             ref={primaryTriggerRef}
                             onClick={handleTogglePrimaryPicker}
@@ -155,7 +155,7 @@ export const BibleSelectionNavigator: React.FC<BibleSelectionNavigatorProps> = (
                         handleVerseClick={onVerseClick}
                     />
 
-                    <div className="shrink-0 p-3 border-t border-white/[0.06] bg-[#141210]">
+                    <div className="shrink-0 p-3 border-t border-white/[0.06] bg-[var(--surface-panel)]">
                         {secondTranslationId ? (
                             <NavigationSelectorCard
                                 ref={secondTriggerRef}

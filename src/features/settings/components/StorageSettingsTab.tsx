@@ -7,6 +7,8 @@ import { Button } from '@/shared/ui';
 import { StorageOptimizationService } from '@/core/services/StorageOptimizationService';
 import { IpcService } from '@/core/services/ipcService';
 import { toast } from '@/core/utils/toast';
+import { MANUAL_DB_RESET_FLAG } from '@/core/services/autoBackupService';
+import { StorageBackupSection } from './StorageBackupSection';
 
 const StorageSettingsTab: React.FC = () => {
     const { t } = useTranslation();
@@ -139,6 +141,7 @@ const StorageSettingsTab: React.FC = () => {
             confirmLabel: t('reset'),
             onSelection: async (confirmed: boolean) => {
                 if (confirmed) {
+                    localStorage.setItem(MANUAL_DB_RESET_FLAG, 'true');
                     await db.delete();
                     window.location.reload();
                 }
@@ -224,6 +227,9 @@ const StorageSettingsTab: React.FC = () => {
                     </Button>
                 </div>
             </section>
+
+            {/* Auto-Backups & Disaster Recovery */}
+            <StorageBackupSection />
 
             {/* Solid Matte Danger Zone */}
             <section className="bg-[var(--surface-card)] border border-red-900/40 rounded-xl p-5 space-y-4">

@@ -104,7 +104,7 @@ export const OnboardingVisualPane: React.FC<OnboardingVisualPaneProps> = React.m
     const reference = isRu ? visual.refRu : isDe ? visual.refDe : visual.refEn;
 
     return (
-        <div className="hidden md:flex flex-1 relative overflow-hidden flex-col justify-end p-12 xl:p-16 bg-[#0c0a09] min-w-0">
+        <div className="hidden md:flex flex-1 relative overflow-hidden flex-col justify-end p-12 xl:p-16 bg-[var(--background)] min-w-0">
             {/* Full-bleed step-specific architectural sanctuary artwork with smooth crossfade */}
             {['/onboarding/sanctuary-light.jpg', '/onboarding/sanctuary-arches.jpg', '/onboarding/sanctuary-sunrise.jpg'].map((src) => (
                 <img

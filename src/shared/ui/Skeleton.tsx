@@ -30,7 +30,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
       role="status"
       aria-label="Loading..."
       className={cn(
-        'bg-[#1e1b18]',
+        'bg-[var(--surface-card)]',
         shimmer ? 'relative overflow-hidden mirato-skeleton-shimmer' : 'animate-pulse',
         radiusStyles[rounded],
         className

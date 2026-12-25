@@ -5,6 +5,7 @@ import { getUniquePresentationName } from '@/core/utils/nameUtils';
 import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
 import { ModalType } from '@/core/store/modalStore';
 import { GraceLibExportService } from '@/features/presenter/services/GraceLibExportService';
+import { clonePresentationWithAudio } from '@/features/presenter/services/presentationCloneService';
 import { db } from '@/core/db';
 import { ITemplateNav } from './LibraryTemplatesSection';
 import { ITemplate, ITemplateSlide, IPresentationBin, IPresentationFile } from '@/core/types';
@@ -174,14 +175,13 @@ export const LibraryContextMenu: React.FC<LibraryContextMenuProps> = ({
                             const original = await db.presentationFiles.get(itemId);
                             if (original) {
                                 const newName = await getUniquePresentationName(original.name);
-                                const clone = structuredClone(original);
-                                clone.id = crypto.randomUUID();
-                                clone.name = newName;
                                 const now = new Date();
-                                clone.createdAt = now;
-                                clone.updatedAt = now;
-                                clone.lastOpened = now;
-                                await db.presentationFiles.add(clone);
+                                await clonePresentationWithAudio(original.id, {
+                                    name: newName,
+                                    createdAt: now,
+                                    updatedAt: now,
+                                    lastOpened: now,
+                                });
                             }
                             onClose();
                         }}

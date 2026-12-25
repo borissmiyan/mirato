@@ -228,7 +228,7 @@ const VerseList: React.FC = () => {
         </SkeletonOverlay>
       </div>
 
-      <div className="shrink-0 p-3 border-t border-white/5 bg-[#141210] relative z-30">
+      <div className="shrink-0 p-3 border-t border-white/5 bg-[var(--surface-panel)] relative z-30">
         {secondTranslationId ? (
           <NavigationSelectorCard
             ref={triggerRef}

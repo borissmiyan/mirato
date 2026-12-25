@@ -8,6 +8,7 @@ import { getLocalResourceUrl } from '@/core/hooks/useMediaUrl';
 import { MediaType, ISlide, ICanvasItem } from '@/core/types';
 import { toast } from 'sonner';
 import { IpcService } from '@/core/services/ipcService';
+import { cloneAudioScopesForPresentation, deleteAudioScopesForPresentation } from './presentationCloneService';
 
 interface ILibraryImportOptions {
     t: TFunction;
@@ -288,13 +289,14 @@ export class LibraryImportService {
         try {
             const name = file.name.toLowerCase();
             let slides: ISlide[] = [];
+            let tempPresIdToClean: string | null = null;
 
             if (name.endsWith('.mrtp') || name.endsWith('.ektp')) {
                 const tempPresId = await EktpService.unpack(file);
                 const tempPres = await db.presentationFiles.get(tempPresId);
                 if (tempPres) {
                     slides = tempPres.slides;
-                    await db.presentationFiles.delete(tempPresId);
+                    tempPresIdToClean = tempPresId;
                 }
             } else if (name.endsWith('.pptx')) {
                 const { PptxImportService } = await import('./PptxImportService');
@@ -303,12 +305,22 @@ export class LibraryImportService {
             }
 
             if (slides.length === 0) {
+                if (tempPresIdToClean) {
+                    await deleteAudioScopesForPresentation(tempPresIdToClean);
+                    await db.presentationFiles.delete(tempPresIdToClean);
+                }
                 toast.error(t('no_slides_imported', 'No slides found in the selected file'));
                 return;
             }
 
             const targetPres = await db.presentationFiles.get(targetPresentationId);
-            if (!targetPres) return;
+            if (!targetPres) {
+                if (tempPresIdToClean) {
+                    await deleteAudioScopesForPresentation(tempPresIdToClean);
+                    await db.presentationFiles.delete(tempPresIdToClean);
+                }
+                return;
+            }
 
             const updatedSlides = [...targetPres.slides];
             const slideIdMap = new Map<string, string>();
@@ -329,6 +341,16 @@ export class LibraryImportService {
 
             updatedSlides.splice(targetIndex, 0, ...newSlidesToInsert);
             const ordered = updatedSlides.map((s, i) => ({ ...s, order: i }));
+
+            // Transfer audioScopes from unpacked .mrtp into targetPresentationId with remapped slide IDs
+            if (tempPresIdToClean) {
+                await cloneAudioScopesForPresentation(tempPresIdToClean, targetPresentationId, {
+                    slideIdMap,
+                    sourceSlides: slides,
+                });
+                await deleteAudioScopesForPresentation(tempPresIdToClean);
+                await db.presentationFiles.delete(tempPresIdToClean);
+            }
 
             // Update presentation slides via presentation store to notify UI
             const { usePresentationStore } = await import('@/features/presenter/store/presentationStore');

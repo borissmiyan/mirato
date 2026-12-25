@@ -1,7 +1,7 @@
 {
   "name": "mirato",
   "private": true,
-  "version": "2.4.5",
+  "version": "2.4.6",
   "description": "Mirato — Premium Bible presentation and worship software",
   "author": "Boris Smiyan <borissmiyan@gmail.com>",
   "license": "GPL-3.0-or-later",
@@ -33,6 +33,7 @@
     "check:esm": "node scripts/verify-esm-and-path-hygiene.mjs",
     "check:smoke": "node scripts/verify-electron-smoke.mjs",
     "check:canvas": "node scripts/verify-canvas-interactions.mjs",
+    "check:presentations": "node scripts/verify-presentation-invariants.mjs",
     "check:memo": "node scripts/verify-memoization.mjs",
     "check:design": "node scripts/verify-design-system.mjs",
     "check:security:antipatterns": "node scripts/verify-security-antipatterns.mjs",

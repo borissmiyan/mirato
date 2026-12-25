@@ -1,40 +1,35 @@
-import React, { useCallback } from 'react';
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import React from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 
-// Store imports
 import { usePresentationStore } from '../../store/presentationStore';
 import {
   sidebarOpenAtom,
   historyOpenAtom,
   slideDesignPanelOpenAtom,
-  canvasZoomAtom,
-  canvasOffsetAtom,
   clipSlideContentAtom,
   timelineModeAtom,
 } from '@/core/store/uiAtoms';
 import { hasPendingLiveUpdateAtom, liveUpdateTriggerAtom } from '@/core/store/liveSyncAtoms';
 import { Tooltip } from '@/shared/ui';
 
-// Hooks and Services
 import { LiveSyncService } from '@/core/services/liveSyncService';
 import { useSlideDisplayData } from '../../hooks/useSlideDisplayData';
 import { useSlideTransitionManager } from '../../hooks/useSlideTransitionManager';
 import { SlideExitingContext } from '../../hooks/video/useVideoVolumeSync';
 
-// Utils and Types
 import { cn } from '@/core/utils/cn';
 import { SlideDisplayProps, ICanvasSlide } from '@/core/types';
 
-// Component imports
 import { SlideBackground } from './SlideBackground';
 import LogicalCanvas from '../slide-editor/LogicalCanvas';
-import SlideCanvas from '../slide-editor/SlideCanvas';
 import SlideEditorToolbar from '../slide-editor/SlideEditorToolbar';
 import TimelineModeToggle from '../timeline/TimelineModeToggle';
 import { SlideContentOrchestrator } from './SlideContentOrchestrator';
 import { StageSlideSkeleton, SkeletonOverlay, isForceSkeletonMode } from '@/app/components/ModeScreenSkeletons';
+import { computeSlideViewportPadding } from './slideDisplayHelpers';
+import { useSlideCanvasPanZoom } from './useSlideCanvasPanZoom';
 
 const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
   const { isProjector = false, isPreview = false } = props;
@@ -59,11 +54,10 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
     showRef,
     previewFontSize,
     presentationStore,
-    activeOverride,
     bibleVerses,
     bibleSecondVerse,
     blocksMap,
-    templatesMap
+    templatesMap,
   } = data;
 
   const currentKey = `${appMode}-${appMode === 'scripture' ? activeVerse?.id : selectedSlide?.id}-${presentationStore.lastTransitionTrigger}`;
@@ -72,7 +66,7 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
   const {
     prevSlideState,
     isTransitioning,
-    prevContentRef
+    prevContentRef,
   } = useSlideTransitionManager(currentKey, selectedSlide, presentationStore.lastTransitionTrigger, isProjector);
 
   // 3. Side Effects (Mode Sync; projector-ready is handled exclusively by useProjectorLifecycleSync)
@@ -133,10 +127,9 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
     bibleVerses,
     bibleSecondVerse,
     blocksMap,
-    templatesMap
+    templatesMap,
   ]);
 
-  // Update ref for transition caching
   React.useEffect(() => {
     prevContentRef.current = content;
   }, [content, prevContentRef]);
@@ -144,176 +137,37 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
   const sidebarOpen = useAtomValue(sidebarOpenAtom);
   const historyOpen = useAtomValue(historyOpenAtom);
   const designPanelOpen = useAtomValue(slideDesignPanelOpenAtom);
-
-  const [zoom, setZoom] = useAtom(canvasZoomAtom);
-  const [offset, setOffset] = useAtom(canvasOffsetAtom);
-
-  // Reset zoom/offset when switching to Bible or Hymns mode
-  React.useEffect(() => {
-    if ((appMode === 'scripture' || appMode === 'hymns') && !isProjector) {
-      setZoom(1.0);
-      setOffset({ x: 0, y: 0 });
-    }
-  }, [appMode, isProjector, setZoom, setOffset]);
-
   const timelineMode = useAtomValue(timelineModeAtom);
 
-  const viewportPadding = React.useMemo(() => {
-    if (isProjector) return { top: 0, bottom: 0, left: 0, right: 0 };
+  const viewportPadding = React.useMemo(
+    () => computeSlideViewportPadding({
+      isProjector,
+      appMode,
+      sidebarOpen,
+      historyOpen,
+      designPanelOpen,
+      timelineMode,
+    }),
+    [appMode, isProjector, sidebarOpen, historyOpen, designPanelOpen, timelineMode]
+  );
 
-    const baseGap = appMode === 'hymns' ? 8 : 16;
-    let pr = baseGap;
-    let pt = 80;
-    const timelineHeight = timelineMode === 'hidden' ? 0 : (timelineMode === 'compact' ? 160 : 300);
-    // Standard 16px clearance from timeline so slide preview aligns with the 16px grid
-    const timelineGap = 16;
-    let pb = (appMode === 'presentation' || appMode === 'hymns')
-      ? (timelineHeight > 0 ? timelineHeight + timelineGap : baseGap)
-      : 48;
-    let pl = baseGap;
+  const {
+    zoom,
+    offset,
+    isSpacePressed,
+    isSpacePanning,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handleWheel,
+    handleMouseEnter,
+    handleMouseLeave,
+  } = useSlideCanvasPanZoom(isProjector, appMode);
 
-    if (appMode === 'presentation' || appMode === 'hymns') {
-      pt = 80; // Top toolbar clearance + gap
-      if (designPanelOpen) pr = 320 + baseGap;
-      else if (historyOpen) pr = 300 + baseGap;
-      else pr = baseGap;
-    } else if (sidebarOpen || historyOpen) {
-      pt = 80; pb = 192; pl = 48; pr = 48;
-    } else {
-      pt = 48; pb = 48; pl = 48; pr = 48;
-    }
-
-    return { top: pt, bottom: pb, left: pl, right: pr };
-  }, [appMode, isProjector, sidebarOpen, historyOpen, designPanelOpen, timelineMode]);
-
-  // Spacebar pan state
-  const [isSpacePressed, setIsSpacePressed] = React.useState(false);
-  const [isSpacePanning, setIsSpacePanning] = React.useState(false);
-  const spacePanRef = React.useRef<{ startX: number; startY: number; initialOffsetX: number; initialOffsetY: number } | null>(null);
-  const isHoveredRef = React.useRef(false);
-
-  // Global shortcuts for Spacebar Pan and Zoom Presets (Cmd+0 / Cmd+1)
-  React.useEffect(() => {
-    if (isProjector) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const active = document.activeElement;
-      const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.getAttribute('contenteditable') === 'true');
-      if (isTyping) return;
-
-      if (e.code === 'Space' && !e.repeat && !isSpacePressed) {
-        if (!isHoveredRef.current) return;
-        e.preventDefault();
-        setIsSpacePressed(true);
-      }
-
-      // Zoom presets: Cmd+0 = Fit to Screen, Cmd+1 = 100%
-      if ((e.metaKey || e.ctrlKey) && e.key === '0') {
-        e.preventDefault();
-        setZoom(1.0);
-        setOffset({ x: 0, y: 0 });
-      } else if ((e.metaKey || e.ctrlKey) && e.key === '1') {
-        e.preventDefault();
-        setZoom(1.0);
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        setIsSpacePressed(false);
-        setIsSpacePanning(false);
-        spacePanRef.current = null;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, [isProjector, isSpacePressed, setZoom, setOffset]);
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (isSpacePressed) {
-      (e.target as HTMLElement).setPointerCapture(e.pointerId);
-      setIsSpacePanning(true);
-      spacePanRef.current = {
-        startX: e.clientX,
-        startY: e.clientY,
-        initialOffsetX: offset.x,
-        initialOffsetY: offset.y,
-      };
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (isSpacePanning && spacePanRef.current) {
-      const dx = e.clientX - spacePanRef.current.startX;
-      const dy = e.clientY - spacePanRef.current.startY;
-      setOffset({
-        x: spacePanRef.current.initialOffsetX + dx,
-        y: spacePanRef.current.initialOffsetY + dy,
-      });
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (isSpacePanning) {
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-      setIsSpacePanning(false);
-      spacePanRef.current = null;
-    }
-  };
-
-  const handleWheel = useCallback((e: React.WheelEvent) => {
-    if (isProjector || appMode === 'scripture' || appMode === 'hymns') return;
-
-    const isPinchOrZoom = e.ctrlKey || e.metaKey;
-
-    if (!isPinchOrZoom) {
-      // Figma-style Fluid Pan: Normal two-finger scroll or wheel pans the canvas
-      setOffset(prev => ({
-        x: prev.x - e.deltaX,
-        y: prev.y - e.deltaY,
-      }));
-      return;
-    }
-
-    // Ctrl/Cmd + Wheel or Trackpad Pinch = Zoom towards Mouse Position
-    const delta = e.deltaY;
-    const zoomIntensity = e.ctrlKey ? 0.01 : 0.05;
-    const factor = Math.exp(-delta * zoomIntensity);
-    const newZoom = Math.min(Math.max(zoom * factor, 0.1), 4);
-
-    if (newZoom === zoom) return;
-
-    // Zoom towards Mouse Position
-    const rect = e.currentTarget.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-
-    const dx = mouseX - centerX;
-    const dy = mouseY - centerY;
-
-    const sRatio = newZoom / zoom;
-    const newOffset = {
-      x: offset.x * sRatio - dx * (sRatio - 1),
-      y: offset.y * sRatio - dy * (sRatio - 1)
-    };
-
-    setZoom(newZoom);
-    setOffset(newOffset);
-  }, [isProjector, appMode, zoom, offset, setZoom, setOffset]);
-
-  // Determine if a transition animation is configured
   const transition = (selectedSlide as ICanvasSlide)?.transition || { type: 'none', duration: 0.5 };
   const hasTransition = transition.type !== 'none';
 
-  const liveSlideId = usePresentationStore(s => s.liveSlideId);
+  const liveSlideId = usePresentationStore((s) => s.liveSlideId);
   const previewSlideId = presentationStore.previewSlideId;
   const isPreviewDetachedFromLive = !isProjector && appMode === 'presentation' && Boolean(liveSlideId) && previewSlideId !== liveSlideId;
   const bottomBarOffset = timelineMode === 'expanded'
@@ -329,13 +183,8 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
         isProjector ? 'bg-black overflow-hidden' : 'bg-transparent',
         isSpacePressed && (isSpacePanning ? 'cursor-grabbing' : 'cursor-grab')
       )}
-      onMouseEnter={() => { isHoveredRef.current = true; }}
-      onMouseLeave={() => {
-        isHoveredRef.current = false;
-        setIsSpacePressed(false);
-        setIsSpacePanning(false);
-        spacePanRef.current = null;
-      }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -362,11 +211,11 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
           {[
             ...(prevSlideState && (hasTransition || prevSlideState.isAudioFadeOutOnly)
               ? [{
-                key: prevSlideState.key,
-                content: prevSlideState.content,
-                isExiting: true,
-                isAudioFadeOutOnly: Boolean(prevSlideState.isAudioFadeOutOnly),
-              }]
+                  key: prevSlideState.key,
+                  content: prevSlideState.content,
+                  isExiting: true,
+                  isAudioFadeOutOnly: Boolean(prevSlideState.isAudioFadeOutOnly),
+                }]
               : []),
             {
               key: currentKey,
@@ -378,10 +227,10 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
             <SlideExitingContext.Provider key={slot.key} value={slot.isExiting}>
               <div
                 className={cn(
-                  "absolute inset-0",
-                  slot.isExiting ? "z-0 pointer-events-none" : "z-10 pointer-events-auto",
-                  slot.isAudioFadeOutOnly && "opacity-0",
-                  (slot.isExiting ? (isProjector || clipContent) : isProjector) ? "overflow-hidden" : "overflow-visible"
+                  'absolute inset-0',
+                  slot.isExiting ? 'z-0 pointer-events-none' : 'z-10 pointer-events-auto',
+                  slot.isAudioFadeOutOnly && 'opacity-0',
+                  (slot.isExiting ? (isProjector || clipContent) : isProjector) ? 'overflow-hidden' : 'overflow-visible'
                 )}
               >
                 {slot.content}
@@ -419,7 +268,7 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
             >
               <button
                 type="button"
-                onClick={() => setLiveUpdateTrigger(v => v + 1)}
+                onClick={() => setLiveUpdateTrigger((v) => v + 1)}
                 aria-label={t('push_to_live', 'Update Live')}
                 className="flex items-center justify-center gap-2 h-10 px-3 rounded-lg cursor-pointer transition-all duration-200 apple-press bg-accent text-accent-foreground font-semibold text-xs shadow-md whitespace-nowrap"
               >
@@ -445,4 +294,3 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
 };
 
 export default SlideDisplay;
-

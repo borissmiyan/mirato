@@ -1,146 +1,18 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Moon, Sun, Image as ImageIcon, Lock, Plus, FolderOpen, ChevronDown, ChevronRight, AlertCircle, Library } from 'lucide-react';
+import { Moon, Sun, Image as ImageIcon, Lock, Plus, FolderOpen, AlertCircle, Library } from 'lucide-react';
 import { usePresenterStore } from '@/features/presenter/store/presenterStore';
 import { cn } from '@/core/utils/cn';
 import { BackgroundPicker } from '@/features/presenter/components/slide-properties/BackgroundPicker';
-import { SlideBackground } from '@/features/presenter/components/display/SlideBackground';
 import { PRELOADED_LOGOS } from '@/core/data/logoData';
 import { useLogoUrl } from '@/core/hooks/useLogoUrl';
 import { useLogoSettings } from './logo/useLogoSettings';
 import { LogoGrid } from './logo/LogoGrid';
 import { CreateGroupDialog } from './logo/CreateGroupDialog';
-import { LogoCard } from './logo/LogoCard';
 import { IpcService } from '@/core/services/ipcService';
 import { SegmentedControl, IconButton, EmptyState } from '@/shared/ui';
-import type { ILogo, ILogoGroup } from '@/core/types/media';
-import type { PresenterSettings } from '@/core/types/settings';
-
-type OverrideTab = 'blackout' | 'whiteout' | 'logo';
-
-interface OverrideTabDefinition {
-    id: OverrideTab;
-    label: string;
-    desc: string;
-    locked?: boolean;
-    icon: React.ComponentType<{ className?: string }> | React.ElementType;
-}
-
-const OverrideTabButton: React.FC<{
-    tab: OverrideTabDefinition;
-    isSelected: boolean;
-    onSelect: (id: OverrideTab) => void;
-    settings: PresenterSettings;
-    logoUrl: string | null;
-}> = React.memo(({ tab, isSelected, onSelect, settings, logoUrl }) => {
-    const Icon = tab.icon;
-    const handleClick = useCallback(() => onSelect(tab.id), [onSelect, tab.id]);
-    return (
-        <button
-            type="button"
-            onClick={handleClick}
-            className={cn(
-                'flex-1 group relative flex flex-col items-center gap-3 p-3.5 rounded-xl transition-colors duration-150 cursor-pointer overflow-hidden select-none',
-                isSelected
-                    ? 'bg-[var(--surface-card-active)]'
-                    : 'bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)]'
-            )}
-        >
-            <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-[var(--surface-well)]">
-                <SlideBackground background={settings.overrides[tab.id].background} />
-                {tab.id === 'logo' && (
-                    <div className="relative z-10 w-full h-full flex items-center justify-center p-4">
-                        {logoUrl ? (
-                            <img src={logoUrl} alt="Logo" className="max-w-full max-h-full object-contain" />
-                        ) : (
-                            <div className="w-8 h-8 rounded-full border-2 border-white/20 flex items-center justify-center">
-                                <span className="text-[10px] font-black text-white/30">M</span>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            <div className="text-center">
-                <div className="flex items-center justify-center gap-1.5">
-                    <Icon className={cn(
-                        'w-3.5 h-3.5 transition-colors',
-                        isSelected ? 'text-accent' : 'text-stone-500'
-                    )} />
-                    <span className={cn(
-                        'text-sm font-bold transition-colors',
-                        isSelected ? 'text-stone-100' : 'text-stone-300'
-                    )}>
-                        {tab.label}
-                    </span>
-                    {tab.locked && <Lock className="w-3 h-3 text-stone-600" />}
-                </div>
-                <p className="text-xs text-stone-500 mt-0.5">{tab.desc}</p>
-            </div>
-        </button>
-    );
-});
-OverrideTabButton.displayName = 'OverrideTabButton';
-
-const OverrideGroupItem: React.FC<{
-    group: ILogoGroup;
-    isCollapsed: boolean;
-    onToggle: (id: string) => void;
-    activeLogoId: string | null;
-    customGroups: ILogoGroup[];
-    onSelect: (id: string) => void;
-    onRemoveLogo: (groupId: string, logoId: string) => void;
-    onMove: (logoId: string, targetGroupId: string | null) => void;
-}> = React.memo(({ group, isCollapsed, onToggle, activeLogoId, customGroups, onSelect, onRemoveLogo, onMove }) => {
-    const handleToggle = useCallback(() => onToggle(group.id), [onToggle, group.id]);
-    const handleRemove = useCallback((logoId: string) => onRemoveLogo(group.id, logoId), [onRemoveLogo, group.id]);
-    return (
-        <div className="space-y-3">
-            <div className="flex items-center gap-2">
-                <button
-                    type="button"
-                    onClick={handleToggle}
-                    className="p-1 hover:bg-[var(--surface-card-hover)] rounded-md cursor-pointer transition-colors"
-                >
-                    {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-stone-500" /> : <ChevronDown className="w-3.5 h-3.5 text-stone-500" />}
-                </button>
-                <h4 className="text-xs font-semibold text-stone-300">{group.name}</h4>
-                <span className="text-xs text-stone-500 tabular-nums">({group.logos.length})</span>
-            </div>
-            {!isCollapsed && (
-                <LogoGrid
-                    logos={group.logos}
-                    activeLogoId={activeLogoId}
-                    onSelect={onSelect}
-                    onRemove={handleRemove}
-                    allGroups={customGroups}
-                    onMove={onMove}
-                />
-            )}
-        </div>
-    );
-});
-OverrideGroupItem.displayName = 'OverrideGroupItem';
-
-const OverridePreloadedLogoItem: React.FC<{
-    logo: ILogo;
-    isActive: boolean;
-    onSelect: (id: string) => void;
-    customGroups: ILogoGroup[];
-    onMove: (logoId: string, targetGroupId: string | null) => void;
-}> = React.memo(({ logo, isActive, onSelect, customGroups, onMove }) => {
-    const handleSelect = useCallback(() => onSelect(logo.id), [onSelect, logo.id]);
-    return (
-        <LogoCard
-            logo={logo}
-            isActive={isActive}
-            onSelect={handleSelect}
-            allGroups={customGroups}
-            onMove={onMove}
-        />
-    );
-});
-OverridePreloadedLogoItem.displayName = 'OverridePreloadedLogoItem';
+import { OverrideTab, OverrideTabButton, OverrideTabDefinition } from './OverrideTabButton';
+import { OverrideGroupItem, OverridePreloadedLogoItem, findActiveLogo } from './OverrideLogoItems';
 
 const OverrideSettings: React.FC = () => {
     const { t } = useTranslation();
@@ -169,32 +41,14 @@ const OverrideSettings: React.FC = () => {
     const handleSelectFileDirect = useCallback(() => handleSelectFile(), [handleSelectFile]);
     const handleImportFolderDirect = useCallback(() => handleImportFolder(), [handleImportFolder]);
 
-    // Find active logo object
-    const activeLogo = React.useMemo(() => {
-        let resultLogo = null;
-        if (activeLogoId) {
-            for (const group of PRELOADED_LOGOS) {
-                const found = group.logos.find(l => l.id === activeLogoId);
-                if (found) { resultLogo = found; break; }
-            }
-
-            if (!resultLogo) {
-                resultLogo = settings.logo.customLogos.find(l => l.id === activeLogoId) || null;
-            }
-
-            if (!resultLogo) {
-                for (const group of settings.logo.customGroups || []) {
-                    const found = group.logos.find(l => l.id === activeLogoId);
-                    if (found) { resultLogo = found; break; }
-                }
-            }
-        }
-        return resultLogo;
-    }, [activeLogoId, settings.logo]);
+    const activeLogo = useMemo(
+        () => findActiveLogo(activeLogoId, settings.logo),
+        [activeLogoId, settings.logo]
+    );
 
     const logoUrl = useLogoUrl(activeLogo);
 
-    const tabs: { id: OverrideTab; icon: React.ElementType; label: string; desc: string; locked: boolean }[] = [
+    const tabs: OverrideTabDefinition[] = [
         { id: 'blackout', icon: Moon, label: t('blackout', 'Blackout'), desc: t('blackout_bg_desc', 'Always solid black'), locked: true },
         { id: 'whiteout', icon: Sun, label: t('whiteout', 'Whiteout'), desc: t('whiteout_bg_desc', 'Always solid white'), locked: true },
         { id: 'logo', icon: ImageIcon, label: t('logo_mode', 'Logo'), desc: t('logo_bg_desc', 'Customizable background'), locked: false },
@@ -202,7 +56,6 @@ const OverrideSettings: React.FC = () => {
 
     return (
         <div className="space-y-5">
-            {/* Override Tabs */}
             <div className="grid grid-cols-3 gap-3">
                 {tabs.map((tab) => (
                     <OverrideTabButton
@@ -216,11 +69,9 @@ const OverrideSettings: React.FC = () => {
                 ))}
             </div>
 
-            {/* Content Area */}
             <section className="bg-[var(--surface-card)] rounded-xl p-5 flex flex-col min-h-[380px]">
                 {activeTab === 'logo' ? (
                     <div className="flex flex-col h-full gap-5">
-                        {/* Logo Sub-Tabs */}
                         <div className="flex items-center justify-between gap-3">
                             <SegmentedControl
                                 value={logoSubTab}
@@ -287,7 +138,6 @@ const OverrideSettings: React.FC = () => {
                                     <CreateGroupDialog onSubmit={handleCreateGroup} onCancel={handleCloseCreateGroup} />
                                 )}
 
-                                {/* Library Content */}
                                 <div className="space-y-6">
                                     {(settings.logo.customLogos.length > 0 || customGroups.length > 0) ? (
                                         <>
@@ -329,7 +179,6 @@ const OverrideSettings: React.FC = () => {
                                         />
                                     )}
 
-                                    {/* Preloaded Section */}
                                     <div className="pt-4 border-t border-stone-800/70 space-y-4">
                                         <h4 className="text-xs font-semibold text-stone-400">
                                             {t('built_in_collections', 'Built-in Collections')}

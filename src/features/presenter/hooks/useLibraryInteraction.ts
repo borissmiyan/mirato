@@ -3,6 +3,7 @@ import { TFunction } from 'i18next';
 import { db } from '@/core/db';
 import { toast } from 'sonner';
 import { LibraryImportService } from '../services/LibraryImportService';
+import { clonePresentationWithAudio } from '../services/presentationCloneService';
 
 interface UseLibraryInteractionProps {
     currentBinId: string | null;
@@ -47,17 +48,14 @@ export const useLibraryInteraction = ({
                     if (pres) {
                         if (pres.serviceId) {
                             // Dragged from active service selector -> Create a standalone copy in GraceLib
-                            const cloneId = crypto.randomUUID();
-                            const clone = {
-                                ...pres,
-                                id: cloneId,
+                            const now = new Date();
+                            await clonePresentationWithAudio(pres.id, {
                                 serviceId: undefined,
                                 isMaster: false,
                                 binId: currentBinId || undefined,
-                                createdAt: new Date(),
-                                updatedAt: new Date()
-                            };
-                            await db.presentationFiles.add(clone);
+                                createdAt: now,
+                                updatedAt: now,
+                            });
                             toast.success(t('added_to_gracelib', 'Added presentation to GraceLib'));
                         } else {
                             // Dragged from within GraceLib -> Move to current viewed bin

@@ -1,12 +1,12 @@
-# Graph Report - ekklesienter  (2026-12-18)
+# Graph Report - ekklesienter  (2026-12-25)
 
 ## Corpus Check
-- 1076 files · ~7,644,607 words
+- 1191 files · ~973,520 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2866 nodes · 3366 edges · 107 communities detected
-- Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 452 edges (avg confidence: 0.8)
+- 3122 nodes · 3569 edges · 117 communities detected
+- Extraction: 86% EXTRACTED · 14% INFERRED · 0% AMBIGUOUS · INFERRED: 497 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -36,8 +36,8 @@
 - [[_COMMUNITY_Community 23|Community 23]]
 - [[_COMMUNITY_Community 24|Community 24]]
 - [[_COMMUNITY_Community 25|Community 25]]
+- [[_COMMUNITY_Community 26|Community 26]]
 - [[_COMMUNITY_Community 27|Community 27]]
-- [[_COMMUNITY_Community 28|Community 28]]
 - [[_COMMUNITY_Community 29|Community 29]]
 - [[_COMMUNITY_Community 30|Community 30]]
 - [[_COMMUNITY_Community 31|Community 31]]
@@ -52,71 +52,81 @@
 - [[_COMMUNITY_Community 40|Community 40]]
 - [[_COMMUNITY_Community 41|Community 41]]
 - [[_COMMUNITY_Community 42|Community 42]]
-- [[_COMMUNITY_Community 45|Community 45]]
-- [[_COMMUNITY_Community 46|Community 46]]
+- [[_COMMUNITY_Community 43|Community 43]]
+- [[_COMMUNITY_Community 44|Community 44]]
 - [[_COMMUNITY_Community 47|Community 47]]
 - [[_COMMUNITY_Community 48|Community 48]]
 - [[_COMMUNITY_Community 49|Community 49]]
+- [[_COMMUNITY_Community 50|Community 50]]
 - [[_COMMUNITY_Community 51|Community 51]]
 - [[_COMMUNITY_Community 52|Community 52]]
+- [[_COMMUNITY_Community 53|Community 53]]
 - [[_COMMUNITY_Community 54|Community 54]]
 - [[_COMMUNITY_Community 56|Community 56]]
-- [[_COMMUNITY_Community 57|Community 57]]
-- [[_COMMUNITY_Community 59|Community 59]]
+- [[_COMMUNITY_Community 58|Community 58]]
 - [[_COMMUNITY_Community 60|Community 60]]
 - [[_COMMUNITY_Community 61|Community 61]]
+- [[_COMMUNITY_Community 62|Community 62]]
 - [[_COMMUNITY_Community 63|Community 63]]
 - [[_COMMUNITY_Community 64|Community 64]]
 - [[_COMMUNITY_Community 65|Community 65]]
 - [[_COMMUNITY_Community 66|Community 66]]
 - [[_COMMUNITY_Community 67|Community 67]]
+- [[_COMMUNITY_Community 69|Community 69]]
 - [[_COMMUNITY_Community 70|Community 70]]
 - [[_COMMUNITY_Community 71|Community 71]]
 - [[_COMMUNITY_Community 72|Community 72]]
 - [[_COMMUNITY_Community 73|Community 73]]
+- [[_COMMUNITY_Community 76|Community 76]]
+- [[_COMMUNITY_Community 77|Community 77]]
 - [[_COMMUNITY_Community 78|Community 78]]
 - [[_COMMUNITY_Community 79|Community 79]]
-- [[_COMMUNITY_Community 81|Community 81]]
+- [[_COMMUNITY_Community 83|Community 83]]
+- [[_COMMUNITY_Community 84|Community 84]]
+- [[_COMMUNITY_Community 85|Community 85]]
+- [[_COMMUNITY_Community 87|Community 87]]
 - [[_COMMUNITY_Community 90|Community 90]]
-- [[_COMMUNITY_Community 91|Community 91]]
-- [[_COMMUNITY_Community 92|Community 92]]
-- [[_COMMUNITY_Community 93|Community 93]]
 - [[_COMMUNITY_Community 94|Community 94]]
-- [[_COMMUNITY_Community 95|Community 95]]
 - [[_COMMUNITY_Community 96|Community 96]]
+- [[_COMMUNITY_Community 97|Community 97]]
 - [[_COMMUNITY_Community 98|Community 98]]
 - [[_COMMUNITY_Community 99|Community 99]]
-- [[_COMMUNITY_Community 101|Community 101]]
-- [[_COMMUNITY_Community 106|Community 106]]
-- [[_COMMUNITY_Community 110|Community 110]]
-- [[_COMMUNITY_Community 112|Community 112]]
-- [[_COMMUNITY_Community 115|Community 115]]
-- [[_COMMUNITY_Community 116|Community 116]]
-- [[_COMMUNITY_Community 118|Community 118]]
+- [[_COMMUNITY_Community 100|Community 100]]
+- [[_COMMUNITY_Community 102|Community 102]]
+- [[_COMMUNITY_Community 103|Community 103]]
+- [[_COMMUNITY_Community 105|Community 105]]
+- [[_COMMUNITY_Community 108|Community 108]]
 - [[_COMMUNITY_Community 119|Community 119]]
-- [[_COMMUNITY_Community 122|Community 122]]
+- [[_COMMUNITY_Community 120|Community 120]]
+- [[_COMMUNITY_Community 123|Community 123]]
 - [[_COMMUNITY_Community 125|Community 125]]
-- [[_COMMUNITY_Community 130|Community 130]]
-- [[_COMMUNITY_Community 131|Community 131]]
+- [[_COMMUNITY_Community 127|Community 127]]
+- [[_COMMUNITY_Community 128|Community 128]]
 - [[_COMMUNITY_Community 132|Community 132]]
-- [[_COMMUNITY_Community 133|Community 133]]
-- [[_COMMUNITY_Community 134|Community 134]]
 - [[_COMMUNITY_Community 135|Community 135]]
-- [[_COMMUNITY_Community 137|Community 137]]
-- [[_COMMUNITY_Community 138|Community 138]]
-- [[_COMMUNITY_Community 139|Community 139]]
-- [[_COMMUNITY_Community 140|Community 140]]
+- [[_COMMUNITY_Community 136|Community 136]]
+- [[_COMMUNITY_Community 141|Community 141]]
 - [[_COMMUNITY_Community 142|Community 142]]
-- [[_COMMUNITY_Community 161|Community 161]]
-- [[_COMMUNITY_Community 163|Community 163]]
-- [[_COMMUNITY_Community 175|Community 175]]
-- [[_COMMUNITY_Community 177|Community 177]]
-- [[_COMMUNITY_Community 178|Community 178]]
-- [[_COMMUNITY_Community 181|Community 181]]
-- [[_COMMUNITY_Community 183|Community 183]]
-- [[_COMMUNITY_Community 199|Community 199]]
-- [[_COMMUNITY_Community 296|Community 296]]
-- [[_COMMUNITY_Community 343|Community 343]]
+- [[_COMMUNITY_Community 143|Community 143]]
+- [[_COMMUNITY_Community 144|Community 144]]
+- [[_COMMUNITY_Community 145|Community 145]]
+- [[_COMMUNITY_Community 146|Community 146]]
+- [[_COMMUNITY_Community 148|Community 148]]
+- [[_COMMUNITY_Community 149|Community 149]]
+- [[_COMMUNITY_Community 150|Community 150]]
+- [[_COMMUNITY_Community 151|Community 151]]
+- [[_COMMUNITY_Community 153|Community 153]]
+- [[_COMMUNITY_Community 169|Community 169]]
+- [[_COMMUNITY_Community 170|Community 170]]
+- [[_COMMUNITY_Community 173|Community 173]]
+- [[_COMMUNITY_Community 179|Community 179]]
+- [[_COMMUNITY_Community 191|Community 191]]
+- [[_COMMUNITY_Community 192|Community 192]]
+- [[_COMMUNITY_Community 195|Community 195]]
+- [[_COMMUNITY_Community 197|Community 197]]
+- [[_COMMUNITY_Community 213|Community 213]]
+- [[_COMMUNITY_Community 332|Community 332]]
+- [[_COMMUNITY_Community 380|Community 380]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `br()` - 30 edges
@@ -125,10 +135,10 @@
 4. `AudioService` - 26 edges
 5. `executePresentationHotkeys()` - 20 edges
 6. `dedupeSorted()` - 19 edges
-7. `computeStaleBaseline()` - 18 edges
-8. `checkRatchetHealth()` - 18 edges
-9. `Mm()` - 17 edges
-10. `Je()` - 17 edges
+7. `onClose()` - 19 edges
+8. `computeStaleBaseline()` - 18 edges
+9. `checkRatchetHealth()` - 18 edges
+10. `Mm()` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `fn()` --calls--> `applyBlendMode()`  [INFERRED]
@@ -139,142 +149,142 @@
   find_i18n_issues.js → electron/ipc/mrtaStarterPackHelper.ts
 - `walk()` --calls--> `buildAncestorStack()`  [INFERRED]
   find_i18n_issues.js → src/features/presenter/store/slices/navigationTraversal.ts
-- `readFileData()` --calls--> `importBibleFromLocalPath()`  [INFERRED]
-  electron/preload.ts → src/features/onboarding/services/biblePackImporter.ts
+- `walk()` --calls--> `installStarterPackHymnals()`  [INFERRED]
+  scripts/verify-raw-hex.mjs → electron/ipc/mrtaStarterPackHelper.ts
 
 ## Communities
 
 ### Community 0 - "Community 0"
-Cohesion: 0.02
-Nodes (144): auditDexieSchema(), extractBalancedBraces(), parseDexieSchema(), parseStoresObjectBody(), stripCommentsPreserveStrings(), auditCostApiRateLimits(), auditEnvContracts(), parseEnvExampleKeys() (+136 more)
+Cohesion: 0.03
+Nodes (196): _a(), Ad(), af(), am(), Ar(), At(), Av(), ax() (+188 more)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.03
-Nodes (194): _a(), Ad(), af(), am(), Ar(), At(), Av(), ax() (+186 more)
+Nodes (115): auditDexieSchema(), extractBalancedBraces(), parseDexieSchema(), parseStoresObjectBody(), stripCommentsPreserveStrings(), auditCostApiRateLimits(), auditEnvContracts(), parseEnvExampleKeys() (+107 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.04
-Nodes (40): MultiVerseDisplay(), ParallelVerseDisplay(), VerseDisplay(), findTopics(), ScriptureDatabase, Harness(), useTextFit(), getBookName() (+32 more)
+Cohesion: 0.03
+Nodes (43): MultiVerseDisplay(), ParallelVerseDisplay(), VerseDisplay(), findTopics(), ScriptureDatabase, handleRemoteBibleQueryCommand(), Harness(), useTextFit() (+35 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.04
-Nodes (50): findActiveScope(), blobToDataUrl(), dataUrlToBytes(), drawBackgroundOnCanvas(), drawCoverImage(), extractGradientStops(), loadImage(), renderBackgroundToPngDataUrl() (+42 more)
+Cohesion: 0.03
+Nodes (51): handleSave(), handleDelete(), loadPresets(), getItemNormalizedPath(), getMaskItemPath(), getLineAngleAndLength(), getNormalizedShapePath(), getShapePathData() (+43 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.04
-Nodes (43): handleSave(), handleDelete(), loadPresets(), getItemNormalizedPath(), getMaskItemPath(), getLineAngleAndLength(), getNormalizedShapePath(), getShapePathData() (+35 more)
-
-### Community 5 - "Community 5"
-Cohesion: 0.04
 Nodes (41): alignCanvasSelection(), calculateOpacityFromKey(), calculateZoomToSelection(), copyCanvasStyleFromSelection(), distributeCanvasSelection(), flattenSelectedShapes(), flipCanvasSelection(), groupOrUngroupSelection() (+33 more)
 
-### Community 6 - "Community 6"
+### Community 5 - "Community 5"
 Cohesion: 0.05
-Nodes (34): walk(), restoreOrCreateMainWindow(), emitProgress(), installArchivesAtomically(), computeDirStats(), extractZipStreaming(), getAudioRootDir(), normalizeVariant() (+26 more)
+Nodes (36): walk(), restoreOrCreateMainWindow(), emitProgress(), installArchivesAtomically(), computeDirStats(), extractZipStreaming(), getAudioRootDir(), normalizeVariant() (+28 more)
+
+### Community 6 - "Community 6"
+Cohesion: 0.04
+Nodes (24): handleImport(), handleConfirm(), handleKeyDown(), onKeyDown(), handleSelectKeyword(), handleSelectReference(), handleKeyDown(), handleCreateService() (+16 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.04
-Nodes (20): handleConfirm(), handleKeyDown(), onKeyDown(), handleSelectKeyword(), handleSelectReference(), handleKeyDown(), handleImportService(), handleRenameService() (+12 more)
+Cohesion: 0.05
+Nodes (39): blobToDataUrl(), dataUrlToBytes(), drawBackgroundOnCanvas(), drawCoverImage(), extractGradientStops(), loadImage(), renderBackgroundToPngDataUrl(), renderSlideToJpegBytes() (+31 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.05
 Nodes (12): AudioBufferLoader, fadeOutTrack(), rampGain(), persistGlobalMuted(), persistGlobalSpeed(), persistGlobalVolume(), getTrackProgress(), pauseTrack() (+4 more)
 
 ### Community 9 - "Community 9"
+Cohesion: 0.06
+Nodes (36): findActiveScope(), mapInstalledAudioPacks(), normalizeHymnalTitle(), resolveAudioPacksForHymnal(), summarizeAudioPacks(), getNestedId(), getParentHymnAudioPrefs(), loadScopesForPresentation() (+28 more)
+
+### Community 10 - "Community 10"
 Cohesion: 0.08
 Nodes (35): resolveBackground(), resolveBgRefFill(), applyColorTransforms(), clampByte(), getDirectChild(), hexToRgb(), hslToRgb(), resolveColorNode() (+27 more)
 
-### Community 10 - "Community 10"
-Cohesion: 0.07
-Nodes (9): ah(), kh(), mh, nh, or(), sh, sr(), th (+1 more)
-
 ### Community 11 - "Community 11"
+Cohesion: 0.06
+Nodes (17): getUserPresentations(), attachPresentationToService(), importPresentationPackage(), computeInstantUrl(), getLocalResourceUrl(), handleDuplicate(), importSingleLogoFile(), LibraryImportService (+9 more)
+
+### Community 12 - "Community 12"
+Cohesion: 0.09
+Nodes (29): buildLiveSqlStateFromCatalogRows(), decodeTriggerEvents(), fetchCatalogViaManagementApi(), fetchCatalogViaPsql(), fetchCatalogViaSupabaseCli(), normalizePolicyQual(), parseProacl(), resolveProjectRef() (+21 more)
+
+### Community 13 - "Community 13"
+Cohesion: 0.07
+Nodes (7): ah(), mh, nh, or(), sh, th, vh
+
+### Community 14 - "Community 14"
+Cohesion: 0.07
+Nodes (21): syncInstalledPackArtifacts(), invoke(), on(), onAspectRatioChanged(), readDirectoryRecursive(), readFileData(), selectFile(), selectFolder() (+13 more)
+
+### Community 15 - "Community 15"
 Cohesion: 0.1
 Nodes (23): applyBlendMode(), clamp01(), clipColor(), compositeOver(), cssToLinearRGBA(), findOcclusionCutoff(), getComputedColor(), hex2() (+15 more)
 
-### Community 12 - "Community 12"
+### Community 16 - "Community 16"
 Cohesion: 0.07
 Nodes (12): handleRelink(), collectMediaRefs(), extractPathFromLocalResource(), getMediaBlob(), patchMediaIds(), readLocalFileSafe(), MediaPersistenceService, MediaRelinkService (+4 more)
 
-### Community 13 - "Community 13"
-Cohesion: 0.1
-Nodes (15): invoke(), on(), onAspectRatioChanged(), readDirectoryRecursive(), readFileData(), selectFile(), selectFolder(), importBibleArrayBuffer() (+7 more)
-
-### Community 14 - "Community 14"
+### Community 17 - "Community 17"
 Cohesion: 0.15
 Nodes (20): extractBalancedJson(), parseJsonFromMixedOutput(), queryLiveSupabaseJson(), resolveSupabaseProjectRef(), auditPlpgsqlBodies(), collectLocalExclusions(), extractActiveSqlFunctions(), parseSetColumns() (+12 more)
 
-### Community 15 - "Community 15"
-Cohesion: 0.11
-Nodes (8): getUserPresentations(), computeInstantUrl(), getLocalResourceUrl(), handleDuplicate(), LibraryImportService, MediaExportService, getUniquePresentationName(), getUniqueServiceName()
+### Community 18 - "Community 18"
+Cohesion: 0.14
+Nodes (6): ThumbnailService, resolveCanvasItemFills(), async(), TimerFillPicker(), ensureLayers(), migrateBackgroundToLayers()
 
-### Community 16 - "Community 16"
-Cohesion: 0.13
-Nodes (6): async(), ThumbnailService, async(), TimerFillPicker(), ensureLayers(), migrateBackgroundToLayers()
-
-### Community 17 - "Community 17"
+### Community 19 - "Community 19"
 Cohesion: 0.17
 Nodes (3): RemoteServer, getAvailableLocalIps(), selectBestLocalIp()
 
-### Community 18 - "Community 18"
-Cohesion: 0.1
-Nodes (9): useAppInitialization(), useAudioSync(), useAudioSyncData(), useControllerLogic(), useControllerRemoteSync(), useGlobalShortcuts(), useLogoUrl(), useProjectorLifecycleSync() (+1 more)
-
-### Community 19 - "Community 19"
+### Community 20 - "Community 20"
 Cohesion: 0.14
 Nodes (1): RelayTransmitterService
 
-### Community 20 - "Community 20"
+### Community 21 - "Community 21"
+Cohesion: 0.11
+Nodes (9): useAppInitialization(), useAudioSync(), useAudioSyncData(), useControllerLogic(), useControllerRemoteSync(), useGlobalShortcuts(), useLogoUrl(), useProjectorLifecycleSync() (+1 more)
+
+### Community 22 - "Community 22"
 Cohesion: 0.15
 Nodes (8): fetchSystemFonts(), fetchStyles(), getBundledWeights(), getSystemFontData(), getSystemFonts(), needsFauxBold(), normalizeFontStyle(), fetchStyles()
 
-### Community 21 - "Community 21"
-Cohesion: 0.14
-Nodes (7): handleBlur(), handleKeyDown(), handlePaste(), applyBlockStyle(), normalizeHtml(), stripInlineStyleProp(), sanitizePasteHtml()
-
-### Community 22 - "Community 22"
+### Community 23 - "Community 23"
 Cohesion: 0.26
 Nodes (12): checkBotHardcodedTokens(), checkClientSecretExposure(), checkFrontendIdorLeaks(), checkHardcodedSecretFallbacks(), checkPublicAnonIdor(), checkRawErrorLeaks(), checkRlsPrivilegeEscalation(), checkTmaBotSecretExposure() (+4 more)
 
-### Community 23 - "Community 23"
-Cohesion: 0.32
-Nodes (11): getAudioPackStorageKey(), fetchRemoteHymnalCatalog(), getRemoteCatalogUrl(), isRecord(), mergeAudioCatalogs(), parseAudioSpec(), parseDownloadSpec(), parseParts() (+3 more)
-
 ### Community 24 - "Community 24"
+Cohesion: 0.15
+Nodes (7): handleBlur(), handleKeyDown(), handlePaste(), applyBlockStyle(), normalizeHtml(), stripInlineStyleProp(), sanitizePasteHtml()
+
+### Community 25 - "Community 25"
+Cohesion: 0.17
+Nodes (4): handleLayerDragEnd(), buildDesignPanelTabs(), getAlwaysTabs(), reorderCanvasItemsByDrag()
+
+### Community 26 - "Community 26"
 Cohesion: 0.39
 Nodes (10): cleanSql(), extractFunctionalIndexes(), runCommand(), validateAnonExecPrivileges(), validateBatchLoops(), validateFunctionalIndexes(), validateMigrationRls(), validateRlsPerformance() (+2 more)
 
-### Community 25 - "Community 25"
+### Community 27 - "Community 27"
 Cohesion: 0.18
 Nodes (3): ResizeHandle(), getCursorForCorner(), getRotateAngle()
 
-### Community 27 - "Community 27"
+### Community 29 - "Community 29"
 Cohesion: 0.24
 Nodes (6): Footer(), fetchLatestReleaseJson(), fetchLiveRelease(), mergeStarterPacks(), useLatestRelease(), writeSessionCache()
 
-### Community 28 - "Community 28"
+### Community 30 - "Community 30"
 Cohesion: 0.33
 Nodes (8): checkComponentBudget(), collectTargetFiles(), countCleanLines(), getStagedFiles(), isTargetFile(), loadExceptions(), readFromGitIndex(), verifyComponentBudget()
 
-### Community 29 - "Community 29"
+### Community 31 - "Community 31"
 Cohesion: 0.24
 Nodes (1): WebSocketRelayHandler
 
-### Community 30 - "Community 30"
+### Community 32 - "Community 32"
 Cohesion: 0.2
 Nodes (5): useTemplatePickerActions(), useTemplatePickerBlockManager(), useTemplatePickerDeletion(), useTemplatePickerNaming(), useTemplatePickerProperties()
 
-### Community 31 - "Community 31"
+### Community 33 - "Community 33"
 Cohesion: 0.2
 Nodes (1): CanvasService
-
-### Community 32 - "Community 32"
-Cohesion: 0.24
-Nodes (5): prepare(), buildWelcomePresentation(), ensureWelcomeService(), makeShapeItem(), makeTextItem()
-
-### Community 33 - "Community 33"
-Cohesion: 0.33
-Nodes (5): cleanSql(), runCommand(), validateSqlColumns(), validateTsSupabaseQueries(), verifySchemaDrift()
 
 ### Community 34 - "Community 34"
 Cohesion: 0.28
@@ -289,408 +299,460 @@ Cohesion: 0.44
 Nodes (1): MediaCache
 
 ### Community 37 - "Community 37"
+Cohesion: 0.25
+Nodes (4): findProjectorLogo(), handleCommand(), handleResize(), reportRatio()
+
+### Community 38 - "Community 38"
+Cohesion: 0.43
+Nodes (6): auditLiveEdgeResponses(), auditLiveExternalConfig(), discoverEdgeFunctions(), fetchStatusWithTimeout(), resolveSupabaseBaseUrl(), verifyEdgeLive()
+
+### Community 39 - "Community 39"
 Cohesion: 0.32
 Nodes (4): askYesNo(), countSourceFiles(), inspectTargetRepo(), resolveInstallOptions()
 
-### Community 38 - "Community 38"
+### Community 40 - "Community 40"
 Cohesion: 0.36
 Nodes (5): calculateCanvasEdgeDistances(), calculateItemToItemDistances(), getItemBounds(), getItemDOMBounds(), detectEqualSpacing()
 
-### Community 39 - "Community 39"
+### Community 41 - "Community 41"
 Cohesion: 0.29
 Nodes (2): stripMiratoExtension(), toMiratoFilename()
 
-### Community 40 - "Community 40"
+### Community 42 - "Community 42"
 Cohesion: 0.39
 Nodes (6): fetchDisplays(), setPresenterDisplay(), setPreviewDisplay(), setStageDisplay(), toggleAutoDefine(), updateDisplay()
 
-### Community 41 - "Community 41"
+### Community 43 - "Community 43"
 Cohesion: 0.32
 Nodes (4): handleTogglePicker(), setOpen(), handleItemSelect(), handler()
 
-### Community 42 - "Community 42"
+### Community 44 - "Community 44"
 Cohesion: 0.32
 Nodes (4): useSlideTransitionManager(), getTransitionVariables(), normalizeTransitionDirection(), normalizeTransitionType()
 
-### Community 45 - "Community 45"
+### Community 47 - "Community 47"
 Cohesion: 0.33
 Nodes (2): calculateContrastRatio(), getRelativeLuminance()
 
-### Community 46 - "Community 46"
+### Community 48 - "Community 48"
 Cohesion: 0.48
 Nodes (5): checkE2eSpecQuality(), checkUnitTestQuality(), main(), scanProjectTestQuality(), walkDir()
 
-### Community 47 - "Community 47"
+### Community 49 - "Community 49"
 Cohesion: 0.48
 Nodes (1): FFmpegService
 
-### Community 48 - "Community 48"
+### Community 50 - "Community 50"
 Cohesion: 0.43
 Nodes (1): WebRtcRelayService
 
-### Community 49 - "Community 49"
-Cohesion: 0.38
-Nodes (4): findLogo(), handleCommand(), handleResize(), reportRatio()
-
 ### Community 51 - "Community 51"
+Cohesion: 0.29
+Nodes (2): importBibleFile(), handleImport()
+
+### Community 52 - "Community 52"
+Cohesion: 0.33
+Nodes (3): computeVisualTimeline(), getChildMasterPresId(), getNestedPresentationFromMap()
+
+### Community 53 - "Community 53"
 Cohesion: 0.38
 Nodes (3): handleFileSelect(), if(), updateLayer()
 
-### Community 52 - "Community 52"
+### Community 54 - "Community 54"
 Cohesion: 0.43
 Nodes (4): isOnboardingCompleted(), markOnboardingCompleted(), readDevOnboardingQuery(), shouldAutoLaunchOnboarding()
 
-### Community 54 - "Community 54"
+### Community 56 - "Community 56"
 Cohesion: 0.33
 Nodes (1): MediaProxyHandler
 
-### Community 56 - "Community 56"
-Cohesion: 0.33
-Nodes (2): handleSelect(), findOverlappingScopes()
-
-### Community 57 - "Community 57"
+### Community 58 - "Community 58"
 Cohesion: 0.53
 Nodes (4): calculateStyleUpdates(), extractColorsFromHtml(), getStyleHash(), normalizeColor()
 
-### Community 59 - "Community 59"
-Cohesion: 0.33
-Nodes (3): useVideoPlayback(), useVideoStateSync(), useVideoVolumeSync()
-
 ### Community 60 - "Community 60"
-Cohesion: 0.6
-Nodes (5): buildSlideXml(), escapeXml(), mapHorizontalAlign(), mapTransitionXml(), mapVerticalAlign()
+Cohesion: 0.33
+Nodes (3): useCanvasActions(), useCanvasLayerActions(), useCanvasShortcuts()
 
 ### Community 61 - "Community 61"
 Cohesion: 0.33
-Nodes (2): scanHymnals(), search()
+Nodes (2): handleSelect(), findOverlappingScopes()
+
+### Community 62 - "Community 62"
+Cohesion: 0.33
+Nodes (2): handleTemplateClick(), insertTemplateSlide()
 
 ### Community 63 - "Community 63"
-Cohesion: 0.4
-Nodes (2): handleSelectChapter(), handleSelectTranslation()
+Cohesion: 0.33
+Nodes (3): useVideoPlayback(), useVideoStateSync(), useVideoVolumeSync()
 
 ### Community 64 - "Community 64"
-Cohesion: 0.7
-Nodes (4): copyFilteredFiles(), encryptZipToMrta(), main(), parseArgs()
+Cohesion: 0.6
+Nodes (5): buildSlideXml(), escapeXml(), mapHorizontalAlign(), mapTransitionXml(), mapVerticalAlign()
 
 ### Community 65 - "Community 65"
-Cohesion: 0.7
-Nodes (4): copyDirectoryRecursiveSync(), countFilesRecursive(), migrateFromEkklesienterIfNeeded(), safeCopyFileSync()
+Cohesion: 0.47
+Nodes (4): buildWelcomePresentation(), ensureWelcomeService(), makeShapeItem(), makeTextItem()
 
 ### Community 66 - "Community 66"
 Cohesion: 0.4
-Nodes (1): RemoteAuthManager
+Nodes (2): formatHymnCountLabel(), formatHymnCountWord()
 
 ### Community 67 - "Community 67"
+Cohesion: 0.33
+Nodes (2): scanHymnals(), search()
+
+### Community 69 - "Community 69"
+Cohesion: 0.4
+Nodes (2): handleSelectChapter(), handleSelectTranslation()
+
+### Community 70 - "Community 70"
+Cohesion: 0.7
+Nodes (4): copyFilteredFiles(), encryptZipToMrta(), main(), parseArgs()
+
+### Community 71 - "Community 71"
+Cohesion: 0.7
+Nodes (4): copyDirectoryRecursiveSync(), countFilesRecursive(), migrateFromEkklesienterIfNeeded(), safeCopyFileSync()
+
+### Community 72 - "Community 72"
+Cohesion: 0.4
+Nodes (1): RemoteAuthManager
+
+### Community 73 - "Community 73"
 Cohesion: 0.5
 Nodes (1): UdpDiscoveryService
 
-### Community 70 - "Community 70"
+### Community 76 - "Community 76"
 Cohesion: 0.6
 Nodes (3): getHeapMB(), isLocalhostDev(), startDevPerfMonitor()
 
-### Community 71 - "Community 71"
+### Community 77 - "Community 77"
 Cohesion: 0.4
 Nodes (1): MockResizeObserver
 
-### Community 72 - "Community 72"
+### Community 78 - "Community 78"
 Cohesion: 0.5
 Nodes (2): getBookSection(), getSectionColors()
 
-### Community 73 - "Community 73"
+### Community 79 - "Community 79"
 Cohesion: 0.4
 Nodes (1): ScreenCaptureService
 
-### Community 78 - "Community 78"
-Cohesion: 0.4
-Nodes (2): onKeyDown(), handleDone()
+### Community 83 - "Community 83"
+Cohesion: 0.5
+Nodes (2): applySelectionCustomStyle(), executeInlineTextCommand()
 
-### Community 79 - "Community 79"
+### Community 84 - "Community 84"
 Cohesion: 0.6
 Nodes (3): clamp(), getPolygonCornerHandles(), getStarCornerHandles()
 
-### Community 81 - "Community 81"
+### Community 85 - "Community 85"
 Cohesion: 0.4
 Nodes (1): MockResizeObserver
 
+### Community 87 - "Community 87"
+Cohesion: 0.5
+Nodes (2): discoverRelayReceiverHost(), saveRelayHost()
+
 ### Community 90 - "Community 90"
+Cohesion: 0.4
+Nodes (2): onKeyDown(), handleDone()
+
+### Community 94 - "Community 94"
+Cohesion: 0.4
+Nodes (2): InteractiveTourOverlay(), computeTooltipPosition()
+
+### Community 96 - "Community 96"
 Cohesion: 0.4
 Nodes (1): MockWebSocket
 
-### Community 91 - "Community 91"
-Cohesion: 0.4
-Nodes (2): useRemoteLifecycleSync(), useRemoteSocket()
+### Community 97 - "Community 97"
+Cohesion: 0.5
+Nodes (2): createRemoteWebSocket(), getWsUrl()
 
-### Community 92 - "Community 92"
+### Community 98 - "Community 98"
 Cohesion: 0.5
 Nodes (2): FaqSection(), useScrollProgress()
 
-### Community 93 - "Community 93"
+### Community 99 - "Community 99"
 Cohesion: 0.83
 Nodes (3): main(), runCommand(), sleep()
 
-### Community 94 - "Community 94"
+### Community 100 - "Community 100"
 Cohesion: 0.67
 Nodes (2): fail(), readWorkspaceFile()
 
-### Community 95 - "Community 95"
+### Community 102 - "Community 102"
 Cohesion: 0.83
 Nodes (3): main(), resolveInstalledElectronVersion(), verifyCastlabsRelease()
 
-### Community 96 - "Community 96"
+### Community 103 - "Community 103"
 Cohesion: 0.83
 Nodes (3): createStoredZipFromFiles(), encryptZipToMrta(), main()
 
-### Community 98 - "Community 98"
+### Community 105 - "Community 105"
 Cohesion: 0.67
 Nodes (1): AutoBackupService
 
-### Community 99 - "Community 99"
-Cohesion: 0.5
-Nodes (2): App(), useWakeLock()
-
-### Community 101 - "Community 101"
+### Community 108 - "Community 108"
 Cohesion: 0.83
 Nodes (3): closeSettingsModal(), handleReplayOnboarding(), handleReplayTour()
 
-### Community 106 - "Community 106"
-Cohesion: 0.5
-Nodes (2): useCanvasActions(), useCanvasShortcuts()
-
-### Community 110 - "Community 110"
+### Community 119 - "Community 119"
 Cohesion: 0.5
 Nodes (2): useAudioScopeDrag(), useAudioScopeResize()
 
-### Community 112 - "Community 112"
+### Community 120 - "Community 120"
 Cohesion: 0.5
 Nodes (2): useTimelineAutoScroll(), useTimelineDragAndDrop()
 
-### Community 115 - "Community 115"
+### Community 123 - "Community 123"
 Cohesion: 0.5
-Nodes (2): useMetadata(), useSlideDisplayData()
+Nodes (2): App(), useWakeLock()
 
-### Community 116 - "Community 116"
+### Community 125 - "Community 125"
 Cohesion: 0.5
 Nodes (1): MediaCleanerService
 
-### Community 118 - "Community 118"
+### Community 127 - "Community 127"
 Cohesion: 0.5
 Nodes (1): BibleNavigationService
 
-### Community 119 - "Community 119"
+### Community 128 - "Community 128"
 Cohesion: 0.83
 Nodes (3): buildHymnPresentationRecord(), importHymnsInBatches(), importSingleViaEktp()
 
-### Community 122 - "Community 122"
+### Community 132 - "Community 132"
 Cohesion: 0.83
 Nodes (3): handleCancel(), handleConfirm(), handleKeyDown()
 
-### Community 125 - "Community 125"
+### Community 135 - "Community 135"
+Cohesion: 0.5
+Nodes (2): useRemoteLifecycleSync(), useRemoteSocket()
+
+### Community 136 - "Community 136"
 Cohesion: 1.0
 Nodes (2): main(), walk_source_files()
 
-### Community 130 - "Community 130"
+### Community 141 - "Community 141"
 Cohesion: 1.0
 Nodes (2): runCommand(), verifyDiffBudget()
 
-### Community 131 - "Community 131"
+### Community 142 - "Community 142"
 Cohesion: 1.0
 Nodes (2): getAllComponentFiles(), verifyMemoization()
 
-### Community 132 - "Community 132"
+### Community 143 - "Community 143"
 Cohesion: 1.0
 Nodes (2): getAllFiles(), verifyResourceHygiene()
 
-### Community 133 - "Community 133"
+### Community 144 - "Community 144"
 Cohesion: 1.0
 Nodes (2): runCommand(), verifyNoCircular()
 
-### Community 134 - "Community 134"
+### Community 145 - "Community 145"
 Cohesion: 1.0
 Nodes (2): runCommand(), verifyNoDebugLeftovers()
 
-### Community 135 - "Community 135"
+### Community 146 - "Community 146"
 Cohesion: 1.0
 Nodes (2): runCommand(), verifyNoLargeFiles()
 
-### Community 137 - "Community 137"
+### Community 148 - "Community 148"
 Cohesion: 1.0
 Nodes (2): harnessRollback(), run()
 
-### Community 138 - "Community 138"
+### Community 149 - "Community 149"
 Cohesion: 1.0
 Nodes (2): runCommand(), verifyHarnessIntegrity()
 
-### Community 139 - "Community 139"
+### Community 150 - "Community 150"
 Cohesion: 1.0
 Nodes (2): initMediaDirectories(), registerMediaHandlers()
 
-### Community 140 - "Community 140"
+### Community 151 - "Community 151"
 Cohesion: 0.67
 Nodes (1): FakeBrowserWindow
 
-### Community 142 - "Community 142"
+### Community 153 - "Community 153"
 Cohesion: 0.67
 Nodes (1): ZefaniaParser
 
-### Community 161 - "Community 161"
+### Community 169 - "Community 169"
+Cohesion: 1.0
+Nodes (2): computeAudioScopeRepairUpdates(), isTechnicalId()
+
+### Community 170 - "Community 170"
 Cohesion: 1.0
 Nodes (2): collectPendingHymnRuns(), readParentHymnVars()
 
-### Community 163 - "Community 163"
+### Community 173 - "Community 173"
 Cohesion: 1.0
 Nodes (2): handleFontSelect(), updateLabel()
 
-### Community 175 - "Community 175"
+### Community 179 - "Community 179"
 Cohesion: 1.0
-Nodes (2): formatHymnCountLabel(), formatHymnCountWord()
+Nodes (2): clearMachineDb(), packSamplePresentationOnMachineA()
 
-### Community 177 - "Community 177"
+### Community 191 - "Community 191"
 Cohesion: 1.0
 Nodes (2): handleClose(), handleDeleteScope()
 
-### Community 178 - "Community 178"
+### Community 192 - "Community 192"
 Cohesion: 1.0
 Nodes (2): handleClose(), handleConfirm()
 
-### Community 181 - "Community 181"
+### Community 195 - "Community 195"
 Cohesion: 1.0
 Nodes (2): handleClose(), handleToggle()
 
-### Community 183 - "Community 183"
+### Community 197 - "Community 197"
 Cohesion: 1.0
 Nodes (2): cn(), switch()
 
-### Community 199 - "Community 199"
+### Community 213 - "Community 213"
 Cohesion: 1.0
 Nodes (1): FakeSocket
 
-### Community 296 - "Community 296"
+### Community 332 - "Community 332"
 Cohesion: 1.0
 Nodes (1): MockBufferSource
 
-### Community 343 - "Community 343"
+### Community 380 - "Community 380"
 Cohesion: 1.0
 Nodes (1): MockEyeDropper
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `FakeSocket`, `MockBufferSource`, `MockEyeDropper`
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 19`** (18 nodes): `RelayTransmitterService`, `.cleanupHeartbeat()`, `.cleanupReconnect()`, `.connect()`, `.constructor()`, `.disconnect()`, `.getHost()`, `.getInstance()`, `.getIsConnected()`, `.getPin()`, `.notifyListeners()`, `.onPrivacy()`, `.onSignal()`, `.sendProjectorCommand()`, `.sendSignal()`, `.setPrivacy()`, `.subscribe()`, `RelayTransmitterService.ts`
+- **Thin community `Community 20`** (18 nodes): `RelayTransmitterService`, `.cleanupHeartbeat()`, `.cleanupReconnect()`, `.connect()`, `.constructor()`, `.disconnect()`, `.getHost()`, `.getInstance()`, `.getIsConnected()`, `.getPin()`, `.notifyListeners()`, `.onPrivacy()`, `.onSignal()`, `.sendProjectorCommand()`, `.sendSignal()`, `.setPrivacy()`, `.subscribe()`, `RelayTransmitterService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 29`** (10 nodes): `WebSocketRelayHandler.ts`, `WebSocketRelayHandler`, `.broadcast()`, `.broadcastExcept()`, `.clientCount()`, `.constructor()`, `.disconnectClients()`, `.handleAuthenticatedMessage()`, `.setup()`, `.stop()`
+- **Thin community `Community 31`** (10 nodes): `WebSocketRelayHandler.ts`, `WebSocketRelayHandler`, `.broadcast()`, `.broadcastExcept()`, `.clientCount()`, `.constructor()`, `.disconnectClients()`, `.handleAuthenticatedMessage()`, `.setup()`, `.stop()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 31`** (10 nodes): `CanvasService`, `.calculateCropResult()`, `.calculateDimensionScale()`, `.calculatePivotTransformation()`, `.calculateRadiusUpdates()`, `.clampCropOffset()`, `.getAlignmentUpdates()`, `.getAnchorPositionUpdates()`, `.getSelectionState()`, `CanvasService.ts`
+- **Thin community `Community 33`** (10 nodes): `CanvasService`, `.calculateCropResult()`, `.calculateDimensionScale()`, `.calculatePivotTransformation()`, `.calculateRadiusUpdates()`, `.clampCropOffset()`, `.getAlignmentUpdates()`, `.getAnchorPositionUpdates()`, `.getSelectionState()`, `CanvasService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 36`** (9 nodes): `mediaCache.ts`, `MediaCache`, `.clear()`, `.delete()`, `.evictOldest()`, `.getBackgroundUrl()`, `.put()`, `.release()`, `.triggerProxyGeneration()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 39`** (8 nodes): `fileExtensions.ts`, `isGraceLibFilename()`, `isPresentationFilename()`, `isServiceFilename()`, `isTemplateFilename()`, `stripMiratoExtension()`, `toMiratoFilename()`, `yieldToMain()`
+- **Thin community `Community 41`** (8 nodes): `fileExtensions.ts`, `isGraceLibFilename()`, `isPresentationFilename()`, `isServiceFilename()`, `isTemplateFilename()`, `stripMiratoExtension()`, `toMiratoFilename()`, `yieldToMain()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 45`** (7 nodes): `calculateContrastRatio()`, `findDocFile()`, `getRelativeLuminance()`, `getStagedFiles()`, `hexToRgb()`, `verify-design-system.mjs`, `scanFiles()`
+- **Thin community `Community 47`** (7 nodes): `calculateContrastRatio()`, `findDocFile()`, `getRelativeLuminance()`, `getStagedFiles()`, `hexToRgb()`, `verify-design-system.mjs`, `scanFiles()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 47`** (7 nodes): `FFmpegService`, `.generateProxy()`, `.generateProxyById()`, `.load()`, `.trimMedia()`, `.trimMediaById()`, `ffmpegService.ts`
+- **Thin community `Community 49`** (7 nodes): `FFmpegService`, `.generateProxy()`, `.generateProxyById()`, `.load()`, `.trimMedia()`, `.trimMediaById()`, `ffmpegService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 48`** (7 nodes): `WebRtcRelayService`, `.cleanup()`, `.createPeerConnection()`, `.handleSignal()`, `.initReceiver()`, `.initSender()`, `WebRtcRelayService.ts`
+- **Thin community `Community 50`** (7 nodes): `WebRtcRelayService`, `.cleanup()`, `.createPeerConnection()`, `.handleSignal()`, `.initReceiver()`, `.initSender()`, `WebRtcRelayService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 54`** (6 nodes): `MediaProxyHandler.ts`, `MediaProxyHandler`, `.clear()`, `.constructor()`, `.handleResponse()`, `.handleRoute()`
+- **Thin community `Community 51`** (7 nodes): `importBibleFile()`, `handleContextMenu()`, `handleDelete()`, `handleImport()`, `toggleLang()`, `bibleImportHelpers.ts`, `BibleManager.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 56`** (6 nodes): `handleConfirm()`, `handleImport()`, `handleSelect()`, `AudioPickerModal.tsx`, `timelineUtils.ts`, `findOverlappingScopes()`
+- **Thin community `Community 56`** (6 nodes): `MediaProxyHandler.ts`, `MediaProxyHandler`, `.clear()`, `.constructor()`, `.handleResponse()`, `.handleRoute()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 61`** (6 nodes): `hymnManifestHelper.ts`, `readHymnalCover()`, `readHymnalManifest()`, `scanHymnals()`, `TranslationPicker.tsx`, `search()`
+- **Thin community `Community 61`** (6 nodes): `handleConfirm()`, `handleImport()`, `handleSelect()`, `AudioPickerModal.tsx`, `timelineUtils.ts`, `findOverlappingScopes()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 63`** (6 nodes): `handleProjectSelected()`, `handleSelectBook()`, `handleSelectChapter()`, `handleSelectTranslation()`, `toggleVerse()`, `BibleBrowser.tsx`
+- **Thin community `Community 62`** (6 nodes): `handleOverrideTemplateSlideInLibrary()`, `handleTemplateClick()`, `insertTemplateSlide()`, `queryLibraryPresentations()`, `PresentationLibrary.tsx`, `presentationLibraryHelpers.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 66`** (5 nodes): `RemoteAuthManager.ts`, `RemoteAuthManager`, `.clear()`, `.generateNewPin()`, `.validateAttempt()`
+- **Thin community `Community 66`** (6 nodes): `calculateHymnalPickerPosition()`, `formatHymnalCountLabel()`, `formatHymnCountLabel()`, `formatHymnCountWord()`, `formatLanguageLabel()`, `hymnalPickerHelpers.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 67`** (5 nodes): `UdpDiscoveryService.ts`, `UdpDiscoveryService`, `.constructor()`, `.start()`, `.stop()`
+- **Thin community `Community 67`** (6 nodes): `hymnManifestHelper.ts`, `readHymnalCover()`, `readHymnalManifest()`, `scanHymnals()`, `TranslationPicker.tsx`, `search()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 71`** (5 nodes): `MockResizeObserver`, `.disconnect()`, `.observe()`, `.unobserve()`, `useTextFit.test.ts`
+- **Thin community `Community 69`** (6 nodes): `handleProjectSelected()`, `handleSelectBook()`, `handleSelectChapter()`, `handleSelectTranslation()`, `toggleVerse()`, `BibleBrowser.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 72`** (5 nodes): `getBookName()`, `getBookOrder()`, `getBookSection()`, `getSectionColors()`, `bookData.ts`
+- **Thin community `Community 72`** (5 nodes): `RemoteAuthManager.ts`, `RemoteAuthManager`, `.clear()`, `.generateNewPin()`, `.validateAttempt()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 73`** (5 nodes): `ScreenCaptureService`, `.getSources()`, `.startCapture()`, `.stopStream()`, `ScreenCaptureService.ts`
+- **Thin community `Community 73`** (5 nodes): `UdpDiscoveryService.ts`, `UdpDiscoveryService`, `.constructor()`, `.start()`, `.stop()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 78`** (5 nodes): `onKeyDown()`, `handleCancel()`, `handleDone()`, `CanvasVectorEditor.tsx`, `CustomizationPanel.tsx`
+- **Thin community `Community 77`** (5 nodes): `MockResizeObserver`, `.disconnect()`, `.observe()`, `.unobserve()`, `useTextFit.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 81`** (5 nodes): `MockResizeObserver`, `.disconnect()`, `.observe()`, `.unobserve()`, `HymnPickerModal.test.tsx`
+- **Thin community `Community 78`** (5 nodes): `getBookName()`, `getBookOrder()`, `getBookSection()`, `getSectionColors()`, `bookData.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 90`** (5 nodes): `MockWebSocket`, `.close()`, `.constructor()`, `.send()`, `useRemoteSocket.test.ts`
+- **Thin community `Community 79`** (5 nodes): `ScreenCaptureService`, `.getSources()`, `.startCapture()`, `.stopStream()`, `ScreenCaptureService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 91`** (5 nodes): `useRemoteLifecycleSync()`, `getWsUrl()`, `useRemoteSocket()`, `useRemoteLifecycleSync.ts`, `useRemoteSocket.ts`
+- **Thin community `Community 83`** (5 nodes): `applySelectionCustomStyle()`, `buildInlineCommonTextStyle()`, `buildInlineEditorStylesheet()`, `executeInlineTextCommand()`, `inlineTextHelpers.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 92`** (4 nodes): `FaqSection()`, `useScrollProgress()`, `FaqSection.tsx`, `useScrollProgress.ts`
+- **Thin community `Community 85`** (5 nodes): `MockResizeObserver`, `.disconnect()`, `.observe()`, `.unobserve()`, `HymnPickerModal.test.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 94`** (4 nodes): `fail()`, `verify-canvas-interactions.mjs`, `pass()`, `readWorkspaceFile()`
+- **Thin community `Community 87`** (5 nodes): `discoverRelayReceiverHost()`, `getSavedRelayHost()`, `resolveRelayTab()`, `saveRelayHost()`, `wirelessRelayHelpers.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 98`** (4 nodes): `AutoBackupService`, `.createSnapshot()`, `.runScheduledBackup()`, `autoBackupService.ts`
+- **Thin community `Community 90`** (5 nodes): `onKeyDown()`, `handleCancel()`, `handleDone()`, `CanvasVectorEditor.tsx`, `CustomizationPanel.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 99`** (4 nodes): `App()`, `useWakeLock()`, `App.tsx`, `useWakeLock.ts`
+- **Thin community `Community 94`** (5 nodes): `InteractiveTourOverlay()`, `computeTargetRect()`, `computeTooltipPosition()`, `InteractiveTourOverlay.tsx`, `tourOverlayGeometry.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 106`** (4 nodes): `useCanvasActions()`, `useCanvasShortcuts()`, `useCanvasActions.ts`, `useCanvasShortcuts.ts`
+- **Thin community `Community 96`** (5 nodes): `MockWebSocket`, `.close()`, `.constructor()`, `.send()`, `useRemoteSocket.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 110`** (4 nodes): `useAudioScopeDrag()`, `useAudioScopeResize()`, `useAudioScopeDrag.ts`, `useAudioScopeResize.ts`
+- **Thin community `Community 97`** (5 nodes): `createRemoteWebSocket()`, `enqueueBibleQuery()`, `flushPendingBibleRequests()`, `getWsUrl()`, `remoteSocketHelpers.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 112`** (4 nodes): `useTimelineAutoScroll()`, `useTimelineDragAndDrop()`, `useTimelineAutoScroll.ts`, `useTimelineDragAndDrop.ts`
+- **Thin community `Community 98`** (4 nodes): `FaqSection()`, `useScrollProgress()`, `FaqSection.tsx`, `useScrollProgress.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 115`** (4 nodes): `useMetadata()`, `useSlideDisplayData()`, `useMetadata.ts`, `useSlideDisplayData.ts`
+- **Thin community `Community 100`** (4 nodes): `fail()`, `verify-canvas-interactions.mjs`, `pass()`, `readWorkspaceFile()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 116`** (4 nodes): `MediaCleanerService`, `.deleteOrphans()`, `.scanOrphans()`, `MediaCleanerService.ts`
+- **Thin community `Community 105`** (4 nodes): `AutoBackupService`, `.createSnapshot()`, `.runScheduledBackup()`, `autoBackupService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 118`** (4 nodes): `BibleNavigationService`, `.getNextVerse()`, `.getPrevVerse()`, `BibleNavigationService.ts`
+- **Thin community `Community 119`** (4 nodes): `useAudioScopeDrag()`, `useAudioScopeResize()`, `useAudioScopeDrag.ts`, `useAudioScopeResize.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 125`** (3 nodes): `main()`, `walk_source_files()`, `find_i18n_issues.py`
+- **Thin community `Community 120`** (4 nodes): `useTimelineAutoScroll()`, `useTimelineDragAndDrop()`, `useTimelineAutoScroll.ts`, `useTimelineDragAndDrop.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 130`** (3 nodes): `verify-diff-budget.mjs`, `runCommand()`, `verifyDiffBudget()`
+- **Thin community `Community 123`** (4 nodes): `App()`, `useWakeLock()`, `App.tsx`, `useWakeLock.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 131`** (3 nodes): `getAllComponentFiles()`, `verify-memoization.mjs`, `verifyMemoization()`
+- **Thin community `Community 125`** (4 nodes): `MediaCleanerService`, `.deleteOrphans()`, `.scanOrphans()`, `MediaCleanerService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 132`** (3 nodes): `getAllFiles()`, `verify-resource-hygiene.mjs`, `verifyResourceHygiene()`
+- **Thin community `Community 127`** (4 nodes): `BibleNavigationService`, `.getNextVerse()`, `.getPrevVerse()`, `BibleNavigationService.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 133`** (3 nodes): `verify-no-circular.mjs`, `runCommand()`, `verifyNoCircular()`
+- **Thin community `Community 135`** (4 nodes): `useRemoteLifecycleSync()`, `useRemoteSocket()`, `useRemoteLifecycleSync.ts`, `useRemoteSocket.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 134`** (3 nodes): `verify-no-debug-leftovers.mjs`, `runCommand()`, `verifyNoDebugLeftovers()`
+- **Thin community `Community 136`** (3 nodes): `main()`, `walk_source_files()`, `find_i18n_issues.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 135`** (3 nodes): `verify-no-large-files.mjs`, `runCommand()`, `verifyNoLargeFiles()`
+- **Thin community `Community 141`** (3 nodes): `verify-diff-budget.mjs`, `runCommand()`, `verifyDiffBudget()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 137`** (3 nodes): `harnessRollback()`, `harness-rollback.mjs`, `run()`
+- **Thin community `Community 142`** (3 nodes): `getAllComponentFiles()`, `verify-memoization.mjs`, `verifyMemoization()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 138`** (3 nodes): `verify-no-test-tampering.mjs`, `runCommand()`, `verifyHarnessIntegrity()`
+- **Thin community `Community 143`** (3 nodes): `getAllFiles()`, `verify-resource-hygiene.mjs`, `verifyResourceHygiene()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 139`** (3 nodes): `mediaHandlers.ts`, `initMediaDirectories()`, `registerMediaHandlers()`
+- **Thin community `Community 144`** (3 nodes): `verify-no-circular.mjs`, `runCommand()`, `verifyNoCircular()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 140`** (3 nodes): `windowManager.test.ts`, `FakeBrowserWindow`, `.constructor()`
+- **Thin community `Community 145`** (3 nodes): `verify-no-debug-leftovers.mjs`, `runCommand()`, `verifyNoDebugLeftovers()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 142`** (3 nodes): `ZefaniaParser`, `.parse()`, `zefaniaParser.ts`
+- **Thin community `Community 146`** (3 nodes): `verify-no-large-files.mjs`, `runCommand()`, `verifyNoLargeFiles()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 161`** (3 nodes): `collectPendingHymnRuns()`, `readParentHymnVars()`, `hymnTimelineRunScanner.ts`
+- **Thin community `Community 148`** (3 nodes): `harnessRollback()`, `harness-rollback.mjs`, `run()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 163`** (3 nodes): `handleFontSelect()`, `updateLabel()`, `TranslationLabelPicker.tsx`
+- **Thin community `Community 149`** (3 nodes): `verify-no-test-tampering.mjs`, `runCommand()`, `verifyHarnessIntegrity()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 175`** (3 nodes): `formatHymnCountLabel()`, `formatHymnCountWord()`, `HymnalPicker.tsx`
+- **Thin community `Community 150`** (3 nodes): `mediaHandlers.ts`, `initMediaDirectories()`, `registerMediaHandlers()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 177`** (3 nodes): `handleClose()`, `handleDeleteScope()`, `OrphanAudioScopesModal.tsx`
+- **Thin community `Community 151`** (3 nodes): `windowManager.test.ts`, `FakeBrowserWindow`, `.constructor()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 178`** (3 nodes): `handleClose()`, `handleConfirm()`, `RemoveHymnalModal.tsx`
+- **Thin community `Community 153`** (3 nodes): `ZefaniaParser`, `.parse()`, `zefaniaParser.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 181`** (3 nodes): `DropdownSelector.tsx`, `handleClose()`, `handleToggle()`
+- **Thin community `Community 169`** (3 nodes): `computeAudioScopeRepairUpdates()`, `isTechnicalId()`, `audioScopeUtils.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 183`** (3 nodes): `NavigationSelectorCard.tsx`, `cn()`, `switch()`
+- **Thin community `Community 170`** (3 nodes): `collectPendingHymnRuns()`, `readParentHymnVars()`, `hymnTimelineRunScanner.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 199`** (2 nodes): `UdpDiscoveryService.test.ts`, `FakeSocket`
+- **Thin community `Community 173`** (3 nodes): `handleFontSelect()`, `updateLabel()`, `TranslationLabelPicker.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 296`** (2 nodes): `MockBufferSource`, `AudioSpeedController.test.ts`
+- **Thin community `Community 179`** (3 nodes): `clearMachineDb()`, `packSamplePresentationOnMachineA()`, `mrtpAudioRoundTrip.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 343`** (2 nodes): `MockEyeDropper`, `useEyeDropper.test.ts`
+- **Thin community `Community 191`** (3 nodes): `handleClose()`, `handleDeleteScope()`, `OrphanAudioScopesModal.tsx`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 192`** (3 nodes): `handleClose()`, `handleConfirm()`, `RemoveHymnalModal.tsx`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 195`** (3 nodes): `DropdownSelector.tsx`, `handleClose()`, `handleToggle()`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 197`** (3 nodes): `NavigationSelectorCard.tsx`, `cn()`, `switch()`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 213`** (2 nodes): `UdpDiscoveryService.test.ts`, `FakeSocket`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 332`** (2 nodes): `MockBufferSource`, `AudioSpeedController.test.ts`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 380`** (2 nodes): `MockEyeDropper`, `useEyeDropper.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `convertConcreteSlide()` connect `Community 3` to `Community 16`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
-- **Why does `ensureLayers()` connect `Community 16` to `Community 3`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
-- **Why does `isOpaqueNormalLayer()` connect `Community 11` to `Community 16`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Why does `convertConcreteSlide()` connect `Community 7` to `Community 18`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `ensureLayers()` connect `Community 18` to `Community 7`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `isOpaqueNormalLayer()` connect `Community 15` to `Community 18`?**
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
 - **Are the 25 inferred relationships involving `loadRepoProfile()` (e.g. with `verifyDeadBackend()` and `verifyDbSecurity()`) actually correct?**
   _`loadRepoProfile()` has 25 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 19 inferred relationships involving `executePresentationHotkeys()` (e.g. with `isBuiltInHymnPresentation()` and `confirmSlideDeletionIfNeeded()`) actually correct?**
@@ -698,4 +760,4 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `FakeSocket`, `MockBufferSource`, `MockEyeDropper` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.02 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03 - nodes in this community are weakly interconnected._

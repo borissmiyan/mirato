@@ -41,7 +41,7 @@ const PresentationPickerSidebar: React.FC<PresentationPickerListProps> = ({
                     'w-full h-[54px] flex items-center gap-2.5 text-left px-2.5 rounded-xl border transition-colors duration-150 group relative shrink-0 cursor-pointer',
                     isSelected
                         ? 'bg-stone-800 border-stone-600 text-stone-100'
-                        : 'bg-[#1f1c1a] border-stone-800/90 hover:bg-[#262320] hover:border-stone-700'
+                        : 'bg-[var(--surface-card)] border-stone-800/90 hover:bg-[var(--surface-card-hover)] hover:border-stone-700'
                 )}
             >
                 <div

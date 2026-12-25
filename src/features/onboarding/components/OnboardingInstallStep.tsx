@@ -153,7 +153,7 @@ export const OnboardingInstallStep: React.FC<OnboardingInstallStepProps> = React
                             className={cn(
                                 'relative overflow-hidden h-16 p-2 rounded-xl flex items-center justify-between gap-2 transition-colors mirato-stagger-item',
                                 item.status === 'error'
-                                    ? 'bg-[#2a1818] text-red-200'
+                                    ? 'bg-red-950/60 text-red-200'
                                     : item.status === 'done'
                                         ? 'bg-[var(--surface-card)] text-stone-200'
                                         : active
@@ -199,7 +199,7 @@ export const OnboardingInstallStep: React.FC<OnboardingInstallStepProps> = React
 
             {!isInstalling && installQueue.some(i => i.status === 'error') && (
                 <div className="flex items-center justify-end gap-2 pt-2">
-                    <Button size="md" variant="secondary" onClick={onBack} className="h-12 px-4 border-0 bg-[#23201d] hover:bg-[#2d2925]">
+                    <Button size="md" variant="secondary" onClick={onBack} className="h-12 px-4 border-0 bg-[var(--surface-card-hover)] hover:bg-[var(--surface-card-selected)]">
                         {t('onboarding_back', 'Назад')}
                     </Button>
                     <Button size="md" variant="primary" onClick={onContinueToTour} rightIcon={<ArrowRight className="w-4 h-4" />} className="h-12 px-5 border-0">

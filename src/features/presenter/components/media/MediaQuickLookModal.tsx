@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { X, Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { X, AlertCircle } from 'lucide-react';
 import { IMediaItem } from '@/core/types';
 import { useMediaUrl } from '@/core/hooks/useMediaUrl';
 import { useSetAtom } from 'jotai';
 import { isQuickLookOpenAtom } from '@/core/store/uiAtoms';
 import { cn } from '@/core/utils/cn';
-import { Slider } from '@/shared/ui/Slider';
 import { TypeIcon, getTypeAccent } from './MediaItemCard';
+import { MediaQuickLookViewport, MediaQuickLookPlaybackBar } from './MediaQuickLookControls';
 
 interface MediaQuickLookModalProps {
   item: IMediaItem | null;
@@ -18,16 +18,6 @@ interface MediaQuickLookModalProps {
   currentIndex?: number;
   totalCount?: number;
 }
-
-/**
- * Formats seconds into MM:SS format.
- */
-const formatTime = (seconds: number): string => {
-  if (!seconds || !isFinite(seconds)) return '0:00';
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
-};
 
 /**
  * High-performance Quick Look modal for inspecting media items (Shift + Space).
@@ -52,12 +42,10 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
   const displayItem = item || cachedItemRef.current;
   const displayUrl = useMediaUrl(displayItem);
 
-  // Animated enter / exit state
   const [isRendered, setIsRendered] = useState(isOpen);
   const [isVisible, setIsVisible] = useState(isOpen);
   const [slideDirection, setSlideDirection] = useState<'prev' | 'next' | null>(null);
 
-  // Playback state
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -65,7 +53,6 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
   const [isMuted, setIsMuted] = useState(false);
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
 
-  // Media element refs
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -102,7 +89,6 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
     setDimensions(null);
   }, [displayItem?.id]);
 
-  // Toggle playback for audio/video
   const togglePlay = useCallback(() => {
     if (displayItem?.type === 'video' && videoRef.current) {
       if (videoRef.current.paused) {
@@ -123,7 +109,6 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
     }
   }, [displayItem?.type]);
 
-  // Toggle mute
   const toggleMute = useCallback(() => {
     setIsMuted(prev => {
       const next = !prev;
@@ -133,14 +118,25 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
     });
   }, []);
 
-  // Scrubber change
   const handleSeek = (time: number) => {
     setCurrentTime(time);
     if (videoRef.current) videoRef.current.currentTime = time;
     if (audioRef.current) audioRef.current.currentTime = time;
   };
 
-  // Navigating between files with directional slide animation
+  const handleVolumeChange = (val: number) => {
+    setVolume(val);
+    if (isMuted && val > 0) setIsMuted(false);
+    if (videoRef.current) {
+      videoRef.current.volume = val;
+      videoRef.current.muted = val === 0;
+    }
+    if (audioRef.current) {
+      audioRef.current.volume = val;
+      audioRef.current.muted = val === 0;
+    }
+  };
+
   const handleNavigate = useCallback((direction: 'prev' | 'next') => {
     setSlideDirection(direction);
     onNavigate(direction);
@@ -151,7 +147,6 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Escape or Shift+Space closes Quick Look
       if (e.key === 'Escape' || (e.shiftKey && (e.key === ' ' || e.code === 'Space'))) {
         e.preventDefault();
         e.stopPropagation();
@@ -160,7 +155,6 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
         return;
       }
 
-      // Left / Right arrows navigate between media items
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         e.preventDefault();
         e.stopPropagation();
@@ -176,7 +170,6 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
         return;
       }
 
-      // Spacebar toggles playback of media inside Quick Look
       if (e.key === ' ' || e.code === 'Space') {
         if (displayItem?.type === 'video' || displayItem?.type === 'audio') {
           e.preventDefault();
@@ -187,7 +180,6 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
       }
     };
 
-    // Capture phase listener to swallow events before global handlers
     window.addEventListener('keydown', handleKeyDown, true);
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true);
@@ -246,189 +238,32 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
           </div>
         </div>
 
-        {/* Content Viewport with directional slide animation */}
-        <div
-          key={displayItem.id}
-          className={cn(
-            "relative flex-1 flex items-center justify-center min-h-[320px] max-h-[65dvh] bg-black/40 overflow-hidden select-none w-full",
-            slideDirection === 'next'
-              ? "animate-in fade-in slide-in-from-right-4 duration-200"
-              : slideDirection === 'prev'
-              ? "animate-in fade-in slide-in-from-left-4 duration-200"
-              : "animate-in fade-in duration-200"
-          )}
-        >
-          {/* Navigation Arrows */}
-          <button
-            type="button"
-            onClick={() => handleNavigate('prev')}
- className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-stone-950 hover:bg-black/85 text-white/80 hover:text-white transition-all flex items-center justify-center apple-press cursor-pointer border border-white/10 shadow-lg"
-            title="Previous (←)"
-            aria-label="Previous file"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNavigate('next')}
- className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-stone-950 hover:bg-black/85 text-white/80 hover:text-white transition-all flex items-center justify-center apple-press cursor-pointer border border-white/10 shadow-lg"
-            title="Next (→)"
-            aria-label="Next file"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+        <MediaQuickLookViewport
+          displayItem={displayItem}
+          displayUrl={displayUrl}
+          slideDirection={slideDirection}
+          isPlaying={isPlaying}
+          videoRef={videoRef}
+          audioRef={audioRef}
+          onNavigate={handleNavigate}
+          onSetDimensions={setDimensions}
+          onSetDuration={setDuration}
+          onSetCurrentTime={setCurrentTime}
+          onPlaybackEnded={() => setIsPlaying(false)}
+        />
 
-          {/* Missing Item State */}
-          {displayItem.isMissing ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center text-red-400">
-              <AlertCircle className="w-12 h-12 mb-2 text-red-500/80" />
-              <p className="text-sm font-semibold">{t('file_not_found', 'File not found on disk')}</p>
-              <p className="text-xs text-stone-500 mt-1 max-w-md truncate">{displayItem.path}</p>
-            </div>
-          ) : (
-            <>
-              {/* Image Preview */}
-              {displayItem.type === 'image' && displayUrl && (
-                <img
-                  src={displayUrl}
-                  alt={displayItem.name}
-                  onLoad={(e) => {
-                    setDimensions({
-                      width: e.currentTarget.naturalWidth,
-                      height: e.currentTarget.naturalHeight
-                    });
-                  }}
-                  className="max-w-full max-h-full object-contain pointer-events-none"
-                />
-              )}
-
-              {/* Video Preview */}
-              {displayItem.type === 'video' && displayUrl && (
-                <div className="relative w-full h-full flex items-center justify-center">
-                  <video
-                    ref={videoRef}
-                    src={displayUrl}
-                    playsInline
-                    onLoadedMetadata={(e) => {
-                      setDuration(e.currentTarget.duration);
-                      setDimensions({
-                        width: e.currentTarget.videoWidth,
-                        height: e.currentTarget.videoHeight
-                      });
-                    }}
-                    onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-                    onEnded={() => setIsPlaying(false)}
-                    className="max-w-full max-h-full object-contain"
-                  />
-                </div>
-              )}
-
-              {/* Audio Preview */}
-              {displayItem.type === 'audio' && displayUrl && (
-                <div className="flex flex-col items-center justify-center gap-4 p-8 w-full max-w-md">
-                  <div className="w-24 h-24 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shadow-inner">
-                    <TypeIcon type="audio" className="w-12 h-12" />
-                  </div>
-                  <div className="flex items-center gap-1.5 h-8">
-                    {[40, 70, 30, 90, 60, 100, 50, 80, 45, 95, 35, 75].map((h, i) => (
-                      <div
-                        key={i}
-                        className={cn(
-                          "w-1 rounded-full transition-all duration-150",
-                          isPlaying ? "bg-purple-400 animate-pulse" : "bg-purple-500/30"
-                        )}
-                        style={{ height: `${isPlaying ? h : 20}%` }}
-                      />
-                    ))}
-                  </div>
-                  <audio
-                    ref={audioRef}
-                    src={displayUrl}
-                    onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-                    onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-                    onEnded={() => setIsPlaying(false)}
-                  />
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Video / Audio Playback Control Strip */}
         {!displayItem.isMissing && (displayItem.type === 'video' || displayItem.type === 'audio') && (
-          <div className="flex items-center gap-3 px-4 py-2.5 bg-stone-950/60 border-t border-white/5 select-none">
-            {/* Tactile Play Button styled with system accent */}
-            <button
-              type="button"
-              onClick={togglePlay}
-              className={cn(
-                "w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 apple-press cursor-pointer shrink-0 shadow-md shadow-accent/20",
-                "bg-accent text-accent-foreground hover:brightness-110 active:scale-95"
-              )}
-              title={isPlaying ? "Pause (Space)" : "Play (Space)"}
-              aria-label={isPlaying ? "Pause" : "Play"}
-            >
-              {isPlaying ? (
-                <Pause className="w-4 h-4 fill-current" />
-              ) : (
-                <Play className="w-4 h-4 fill-current" />
-              )}
-            </button>
-
-            <span className="text-xs font-medium text-stone-300 tabular-nums min-w-[36px] shrink-0">
-              {formatTime(currentTime)}
-            </span>
-
-            <div className="flex-1 h-8 flex items-center">
-              <Slider
-                mode="track"
-                color="accent"
-                min={0}
-                max={duration || 1}
-                step={0.01}
-                value={currentTime}
-                onChange={handleSeek}
-              />
-            </div>
-
-            <span className="text-xs font-medium text-stone-400 tabular-nums min-w-[36px] shrink-0">
-              {formatTime(duration)}
-            </span>
-
-            <div className="flex items-center gap-1.5 shrink-0 ml-1">
-              <button
-                type="button"
-                onClick={toggleMute}
-                className="w-8 h-8 flex items-center justify-center rounded-xl text-stone-400 hover:text-white hover:bg-white/10 transition-colors apple-press cursor-pointer"
-                title={isMuted || volume === 0 ? t('unmute', 'Unmute') : t('mute', 'Mute')}
-                aria-label={isMuted || volume === 0 ? t('unmute', 'Unmute') : t('mute', 'Mute')}
-              >
-                {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
-              </button>
-              <div className="w-16 sm:w-20 h-8 flex items-center" title={t('volume', 'Volume')}>
-                <Slider
-                  mode="track"
-                  color="accent"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={isMuted ? 0 : volume}
-                  onChange={(val) => {
-                    setVolume(val);
-                    if (isMuted && val > 0) setIsMuted(false);
-                    if (videoRef.current) {
-                      videoRef.current.volume = val;
-                      videoRef.current.muted = val === 0;
-                    }
-                    if (audioRef.current) {
-                      audioRef.current.volume = val;
-                      audioRef.current.muted = val === 0;
-                    }
-                  }}
-                />
-              </div>
-            </div>
-          </div>
+          <MediaQuickLookPlaybackBar
+            isPlaying={isPlaying}
+            currentTime={currentTime}
+            duration={duration}
+            volume={volume}
+            isMuted={isMuted}
+            onTogglePlay={togglePlay}
+            onSeek={handleSeek}
+            onToggleMute={toggleMute}
+            onVolumeChange={handleVolumeChange}
+          />
         )}
 
         {/* Metadata Footer */}

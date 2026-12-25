@@ -2,6 +2,19 @@ export default {
     "changelog": "Änderungsprotokoll",
     "changelog_entries": [
         {
+            "version": "v2.4.6",
+            "title": "Zuverlässige .mrtp-Audioübertragung & Backup-Center",
+            "date": "25. Dezember 2026",
+            "description": "Ein wichtiges Datensicherheits-Update: Eingebettete Audiospuren bleiben beim Importieren, Duplizieren und Hinzufügen von .mrtp-Präsentationen auf anderen Computern zuverlässig erhalten; zusätzlich gibt es ein vollständiges Backup-Center mit automatischer Wiederherstellung.",
+            "features": [
+                "Vollständiger Erhalt eingebetteter Musik in .mrtp-Dateien: Audiospuren bleiben beim Direktimport, beim Hinzufügen aus GraceLib zur Timeline, beim Folienimport, bei der Synchronisation sowie beim Duplizieren von Präsentationen und Gottesdiensten erhalten",
+                "Audiospur-Vorschau in Auswahl- und Importdialogen zeigt nun alle verknüpften Spuren korrekt an",
+                "Automatische Wiederherstellung beim Start: Falls ein Update die lokale Datenbank unerwartet zurücksetzt, stellt Mirato alle Gottesdienste, Präsentationen und Audiospuren automatisch aus dem letzten nicht-leeren Backup wieder her",
+                "Backup-Center unter Einstellungen → Speicher: Alle lokalen Backups (mirato-backup-*.json und ältere Sicherungen) ansehen, sofort sichern, wiederherstellen, löschen, aus Datei laden, in die Zwischenablage kopieren und über das native macOS-Teilen-Menü senden",
+                "Schutz vor leeren Backups: Eine leere Datenbank kann gültige Sicherungen in der Rotation nicht mehr verdrängen"
+            ]
+        },
+        {
             "version": "v2.4.5",
             "title": "Onboarding, interaktive Tour, neue Einstellungen & intelligente Bibelsuche",
             "date": "19. Dezember 2026",

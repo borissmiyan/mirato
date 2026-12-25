@@ -124,7 +124,7 @@ export const HymnListItem: React.FC<HymnListItemProps> = React.memo(({
                 hymn.matchedSnippet ? 'h-[60px]' : 'h-[46px]',
                 isActive
                     ? 'bg-stone-800 border-stone-600 text-stone-100'
-                    : 'bg-[#1f1c1a] border-stone-800/90 text-stone-400 hover:bg-[#262320] hover:border-stone-700 hover:text-stone-200'
+                    : 'bg-[var(--surface-card)] border-stone-800/90 text-stone-400 hover:bg-[var(--surface-card-hover)] hover:border-stone-700 hover:text-stone-200'
             )}
         >
             <span

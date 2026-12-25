@@ -1,11 +1,87 @@
 import { db } from '@/core/db';
 import { IpcService } from '@/core/services/ipcService';
+import type {
+    IAudioScope,
+    ILogoEntry,
+    IMediaBin,
+    IPresentationBin,
+    IPresentationFile,
+    IServiceFile,
+    ITemplate,
+} from '@/core/types';
+import type { IHymnTheme } from '@/core/types/hymn';
 
 const BACKUP_INTERVAL_MS = 12 * 60 * 60 * 1000; // 12 hours
+export const MANUAL_DB_RESET_FLAG = 'mirato_manual_db_reset';
+
+export interface BackupSnapshotMeta {
+    filename: string;
+    size: number;
+    mtimeMs: number;
+    createdAt: string;
+    servicesCount: number;
+    presentationsCount: number;
+    audioScopesCount: number;
+}
+
+export interface BackupRestoreResult {
+    filename?: string;
+    servicesCount: number;
+    presentationsCount: number;
+    audioScopesCount: number;
+}
+
+interface BackupPayload {
+    version?: string;
+    createdAt?: string;
+    tables?: {
+        serviceFiles?: IServiceFile[];
+        presentationFiles?: IPresentationFile[];
+        audioScopes?: IAudioScope[];
+        presentationBins?: IPresentationBin[];
+        mediaBins?: IMediaBin[];
+        templates?: ITemplate[];
+        logos?: ILogoEntry[];
+        settings?: Array<{ key: string; value: unknown }>;
+        hymnThemes?: IHymnTheme[];
+        hymnStableIdMap?: unknown[];
+    };
+}
+
+function reviveDates<T extends { createdAt?: unknown; updatedAt?: unknown; lastOpened?: unknown }>(item: T): T {
+    const copy = { ...item };
+    if (typeof copy.createdAt === 'string') copy.createdAt = new Date(copy.createdAt);
+    if (typeof copy.updatedAt === 'string') copy.updatedAt = new Date(copy.updatedAt);
+    if (typeof copy.lastOpened === 'string') copy.lastOpened = new Date(copy.lastOpened);
+    return copy;
+}
+
+async function readUserPresentations(): Promise<IPresentationFile[]> {
+    if (
+        typeof db.presentationFiles.where === 'function' &&
+        typeof db.presentationFiles.toCollection === 'function' &&
+        typeof db.presentationFiles.bulkGet === 'function'
+    ) {
+        const [allKeys, hymnKeys] = await Promise.all([
+            db.presentationFiles.toCollection().primaryKeys(),
+            db.presentationFiles.where('hymnalId').notEqual('').primaryKeys(),
+        ]);
+        const hymnKeySet = new Set(hymnKeys);
+        const userKeys = allKeys.filter((k) => !hymnKeySet.has(k));
+        if (userKeys.length === 0) return [];
+        const rows = await db.presentationFiles.bulkGet(userKeys);
+        return rows.filter((p): p is IPresentationFile => Boolean(p && !p.metadata?.isHymnLibraryItem));
+    }
+    if (typeof db.presentationFiles.filter === 'function') {
+        return db.presentationFiles.filter(p => !p.metadata?.isHymnLibraryItem).toArray();
+    }
+    const all = await db.presentationFiles.toArray();
+    return all.filter(p => !p.metadata?.isHymnLibraryItem);
+}
 
 /**
- * Service to automatically create periodic disaster recovery snapshots of critical IndexedDB tables.
- * Backups are saved to the user's local application data folder (userData/backups/).
+ * Service to automatically create periodic disaster recovery snapshots of critical IndexedDB tables
+ * and automatically recover user presentations/services if IndexedDB was unexpectedly reset on upgrade.
  */
 export class AutoBackupService {
     private static isRunning = false;
@@ -37,43 +113,23 @@ export class AutoBackupService {
         if (!IpcService.isElectron()) return false;
 
         try {
-            // Exclude bundled/library hymns from disaster-recovery snapshots WITHOUT deserializing
-            // 5,000+ hymn records (~100 MB) via Dexie .filter(). Subtract indexed hymn primaryKeys
-            // from all primaryKeys and bulkGet ONLY the user presentations.
-            const readUserPresentations = async () => {
-                if (
-                    typeof db.presentationFiles.where === 'function' &&
-                    typeof db.presentationFiles.toCollection === 'function' &&
-                    typeof db.presentationFiles.bulkGet === 'function'
-                ) {
-                    const [allKeys, hymnKeys] = await Promise.all([
-                        db.presentationFiles.toCollection().primaryKeys(),
-                        db.presentationFiles.where('hymnalId').notEqual('').primaryKeys(),
-                    ]);
-                    const hymnKeySet = new Set(hymnKeys);
-                    const userKeys = allKeys.filter((k) => !hymnKeySet.has(k));
-                    if (userKeys.length === 0) return [];
-                    const rows = await db.presentationFiles.bulkGet(userKeys);
-                    return rows.filter((p): p is NonNullable<typeof p> => Boolean(p && !p.metadata?.isHymnLibraryItem));
-                }
-                if (typeof db.presentationFiles.filter === 'function') {
-                    return db.presentationFiles.filter(p => !p.metadata?.isHymnLibraryItem).toArray();
-                }
-                const all = await db.presentationFiles.toArray();
-                return all.filter(p => !p.metadata?.isHymnLibraryItem);
-            };
-
             const [
                 services,
                 presentations,
+                audioScopes,
+                presentationBins,
+                mediaBins,
                 templates,
                 logos,
                 settings,
                 hymnThemes,
-                hymnMap
+                hymnMap,
             ] = await Promise.all([
                 db.serviceFiles.toArray(),
                 readUserPresentations(),
+                typeof db.audioScopes?.toArray === 'function' ? db.audioScopes.toArray() : Promise.resolve([]),
+                typeof db.presentationBins?.toArray === 'function' ? db.presentationBins.toArray() : Promise.resolve([]),
+                typeof db.mediaBins?.toArray === 'function' ? db.mediaBins.toArray() : Promise.resolve([]),
                 db.templates.toArray(),
                 db.logos.toArray(),
                 db.settings.toArray(),
@@ -81,18 +137,27 @@ export class AutoBackupService {
                 db.hymnStableIdMap.toArray(),
             ]);
 
-            const payload = {
-                version: '2.0',
+            // Never overwrite rotation with an empty snapshot when DB has zero user data
+            if (services.length === 0 && presentations.length === 0) {
+                console.warn('[AutoBackupService] Skipping empty snapshot (0 services, 0 presentations).');
+                return false;
+            }
+
+            const payload: BackupPayload = {
+                version: '2.1',
                 createdAt: new Date().toISOString(),
                 tables: {
                     serviceFiles: services,
                     presentationFiles: presentations,
+                    audioScopes,
+                    presentationBins,
+                    mediaBins,
                     templates,
                     logos,
                     settings,
                     hymnThemes,
-                    hymnStableIdMap: hymnMap
-                }
+                    hymnStableIdMap: hymnMap,
+                },
             };
 
             const json = JSON.stringify(payload);
@@ -110,5 +175,171 @@ export class AutoBackupService {
             return false;
         }
     }
-}
 
+    public static async listSnapshots(): Promise<BackupSnapshotMeta[]> {
+        if (!IpcService.isElectron()) return [];
+        try {
+            const list = await IpcService.invoke<BackupSnapshotMeta[]>('backup:list-snapshots');
+            return Array.isArray(list) ? list : [];
+        } catch (err) {
+            console.warn('[AutoBackupService] Failed to list snapshots:', err);
+            return [];
+        }
+    }
+
+    public static async restoreFromSnapshotJson(json: string, filename?: string): Promise<BackupRestoreResult> {
+        const parsed = JSON.parse(json) as BackupPayload;
+        const tables = parsed?.tables;
+        if (!tables || typeof tables !== 'object') {
+            throw new Error('Invalid backup snapshot format: missing tables');
+        }
+
+        const services = (Array.isArray(tables.serviceFiles) ? tables.serviceFiles : []).map(reviveDates);
+        const presentations = (Array.isArray(tables.presentationFiles) ? tables.presentationFiles : []).map(reviveDates);
+        const audioScopes = Array.isArray(tables.audioScopes) ? tables.audioScopes : [];
+        const presentationBins = Array.isArray(tables.presentationBins) ? tables.presentationBins : [];
+        const mediaBins = Array.isArray(tables.mediaBins) ? tables.mediaBins : [];
+        const templates = Array.isArray(tables.templates) ? tables.templates : [];
+        const logos = Array.isArray(tables.logos) ? tables.logos : [];
+        const hymnThemes = Array.isArray(tables.hymnThemes) ? tables.hymnThemes : [];
+
+        if (services.length > 0 && typeof db.serviceFiles.bulkPut === 'function') {
+            await db.serviceFiles.bulkPut(services);
+        }
+        if (presentations.length > 0 && typeof db.presentationFiles.bulkPut === 'function') {
+            await db.presentationFiles.bulkPut(presentations);
+        }
+        if (audioScopes.length > 0 && typeof db.audioScopes?.bulkPut === 'function') {
+            await db.audioScopes.bulkPut(audioScopes);
+        }
+        if (presentationBins.length > 0 && typeof db.presentationBins?.bulkPut === 'function') {
+            await db.presentationBins.bulkPut(presentationBins);
+        }
+        if (mediaBins.length > 0 && typeof db.mediaBins?.bulkPut === 'function') {
+            await db.mediaBins.bulkPut(mediaBins);
+        }
+        if (templates.length > 0 && typeof db.templates?.bulkPut === 'function') {
+            await db.templates.bulkPut(templates);
+        }
+        if (logos.length > 0 && typeof db.logos?.bulkPut === 'function') {
+            await db.logos.bulkPut(logos);
+        }
+        if (hymnThemes.length > 0 && typeof db.hymnThemes?.bulkPut === 'function') {
+            await db.hymnThemes.bulkPut(hymnThemes);
+        }
+
+        if (typeof db.settings?.put === 'function') {
+            await db.settings.put({ key: 'last_auto_backup_time', value: Date.now() });
+        }
+
+        return {
+            filename,
+            servicesCount: services.length,
+            presentationsCount: presentations.length,
+            audioScopesCount: audioScopes.length,
+        };
+    }
+
+    public static async restoreFromSnapshotFile(filename: string): Promise<BackupRestoreResult> {
+        const res = await IpcService.invoke<{ success: boolean; data?: string; error?: string }>(
+            'backup:read-snapshot',
+            filename
+        );
+        if (!res?.success || !res.data) {
+            throw new Error(res?.error || `Failed to read snapshot ${filename}`);
+        }
+        return await this.restoreFromSnapshotJson(res.data, filename);
+    }
+
+    public static async revealSnapshot(filename: string): Promise<boolean> {
+        if (!IpcService.isElectron()) return false;
+        return Boolean(await IpcService.invoke<boolean>('backup:reveal-snapshot', filename));
+    }
+
+    public static async openBackupsFolder(): Promise<boolean> {
+        if (!IpcService.isElectron()) return false;
+        return Boolean(await IpcService.invoke<boolean>('backup:open-folder'));
+    }
+
+    public static async exportSnapshot(filename: string): Promise<{ success: boolean; canceled?: boolean; path?: string; error?: string }> {
+        if (!IpcService.isElectron()) return { success: false, error: 'Desktop only' };
+        const res = await IpcService.invoke<{ success: boolean; canceled?: boolean; path?: string; error?: string }>(
+            'backup:export-snapshot',
+            filename
+        );
+        return res ?? { success: false };
+    }
+
+    public static async shareSnapshot(filename: string): Promise<{ success: boolean; canceled?: boolean; mode?: string; error?: string }> {
+        if (!IpcService.isElectron()) return { success: false, error: 'Desktop only' };
+        const res = await IpcService.invoke<{ success: boolean; canceled?: boolean; mode?: string; error?: string }>(
+            'backup:share-snapshot',
+            filename
+        );
+        return res ?? { success: false };
+    }
+
+    public static async copySnapshotToClipboard(filename: string): Promise<boolean> {
+        if (!IpcService.isElectron()) return false;
+        const res = await IpcService.invoke<{ success: boolean }>('backup:copy-snapshot', filename);
+        return Boolean(res?.success);
+    }
+
+    public static async deleteSnapshot(filename: string): Promise<boolean> {
+        if (!IpcService.isElectron()) return false;
+        const res = await IpcService.invoke<{ success: boolean }>('backup:delete-snapshot', filename);
+        return Boolean(res?.success);
+    }
+
+    public static async importSnapshotFromDialog(): Promise<{ canceled: boolean; result?: BackupRestoreResult }> {
+        if (!IpcService.isElectron()) return { canceled: true };
+        const res = await IpcService.invoke<{ success: boolean; canceled?: boolean; filename?: string; data?: string; error?: string }>(
+            'backup:import-snapshot-file'
+        );
+        if (!res || res.canceled) return { canceled: true };
+        if (!res.success || !res.data) {
+            throw new Error(res.error || 'Failed to read selected backup file');
+        }
+        const restored = await this.restoreFromSnapshotJson(res.data, res.filename);
+        return { canceled: false, result: restored };
+    }
+
+    /**
+     * Automatically recovers the most recent non-empty backup snapshot if IndexedDB was
+     * unexpectedly wiped (e.g. Electron/Chromium upgrade reset) and the user did not
+     * explicitly request a manual DB reset.
+     */
+    public static async autoRecoverIfEmpty(): Promise<BackupRestoreResult | null> {
+        if (!IpcService.isElectron()) return null;
+
+        try {
+            if (typeof localStorage !== 'undefined' && localStorage.getItem(MANUAL_DB_RESET_FLAG) === 'true') {
+                localStorage.removeItem(MANUAL_DB_RESET_FLAG);
+                return null;
+            }
+
+            const [services, presentations] = await Promise.all([
+                db.serviceFiles.toArray(),
+                readUserPresentations(),
+            ]);
+
+            if (services.length > 0 || presentations.length > 0) {
+                return null;
+            }
+
+            const snapshots = await this.listSnapshots();
+            const bestSnapshot = snapshots.find(
+                (s) => s.servicesCount > 0 || s.presentationsCount > 0
+            );
+            if (!bestSnapshot) return null;
+
+            console.warn(
+                `[AutoBackupService] Empty DB detected on launch. Auto-recovering from ${bestSnapshot.filename} (${bestSnapshot.servicesCount} services, ${bestSnapshot.presentationsCount} presentations)...`
+            );
+            return await this.restoreFromSnapshotFile(bestSnapshot.filename);
+        } catch (err) {
+            console.error('[AutoBackupService] Auto-recovery failed:', err);
+            return null;
+        }
+    }
+}

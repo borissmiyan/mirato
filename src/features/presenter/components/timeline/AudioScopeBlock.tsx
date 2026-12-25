@@ -1,9 +1,8 @@
 import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TFunction } from 'i18next';
 import { cn } from '@/core/utils/cn';
 import { IAudioScope, ICanvasSlide, HymnalAudioVariant } from '@/core/types';
-import { Music, Mic, Repeat, Trash2, ArrowRightLeft, AlertCircle, Copy, Layers } from 'lucide-react';
+import { Music, Mic, Trash2, ArrowRightLeft, Copy, Layers } from 'lucide-react';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { usePresenterStore } from '@/features/presenter/store/presenterStore';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -19,9 +18,9 @@ import {
 import { audioService } from '@/features/presenter/services/AudioService';
 
 // Sub-components & Hooks
-import { AudioWaveform } from './AudioScopeBlock/AudioWaveform';
 import { useAudioScopeDrag } from './AudioScopeBlock/useAudioScopeDrag';
-import { AudioVolumeBadge, AudioFadeHandles } from './AudioScopeBlock/AudioControls';
+import { AudioScopeBlockContent } from './AudioScopeBlock/AudioScopeBlockContent';
+import { isTechnicalId, computeAudioScopeRepairUpdates } from './AudioScopeBlock/audioScopeUtils';
 
 interface AudioScopeBlockProps {
     scope: IAudioScope;
@@ -33,17 +32,6 @@ interface AudioScopeBlockProps {
     /** Optional override handler when switching Minus/Plus variant on virtual IHymnSlide audio clips. */
     onSwitchAudioVariant?: (targetVariant: HymnalAudioVariant) => void;
 }
-
-// Helper to identify technical IDs that need replacement with human-readable names
-const isTechnicalId = (val: string) => {
-    if (!val) return false;
-    const clean = val.trim().replace(/\.(mp3|wav|ogg|m4a|aac|flac|bin|mp4|webm)$/i, '');
-    // Check for SHA-256 (64 hex), UUID (36 chars), or MD5 (32 hex)
-    return /^[a-fA-F0-9]{64}$/.test(clean) || 
-           /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean) ||
-           /^[0-9a-f]{32}$/i.test(clean) ||
-           clean.startsWith('imported_');
-};
 
 // Tracks already repaired in this session to prevent re-writes
 const sessionRepairedIds = new Set<string>();
@@ -57,7 +45,7 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
     onSwitchAudioVariant,
 }) => {
     const { t } = useTranslation();
-    
+
     // ─── Granular Selectors to prevent full store subscription ────────────────
     const updateAudioScopeBoundary = usePresentationStore(s => s.updateAudioScopeBoundary);
     const updateAudioScope = usePresentationStore(s => s.updateAudioScope);
@@ -66,7 +54,7 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
     const copyAudioScope = usePresentationStore(s => s.copyAudioScope);
     const selectAudioScope = usePresentationStore(s => s.selectAudioScope);
     const selectedAudioScopeId = usePresentationStore(s => s.selectedAudioScopeId);
-    
+
     // We only need the ID and types of slides to check for neighbors, not the whole presentation object
     const activePresentationSlides = usePresentationStore(s => s.activePresentation?.slides);
     const settings = usePresenterStore(s => s.settings);
@@ -136,22 +124,10 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
     // ─── Metadata Auto-Repair ──────────────────────────────────────────────
     useEffect(() => {
         if (!mediaItem || sessionRepairedIds.has(scope.id)) return;
-        
-        const updates: Partial<IAudioScope> = {};
-        
-        if (mediaItem.name && (!scope.fileName || isTechnicalId(scope.fileName))) {
-            if (!isTechnicalId(mediaItem.name)) {
-                updates.fileName = mediaItem.name;
-            } else if (mediaItem.path) {
-                const extracted = mediaItem.path.split(/[/\\]/).pop();
-                if (extracted && !isTechnicalId(extracted)) updates.fileName = extracted;
-            }
-        }
-        
-        if (mediaItem.id !== scope.fileId) {
-            updates.fileId = mediaItem.id;
-        }
-        
+        const updates = computeAudioScopeRepairUpdates(
+            { fileName: scope.fileName, fileId: scope.fileId },
+            mediaItem
+        );
         if (Object.keys(updates).length > 0) {
             sessionRepairedIds.add(scope.id);
             updateAudioScope(scope.id, updates);
@@ -225,13 +201,45 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
     const isMissing = !!mediaItem && 'isMissing' in mediaItem && Boolean((mediaItem as { isMissing?: boolean }).isMissing);
 
     // ─── Render ─────────────────────────────────────────────────────────────
-    const hasNextScope = useMemo(() => {
-        if (!activePresentationSlides) return false;
+    const nextSlideId = useMemo(() => {
         const nextSlideIdx = endIdx + 1;
-        if (nextSlideIdx >= visualTimeline.length) return false;
-        const nextSlideId = visualTimeline[nextSlideIdx]?.slide?.id;
+        if (nextSlideIdx >= visualTimeline.length) return null;
+        return visualTimeline[nextSlideIdx]?.slide?.id ?? null;
+    }, [endIdx, visualTimeline]);
+
+    const nextDbScopeCount = useLiveQuery(
+        async () => {
+            if (!nextSlideId) return 0;
+            const scopes = await db.audioScopes.where('startSlideId').equals(nextSlideId).toArray();
+            return scopes.filter(scp => scp.presentationId === scope.presentationId).length;
+        },
+        [nextSlideId, scope.presentationId]
+    );
+
+    const hasNextScope = useMemo(() => {
+        if ((nextDbScopeCount ?? 0) > 0) return true;
+        if (!activePresentationSlides || !nextSlideId) return false;
         return activePresentationSlides.some(s => s.type === 'normal' && (s as ICanvasSlide).audioScopes?.some(scp => scp.startSlideId === nextSlideId));
-    }, [activePresentationSlides, endIdx, visualTimeline]);
+    }, [nextDbScopeCount, activePresentationSlides, nextSlideId]);
+
+    const contentProps = {
+        scope,
+        updateAudioScope,
+        onFadeInToggle: readOnly ? () => {} : onFadeInToggle,
+        onFadeOutToggle: readOnly ? () => {} : onFadeOutToggle,
+        onLeftHandleDown: readOnly ? () => {} : onLeftHandleDown,
+        onRightHandleDown: readOnly ? () => {} : onRightHandleDown,
+        t,
+        isEditingVolume,
+        volumeInputValue,
+        onVolumeBadgeDown,
+        setVolumeInputValue,
+        setIsEditingVolume,
+        hasNextScope,
+        displayName,
+        isMissing,
+        hymnAudioVariant: currentVariant,
+    };
 
     return (
         <>
@@ -240,35 +248,18 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
                 style={{ left, width }}
                 onContextMenu={handleOpenContextMenu}
             >
-                <div 
+                <div
                     className={cn(
-"relative w-full h-full rounded-xl border-2 flex flex-col justify-end p-2 overflow-hidden transition-opacity touch-none select-none",
+                        "relative w-full h-full rounded-xl border-2 flex flex-col justify-end p-2 overflow-hidden transition-opacity touch-none select-none",
                         readOnly ? "cursor-default" : "cursor-grab active:cursor-grabbing",
- dragState ?"border-dashed border-purple-500/30 bg-purple-500/5" :"bg-purple-500/10 group-hover/scope:bg-purple-500/15 group-hover/scope:border-purple-500/30",
+                        dragState ? "border-dashed border-purple-500/30 bg-purple-500/5" : "bg-purple-500/10 group-hover/scope:bg-purple-500/15 group-hover/scope:border-purple-500/30",
                         !dragState && (isSelected ? "border-amber-500/80 bg-purple-500/20 shadow-[0_0_15px_rgba(245,158,11,0.2)]" : "border-purple-500/20"),
                         isMissing && "border-red-500/50 bg-red-950/40"
                     )}
                     onPointerDown={readOnly ? undefined : onClipDragDown}
                 >
                     <div className={cn("w-full h-full transition-opacity duration-200", dragState && "opacity-0")}>
-                        <AudioScopeBlockContent 
-                            scope={scope}
-                            updateAudioScope={updateAudioScope}
-                            onFadeInToggle={readOnly ? () => {} : onFadeInToggle}
-                            onFadeOutToggle={readOnly ? () => {} : onFadeOutToggle}
-                            onLeftHandleDown={readOnly ? () => {} : onLeftHandleDown}
-                            onRightHandleDown={readOnly ? () => {} : onRightHandleDown}
-                            t={t}
-                            isEditingVolume={isEditingVolume}
-                            volumeInputValue={volumeInputValue}
-                            onVolumeBadgeDown={onVolumeBadgeDown}
-                            setVolumeInputValue={setVolumeInputValue}
-                            setIsEditingVolume={setIsEditingVolume}
-                            hasNextScope={hasNextScope}
-                            displayName={displayName}
-                            isMissing={isMissing}
-                            hymnAudioVariant={currentVariant}
-                        />
+                        <AudioScopeBlockContent {...contentProps} />
                     </div>
                 </div>
             </div>
@@ -276,33 +267,16 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
             {dragState && (
                 <div
                     className="absolute top-0 h-[72px] flex items-center shadow-2xl z-50 pointer-events-none"
-                    style={{ 
+                    style={{
                         left: dragState.type === 'right' ? dragState.initialLeft : dragState.initialLeft + dragState.dx,
                         width: dragState.type === 'clip' ? dragState.initialWidth : (dragState.type === 'left' ? Math.max(30, dragState.initialWidth - dragState.dx) : Math.max(30, dragState.initialWidth + dragState.dx))
                     }}
                 >
                     <div className={cn(
-"relative w-full h-full rounded-xl border-2 flex flex-col justify-end p-2 overflow-hidden shadow-[0_0_20px_rgba(168,85,247,0.3)] opacity-90",
+                        "relative w-full h-full rounded-xl border-2 flex flex-col justify-end p-2 overflow-hidden shadow-[0_0_20px_rgba(168,85,247,0.3)] opacity-90",
                         isMissing ? "bg-red-900/80 border-red-400" : "bg-purple-900/80 border-purple-400"
                     )}>
-                        <AudioScopeBlockContent 
-                            scope={scope}
-                            updateAudioScope={updateAudioScope}
-                            onFadeInToggle={readOnly ? () => {} : onFadeInToggle}
-                            onFadeOutToggle={readOnly ? () => {} : onFadeOutToggle}
-                            onLeftHandleDown={readOnly ? () => {} : onLeftHandleDown}
-                            onRightHandleDown={readOnly ? () => {} : onRightHandleDown}
-                            t={t}
-                            isEditingVolume={isEditingVolume}
-                            volumeInputValue={volumeInputValue}
-                            onVolumeBadgeDown={onVolumeBadgeDown}
-                            setVolumeInputValue={setVolumeInputValue}
-                            setIsEditingVolume={setIsEditingVolume}
-                            hasNextScope={hasNextScope}
-                            displayName={displayName}
-                            isMissing={isMissing}
-                            hymnAudioVariant={currentVariant}
-                        />
+                        <AudioScopeBlockContent {...contentProps} />
                     </div>
                 </div>
             )}
@@ -341,102 +315,5 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
         </>
     );
 };
-
-// ─── Sub-Component for Isolated Rendering ────────────────────────────────
-interface AudioScopeBlockContentProps {
-    scope: IAudioScope;
-    updateAudioScope: (id: string, updates: Partial<IAudioScope>) => void;
-    onFadeInToggle: (e: React.PointerEvent) => void;
-    onFadeOutToggle: (e: React.PointerEvent) => void;
-    onLeftHandleDown: (e: React.PointerEvent) => void;
-    onRightHandleDown: (e: React.PointerEvent) => void;
-    t: TFunction;
-    isEditingVolume: boolean;
-    volumeInputValue: string;
-    onVolumeBadgeDown: (e: React.PointerEvent) => void;
-    setVolumeInputValue: (val: string) => void;
-    setIsEditingVolume: (val: boolean) => void;
-    hasNextScope: boolean;
-    displayName: string;
-    isMissing?: boolean;
-    hymnAudioVariant?: HymnalAudioVariant | null;
-}
-
-const AudioScopeBlockContent = React.memo(({
-    scope, updateAudioScope, onFadeInToggle, onFadeOutToggle,
-    onLeftHandleDown, onRightHandleDown, t, isEditingVolume,
-    volumeInputValue, onVolumeBadgeDown, setVolumeInputValue,
-    setIsEditingVolume, hasNextScope, displayName, isMissing, hymnAudioVariant
-}: AudioScopeBlockContentProps) => (
-    <>
-        {!isMissing && <AudioWaveform scope={scope} updateAudioScope={updateAudioScope} />}
-        
-        <AudioFadeHandles 
-            onFadeInDown={onFadeInToggle} 
-            onFadeOutDown={onFadeOutToggle}
-            onLeftHandleDown={onLeftHandleDown}
-            onRightHandleDown={onRightHandleDown}
-            fadeInActive={(scope.crossfadeSettings?.fadeInDuration || 0) > 0}
-            fadeOutActive={(scope.crossfadeSettings?.fadeOutDuration || 0) > 0}
-            fadeInTitle={`${t('fade_in')}: ${scope.crossfadeSettings?.fadeInDuration?.toFixed(1) || 0}s`}
-            fadeOutTitle={`${t('fade_out')}: ${scope.crossfadeSettings?.fadeOutDuration?.toFixed(1) || 0}s`}
-        />
-
-        <div className="absolute top-1 right-1 flex items-center gap-1 z-20">
-            {scope.loop && (
-                <div className="bg-stone-900 p-1 rounded-xl border border-white/5 shadow-lg">
-                    <Repeat className="w-3 h-3 text-purple-300" />
-                </div>
-            )}
-            <AudioVolumeBadge 
-                scope={scope}
-                isEditingVolume={isEditingVolume}
-                volumeInputValue={volumeInputValue}
-                onVolumeBadgeDown={onVolumeBadgeDown}
-                onToggleMute={(e) => { e.stopPropagation(); updateAudioScope(scope.id, { isMuted: !scope.isMuted }); }}
-                onVolumeClick={(e) => { e.stopPropagation(); setVolumeInputValue(gainToDb(scope.volume ?? 1.0)); setIsEditingVolume(true); }}
-                onVolumeInputChange={(e) => setVolumeInputValue(e.target.value)}
-                onVolumeBlur={() => { if (!isNaN(parseFloat(volumeInputValue))) updateAudioScope(scope.id, { volume: dbToGain(parseFloat(volumeInputValue)) }); setIsEditingVolume(false); }}
-                onVolumeKeyDown={(e) => { if (e.key === 'Enter') { if (!isNaN(parseFloat(volumeInputValue))) updateAudioScope(scope.id, { volume: dbToGain(parseFloat(volumeInputValue)) }); setIsEditingVolume(false); } if (e.key === 'Escape') setIsEditingVolume(false); }}
-            />
-        </div>
-
-        <div className="absolute top-1 left-9 z-20 opacity-0 group-hover/scope:opacity-100 transition-opacity flex items-center gap-1">
-            {hasNextScope && (
-                <div className="p-1 bg-amber-500/80 text-black border border-amber-500/30 rounded-xl shadow-lg animate-pulse">
-                    <ArrowRightLeft className="w-3 h-3" />
-                </div>
-            )}
-        </div>
-
-        <div className="absolute bottom-1.5 left-2.5 right-2.5 z-10 flex items-center gap-1.5 pointer-events-none transition-opacity min-w-0 opacity-60 group-hover/scope:opacity-90">
-            {isMissing ? (
-                <AlertCircle className="w-2.5 h-2.5 shrink-0 text-red-400" />
-            ) : hymnAudioVariant === 'plus' ? (
-                <Mic className="w-2.5 h-2.5 shrink-0 text-amber-300" />
-            ) : (
-                <Music className="w-2.5 h-2.5 shrink-0 text-purple-300" />
-            )}
-            <span className={cn(
-                "text-[10px] font-medium tracking-tight min-w-0 overflow-hidden text-ellipsis whitespace-nowrap",
-                isMissing ? "text-red-400" : "text-white"
-            )}>
-                {displayName} {isMissing && `(${t('file_missing', 'Missing')})`}
-            </span>
-            {hymnAudioVariant && (
-                <span className={cn(
-                    "shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border",
-                    hymnAudioVariant === 'plus'
-                        ? "bg-amber-500/20 text-amber-300 border-amber-500/35"
-                        : "bg-purple-500/20 text-purple-200 border-purple-400/25"
-                )}>
-                    {hymnAudioVariant === 'plus' ? t('audio_variant_plus', 'Плюс') : t('audio_variant_minus', 'Минус')}
-                </span>
-            )}
-        </div>
-    </>
-));
-
-AudioScopeBlockContent.displayName = 'AudioScopeBlockContent';
 
 export default React.memo(AudioScopeBlock);

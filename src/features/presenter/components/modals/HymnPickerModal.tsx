@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -6,58 +6,52 @@ import { db } from '@/core/db';
 import { useModalStore, ModalType } from '@/core/store/modalStore';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { ISlide, IHymnSlide } from '@/core/types';
-import { SOURCE_THEME_ID } from '@/core/types/hymn';
-import { DEFAULT_HYMN_THEME } from '@/features/hymns/services/hymnThemeService';
-import { getHymnThemeSwatchBackground } from '@/features/hymns/services/hymnThemeConstants';
 import { resolveCanonicalAudioHymnalId } from '@/features/hymns/services/hymnalAudioCatalog';
 import { getOrderedHymnSlides } from '@/features/hymns/services/hymnMigrationUtils';
 import { useHymnIndex } from '@/features/hymns/services/hymnIndexCache';
-import { useContainFit } from '@/core/hooks/useContainFit';
-import { HymnSlideRenderer } from '@/features/presenter/components/display/HymnSlideRenderer';
-import DropdownSelector, { DropdownOption } from '@/shared/ui/DropdownSelector';
+import DropdownSelector from '@/shared/ui/DropdownSelector';
 import Button from '@/shared/ui/Button';
 import SearchInput from '@/shared/ui/SearchInput';
-import { Palette, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { CustomHymnStackIcon, CustomSlideStackIcon, PickerModalShell } from '@/shared/ui';
 import { HymnPickerAudioControls, useHymnPickerAudio } from './HymnPickerAudioControls';
-import { cn } from '@/core/utils/cn';
-import { HymnPickerList, HymnPickerFooter, HymnRowItem } from './HymnPickerSidebar';
+import { HymnPickerList, HymnPickerFooter } from './HymnPickerSidebar';
+import {
+    buildScopedHymnEntries,
+    filterHymnEntries,
+    resolvePreviewHymnTheme,
+} from './hymnPickerUtils';
+import {
+    HymnPickerPreview,
+    HymnPickerSlideTray,
+    buildHymnThemeDropdownOptions,
+} from './HymnPickerPreviewPane';
 
 const HymnPickerModal: React.FC = () => {
     const { t, i18n } = useTranslation();
     const isRu = i18n.language?.startsWith('ru');
     const closeModal = useModalStore(s => s.closeModal);
 
-    // Support nested modals
     const modalData = useModalStore(
         useShallow(s => [...s.stack].reverse().find(m => m.id === ModalType.HYMN_PICKER))
     );
     const isOpen = !!modalData;
     const insertionIndex = modalData?.props?.insertionIndex as number | undefined;
-
     const addHymnToActivePresentation = usePresentationStore(s => s.addHymnToActivePresentation);
 
-    // Data from Dexie — only query when modal is open to save RAM; exclude disabled hymnals.
-    // Keep last resolved hymnals ref so transient `undefined` ticks during background DB writes
-    // never empty `hymnalsMap` or blank out the picker list.
     const queriedHymnals = useLiveQuery(
         () => (isOpen ? db.hymnals.toArray().then(list => list.filter(h => !h.isDisabled)) : []),
         [isOpen]
     );
     const lastHymnalsRef = React.useRef<typeof queriedHymnals>(undefined);
-    if (queriedHymnals !== undefined) {
-        lastHymnalsRef.current = queriedHymnals;
-    }
+    if (queriedHymnals !== undefined) lastHymnalsRef.current = queriedHymnals;
     const rawHymnals = queriedHymnals ?? lastHymnalsRef.current;
 
     const queriedThemes = useLiveQuery(() => (isOpen ? db.hymnThemes.toArray() : []), [isOpen]);
     const lastThemesRef = React.useRef<typeof queriedThemes>(undefined);
-    if (queriedThemes !== undefined) {
-        lastThemesRef.current = queriedThemes;
-    }
+    if (queriedThemes !== undefined) lastThemesRef.current = queriedThemes;
     const rawThemes = queriedThemes ?? lastThemesRef.current;
 
-    // State: 'ALL' by default to allow searching across all hymnals immediately
     const [selectedHymnalId, setSelectedHymnalId] = useState<string>('ALL');
     const [selectedThemeId, setSelectedThemeId] = useState<string>('default');
     const [searchQuery, setSearchQuery] = useState('');
@@ -65,73 +59,19 @@ const HymnPickerModal: React.FC = () => {
     const [selectedVerseIndex, setSelectedVerseIndex] = useState<number>(0);
     const [isHymnalPopoverOpen, setIsHymnalPopoverOpen] = useState(false);
 
-    // Map hymnals for quick lookup
-    const hymnalsMap = useMemo(() => {
-        return new Map((rawHymnals || []).map(h => [h.id, h]));
-    }, [rawHymnals]);
-
-    // Instant in-memory hymn index (~2-3 MB total, pre-warmed at startup — 0ms open latency)
+    const hymnalsMap = useMemo(() => new Map((rawHymnals || []).map(h => [h.id, h])), [rawHymnals]);
     const { entries: allIndexedEntries } = useHymnIndex(isOpen);
 
-    // Filter & sort lightweight hymn entries for the selected hymnal (or all enabled hymnals)
-    const scopedEntries = useMemo(() => {
-        const matching = !selectedHymnalId || selectedHymnalId === 'ALL'
-            ? allIndexedEntries.filter(e => hymnalsMap.has(e.hymnalId))
-            : allIndexedEntries.filter(e => e.hymnalId === selectedHymnalId);
+    const scopedEntries = useMemo(
+        () => buildScopedHymnEntries(allIndexedEntries, selectedHymnalId, hymnalsMap),
+        [allIndexedEntries, selectedHymnalId, hymnalsMap]
+    );
 
-        const sorted = [...matching].sort((a, b) => {
-            if (a.hymnalId !== b.hymnalId && (!selectedHymnalId || selectedHymnalId === 'ALL')) {
-                const aHymnalName = hymnalsMap.get(a.hymnalId)?.name || '';
-                const bHymnalName = hymnalsMap.get(b.hymnalId)?.name || '';
-                const hComp = aHymnalName.localeCompare(bHymnalName);
-                if (hComp !== 0) return hComp;
-            }
-            return a.order - b.order;
-        });
+    const filteredHymns = useMemo(
+        () => filterHymnEntries(scopedEntries, searchQuery),
+        [scopedEntries, searchQuery]
+    );
 
-        return sorted.map((e) => {
-            const hymnalName = hymnalsMap.get(e.hymnalId)?.name;
-            const row: HymnRowItem = {
-                id: e.id,
-                presentationId: e.presentationId,
-                number: e.number,
-                title: e.title,
-                hymnalId: e.hymnalId,
-                hymnalName,
-                verseCount: e.verseCount,
-            };
-            return { entry: e, row, hymnalNameLower: (hymnalName || '').toLowerCase() };
-        });
-    }, [allIndexedEntries, selectedHymnalId, hymnalsMap]);
-
-    // O(N) search filter with lyrics snippet extraction (no IndexedDB reads!)
-    const filteredHymns = useMemo(() => {
-        const trimmed = searchQuery.trim();
-        if (!trimmed) return scopedEntries.map(s => s.row);
-        const q = trimmed.toLowerCase();
-        const results: HymnRowItem[] = [];
-
-        for (const { entry, row, hymnalNameLower } of scopedEntries) {
-            if (entry.number.includes(q) || entry.titleLower.includes(q) || hymnalNameLower.includes(q)) {
-                results.push(row);
-                continue;
-            }
-            for (let i = 0; i < entry.lowerTexts.length; i++) {
-                const idx = entry.lowerTexts[i].indexOf(q);
-                if (idx !== -1) {
-                    const rawText = entry.rawTexts[i];
-                    const start = Math.max(0, idx - 20);
-                    const end = Math.min(rawText.length, idx + q.length + 20);
-                    const snippet = rawText.substring(start, end).replace(/[\r\n]+/g, ' ');
-                    results.push({ ...row, matchSnippet: `...${snippet}...` });
-                    break;
-                }
-            }
-        }
-        return results;
-    }, [scopedEntries, searchQuery]);
-
-    // Auto-select first hymn on filter change
     useEffect(() => {
         if (filteredHymns.length > 0) {
             if (!selectedHymnPresId || !filteredHymns.some(h => h.presentationId === selectedHymnPresId)) {
@@ -144,14 +84,11 @@ const HymnPickerModal: React.FC = () => {
         }
     }, [filteredHymns, selectedHymnPresId]);
 
-    // Load full slide payload ONLY for the single currently selected hymn (O(1) IndexedDB get)
     const activeHymnPres = useLiveQuery(
         () => (isOpen && selectedHymnPresId) ? db.presentationFiles.get(selectedHymnPresId) : Promise.resolve(undefined),
         [isOpen, selectedHymnPresId]
     ) ?? null;
 
-    // Check if audio pack & specific minus/plus tracks are installed on disk for the selected hymn.
-    // Resolve canonical audio pack ID by hymnal name fallback so legacy/custom hymnal IDs still match disk audio packs.
     const selectedHymnRow = useMemo(
         () => (selectedHymnPresId ? filteredHymns.find(h => h.presentationId === selectedHymnPresId) : undefined),
         [filteredHymns, selectedHymnPresId]
@@ -167,6 +104,7 @@ const HymnPickerModal: React.FC = () => {
     const resolvedHymnNumber = typeof activeHymnPres?.metadata?.hymnOrder === 'number'
         ? activeHymnPres.metadata.hymnOrder
         : (selectedHymnRow?.number && /^\d+$/.test(selectedHymnRow.number) ? Number(selectedHymnRow.number) : undefined);
+
     const {
         audioMode,
         effectiveAudioVariant,
@@ -181,23 +119,13 @@ const HymnPickerModal: React.FC = () => {
         activeHymnPres?.name || selectedHymnRow?.title
     );
 
-    const verses: ISlide[] = useMemo(() => {
-        if (!activeHymnPres) return [];
-        return getOrderedHymnSlides(activeHymnPres);
-    }, [activeHymnPres]);
-
+    const verses: ISlide[] = useMemo(() => (activeHymnPres ? getOrderedHymnSlides(activeHymnPres) : []), [activeHymnPres]);
     const currentVerse = verses[selectedVerseIndex] || verses[0];
+    const resolvedPreviewTheme = useMemo(
+        () => resolvePreviewHymnTheme(rawThemes, selectedThemeId),
+        [rawThemes, selectedThemeId]
+    );
 
-    // Resolve the active theme once so every preview/thumbnail renders synchronously without duplicate DB reads
-    const resolvedPreviewTheme = useMemo(() => {
-        if (selectedThemeId === SOURCE_THEME_ID) return null;
-        if (!selectedThemeId || selectedThemeId === 'default') {
-            return (rawThemes || []).find(th => !!th.isDefault) || DEFAULT_HYMN_THEME;
-        }
-        return (rawThemes || []).find(th => th.id === selectedThemeId) || DEFAULT_HYMN_THEME;
-    }, [rawThemes, selectedThemeId]);
-
-    // Build temporary IHymnSlide for preview (always bind hymnPresentationId to activeHymnPres.id to prevent ID/slide mismatch)
     const previewHymnSlide: IHymnSlide | null = useMemo(() => {
         if (!activeHymnPres || !currentVerse) return null;
         return {
@@ -214,72 +142,11 @@ const HymnPickerModal: React.FC = () => {
         };
     }, [activeHymnPres, currentVerse, selectedThemeId, selectedVerseIndex]);
 
-    const { width: fitWidth, height: fitHeight, containerRef } = useContainFit(16 / 9, 32);
-    const trayRef = useRef<HTMLDivElement>(null);
+    const themeOptions = useMemo(
+        () => buildHymnThemeDropdownOptions(rawThemes, Boolean(isRu), t),
+        [rawThemes, isRu, t]
+    );
 
-    // Smoothly center the selected mini-slide inside the tray (clamped to [0, maxScroll])
-    useEffect(() => {
-        const container = trayRef.current;
-        if (!container) return;
-        const activeEl = container.querySelector<HTMLElement>(`[data-tray-slide-index="${selectedVerseIndex}"]`);
-        if (!activeEl) return;
-        const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-        if (maxScroll <= 0) return;
-        const containerRect = container.getBoundingClientRect();
-        const elRect = activeEl.getBoundingClientRect();
-        const relativeLeft = elRect.left - containerRect.left + container.scrollLeft;
-        const desiredLeft = relativeLeft - (container.clientWidth / 2) + (elRect.width / 2);
-        const targetScrollLeft = Math.max(0, Math.min(maxScroll, desiredLeft));
-        if (Math.abs(container.scrollLeft - targetScrollLeft) < 2) return;
-        container.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
-    }, [selectedVerseIndex, activeHymnPres?.id]);
-
-    const themeOptions: DropdownOption[] = useMemo(() => {
-        const dbDefault = (rawThemes || []).find(th => !!th.isDefault) || DEFAULT_HYMN_THEME;
-        const renderSwatch = (bg: string, color: string, fontFamily?: string) => (
-            <span
-                className="w-5 h-5 rounded-md border border-white/15 flex items-center justify-center text-[10px] font-bold shrink-0 leading-none"
-                style={{ background: bg, color, fontFamily }}
-            >
-                {t('font_preview_char', 'A')}
-            </span>
-        );
-
-        const list: DropdownOption[] = [
-            {
-                value: 'default',
-                label: (isRu && dbDefault.nameRu ? dbDefault.nameRu : dbDefault.name) || t('default_theme', 'По умолчанию'),
-                icon: renderSwatch(
-                    getHymnThemeSwatchBackground(dbDefault),
-                    dbDefault.textStyle?.color || '#FFFFFF',
-                    dbDefault.textStyle?.fontFamily
-                )
-            },
-            {
-                value: SOURCE_THEME_ID,
-                label: t('source_theme', 'Оригинал'),
-                icon: <Palette className="w-4 h-4 text-purple-400" />
-            }
-        ];
-
-        (rawThemes || []).forEach(th => {
-            if (th.isDefault) return;
-            list.push({
-                value: th.id,
-                label: isRu && th.nameRu ? th.nameRu : th.name,
-                keywords: `${th.name} ${th.nameRu || ''} ${th.textStyle?.fontFamily || ''}`,
-                icon: renderSwatch(
-                    getHymnThemeSwatchBackground(th),
-                    th.textStyle?.color || '#FFFFFF',
-                    th.textStyle?.fontFamily
-                )
-            });
-        });
-
-        return list;
-    }, [rawThemes, isRu, t]);
-
-    // Handle insertion as an embedded nested presentation (snapshot mode) so it behaves identically to embedded presentations
     const handleInsert = useCallback(async () => {
         if (!selectedHymnPresId) return;
         const hasTrackOnDisk = audioPackInstalled === true
@@ -295,15 +162,9 @@ const HymnPickerModal: React.FC = () => {
         });
         closeModal(ModalType.HYMN_PICKER);
     }, [
-        selectedHymnPresId,
-        selectedThemeId,
-        insertionIndex,
-        audioPackInstalled,
-        availableVariants,
-        audioMode,
-        effectiveAudioVariant,
-        addHymnToActivePresentation,
-        closeModal,
+        selectedHymnPresId, selectedThemeId, insertionIndex,
+        audioPackInstalled, availableVariants, audioMode, effectiveAudioVariant,
+        addHymnToActivePresentation, closeModal,
     ]);
 
     const handleModalKeyDown = useCallback((e: KeyboardEvent) => {
@@ -397,56 +258,22 @@ const HymnPickerModal: React.FC = () => {
                 </div>
             }
             preview={
-                <div ref={containerRef} className="flex-1 flex flex-col items-center justify-center relative overflow-hidden group/main-preview p-6 min-h-0">
-                    {!activeHymnPres || !previewHymnSlide ? (
-                        <div className="text-stone-600 flex flex-col items-center gap-4">
-                            <div className="w-16 h-16 rounded-2xl bg-white/[0.03] flex items-center justify-center border border-white/5">
-                                <CustomHymnStackIcon className="w-8 h-8 opacity-30" />
-                            </div>
-                            <p className="text-xs font-semibold uppercase tracking-widest opacity-40">
-                                {t('select_hymn_to_preview', 'Выберите гимн для просмотра')}
-                            </p>
-                        </div>
-                    ) : (() => {
-                        const w = fitWidth || 800;
-                        const h = fitHeight || Math.round(w / (16 / 9));
-                        return (
-                            <div className="relative shadow-[0_24px_70px_rgba(0,0,0,0.75)] rounded-xl overflow-hidden border border-white/10 shrink-0" style={{ width: w, height: h }}>
-                                <HymnSlideRenderer slide={previewHymnSlide} scale={w / 1920} sourcePresentation={activeHymnPres} themeOverride={resolvedPreviewTheme} />
-                            </div>
-                        );
-                    })()}
-                </div>
+                <HymnPickerPreview
+                    activeHymnPres={activeHymnPres}
+                    previewHymnSlide={previewHymnSlide}
+                    resolvedPreviewTheme={resolvedPreviewTheme}
+                />
             }
             tray={
                 verses.length > 0 && activeHymnPres ? (
-                    <div ref={trayRef} className="h-[100px] shrink-0 bg-[#141210] border-t border-white/[0.06] flex items-center px-6 gap-2.5 overflow-x-auto no-scrollbar">
-                        {verses.map((verse, index) => {
-                            const isCurrent = selectedVerseIndex === index;
-                            const miniSlide: IHymnSlide = {
-                                id: verse.id, type: 'hymn', order: index, blockId: 'default', templateId: '',
-                                hymnPresentationId: activeHymnPres.id, sourceSlideId: verse.id,
-                                themeId: selectedThemeId || 'default', duration: 0, transition: { type: 'none', duration: 0.5 }
-                            };
-                            return (
-                                <button
-                                    key={verse.id} type="button" data-tray-slide-index={index}
-                                    onClick={() => setSelectedVerseIndex(index)}
-                                    className={cn(
-                                        "relative h-[68px] aspect-video rounded-lg border overflow-hidden shrink-0 transition-all cursor-pointer group apple-press",
-                                        isCurrent ? "border-accent ring-2 ring-accent/30 shadow-lg shadow-black/50" : "border-white/10 hover:border-white/25 opacity-65 hover:opacity-100 bg-black"
-                                    )}
-                                >
-                                    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                                        <HymnSlideRenderer slide={miniSlide} scale={121 / 1920} sourcePresentation={activeHymnPres} themeOverride={resolvedPreviewTheme} />
-                                    </div>
-                                    <div className={cn("absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold z-10 tabular-nums leading-none", isCurrent ? "bg-accent text-stone-950" : "bg-black/70 text-stone-300 border border-white/10")}>
-                                        {index + 1}
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <HymnPickerSlideTray
+                        verses={verses}
+                        activeHymnPres={activeHymnPres}
+                        selectedVerseIndex={selectedVerseIndex}
+                        selectedThemeId={selectedThemeId}
+                        resolvedPreviewTheme={resolvedPreviewTheme}
+                        onSelectVerseIndex={setSelectedVerseIndex}
+                    />
                 ) : undefined
             }
             footerLeft={

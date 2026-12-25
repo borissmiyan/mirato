@@ -1,24 +1,13 @@
 // @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  LayoutGrid,
-  ArrowRight,
-  ArrowDown,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  Maximize2,
-  WrapText,
-  SlidersHorizontal,
-  Pin,
-  Split,
-} from 'lucide-react';
+import { LayoutGrid, SlidersHorizontal, Pin } from 'lucide-react';
 import { PropertySection } from './PropertySection';
 import { ScrubbableInput } from './ScrubbableInput';
 import { ICanvasItem, IAutoLayoutConfig } from '@/core/types';
 import { computeAutoLayout } from '@/core/utils/autoLayoutEngine';
 import { cn } from '@/core/utils/cn';
+import { AutoLayoutFlowControls, AutoLayoutDetailedPadding } from './AutoLayoutControls';
 
 interface AutoLayoutSectionProps {
   baseItem: ICanvasItem;
@@ -57,7 +46,6 @@ export const AutoLayoutSection: React.FC<AutoLayoutSectionProps> = ({
       autoLayout: nextConfig,
     };
 
-    // Find children associated with this container (either by groupId or items visually inside)
     const children = canvasItems.filter(
       (it) => it.id !== baseItem.id && it.groupId && it.groupId === baseItem.groupId
     );
@@ -68,7 +56,7 @@ export const AutoLayoutSection: React.FC<AutoLayoutSectionProps> = ({
         children
       );
 
-      const updates: Array<{ id: string; updates: Partial<ICanvasItem> }> = [
+      onBatchUpdate([
         {
           id: baseItem.id,
           updates: {
@@ -81,25 +69,15 @@ export const AutoLayoutSection: React.FC<AutoLayoutSectionProps> = ({
           id: c.id,
           updates: { x: c.x, y: c.y },
         })),
-      ];
-
-      onBatchUpdate(updates);
-    } else {
-      onBatchUpdate([
-        {
-          id: baseItem.id,
-          updates: { autoLayout: nextConfig },
-        },
       ]);
+    } else {
+      onBatchUpdate([{ id: baseItem.id, updates: { autoLayout: nextConfig } }]);
     }
   }, [config, baseItem, canvasItems, onBatchUpdate]);
 
   const toggleAbsoluteInLayout = useCallback(() => {
     onBatchUpdate([
-      {
-        id: baseItem.id,
-        updates: { isAbsoluteInLayout: !baseItem.isAbsoluteInLayout },
-      },
+      { id: baseItem.id, updates: { isAbsoluteInLayout: !baseItem.isAbsoluteInLayout } },
     ]);
   }, [baseItem.id, baseItem.isAbsoluteInLayout, onBatchUpdate]);
 
@@ -142,126 +120,8 @@ export const AutoLayoutSection: React.FC<AutoLayoutSectionProps> = ({
     >
       {config.enabled && (
         <div className="space-y-3 pt-1">
-          {/* Direction, Alignment & Flow Controls */}
-          <div className="flex items-center justify-between gap-1.5 flex-wrap">
-            {/* Direction Selector */}
-            <div className="flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ direction: 'horizontal' })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.direction === 'horizontal'
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('autolayout_horizontal', 'Horizontal flow')}
-              >
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ direction: 'vertical' })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.direction === 'vertical'
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('autolayout_vertical', 'Vertical flow')}
-              >
-                <ArrowDown className="w-3.5 h-3.5" />
-              </button>
-            </div>
+          <AutoLayoutFlowControls config={config} onUpdate={handleUpdateConfig} />
 
-            {/* Cross-Axis Align Selector */}
-            <div className="flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ align: 'start' })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.align === 'start'
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('align_start', 'Align start')}
-              >
-                <AlignLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ align: 'center' })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.align === 'center'
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('align_center', 'Align center')}
-              >
-                <AlignCenter className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ align: 'end' })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.align === 'end'
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('align_end', 'Align end')}
-              >
-                <AlignRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Hug Contents & Wrap Toggles */}
-            <div className="flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ hugContents: !config.hugContents })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.hugContents
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('autolayout_hug', 'Hug contents')}
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ wrap: !config.wrap })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.wrap
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('autolayout_wrap', 'Wrap')}
-              >
-                <WrapText className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateConfig({ isSpaceBetween: !config.isSpaceBetween })}
-                className={cn(
-                  "p-1.5 rounded transition-all cursor-pointer",
-                  config.isSpaceBetween
-                    ? "bg-accent text-accent-foreground shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                )}
-                title={t('autolayout_space_between', 'Space Between')}
-              >
-                <Split className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Gap & Padding Numeric Scrubbers */}
           <div className="grid grid-cols-2 gap-2">
             <ScrubbableInput
               label="Gap"
@@ -296,34 +156,8 @@ export const AutoLayoutSection: React.FC<AutoLayoutSectionProps> = ({
             </div>
           </div>
 
-          {/* Individual 4-Side Padding Drawer */}
           {showDetailedPadding && (
-            <div className="grid grid-cols-4 gap-1.5 pt-1 bg-white/5 p-2 rounded-lg border border-white/5">
-              <ScrubbableInput
-                label="T"
-                value={config.paddingTop ?? config.padding ?? 16}
-                onChange={(val) => handleUpdateConfig({ paddingTop: Math.max(0, val) })}
-                min={0} max={300} step={1} suffix="px"
-              />
-              <ScrubbableInput
-                label="R"
-                value={config.paddingRight ?? config.padding ?? 16}
-                onChange={(val) => handleUpdateConfig({ paddingRight: Math.max(0, val) })}
-                min={0} max={300} step={1} suffix="px"
-              />
-              <ScrubbableInput
-                label="B"
-                value={config.paddingBottom ?? config.padding ?? 16}
-                onChange={(val) => handleUpdateConfig({ paddingBottom: Math.max(0, val) })}
-                min={0} max={300} step={1} suffix="px"
-              />
-              <ScrubbableInput
-                label="L"
-                value={config.paddingLeft ?? config.padding ?? 16}
-                onChange={(val) => handleUpdateConfig({ paddingLeft: Math.max(0, val) })}
-                min={0} max={300} step={1} suffix="px"
-              />
-            </div>
+            <AutoLayoutDetailedPadding config={config} onUpdate={handleUpdateConfig} />
           )}
         </div>
       )}

@@ -137,7 +137,7 @@ export const BibleSelectionCarouselTray: React.FC<BibleSelectionCarouselTrayProp
   const { t } = useTranslation();
 
   return (
-    <div className="h-[64px] shrink-0 bg-[#141210] border-t border-white/[0.06] flex items-center justify-between px-6 gap-4">
+    <div className="h-[64px] shrink-0 bg-[var(--surface-panel)] border-t border-white/[0.06] flex items-center justify-between px-6 gap-4">
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
         {selectedVerses.map((v, idx) => {
           const isCurrent = idx === clampedCarouselIndex;
@@ -150,7 +150,7 @@ export const BibleSelectionCarouselTray: React.FC<BibleSelectionCarouselTrayProp
                 'px-2.5 h-8 rounded-lg border text-xs font-bold transition-colors cursor-pointer shrink-0 tabular-nums',
                 isCurrent
                   ? 'bg-accent text-stone-950 border-accent'
-                  : 'bg-[#211e1c] text-stone-300 border-white/[0.06] hover:border-white/20 hover:text-white'
+                  : 'bg-[var(--surface-card)] text-stone-300 border-white/[0.06] hover:border-white/20 hover:text-white'
               )}
             >
               {selectedChapter}:{v.verseNumber}

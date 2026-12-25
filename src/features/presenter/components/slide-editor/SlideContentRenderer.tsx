@@ -1,24 +1,13 @@
-import React, { useMemo } from 'react';
-import { ISlide, IBlock, ICanvasSlide, IHymnSlide, ITimerSlide, IVideoSlide } from '@/core/types/presentation';
-import { ITemplate, ITemplateTextStyle } from '@/core/types/template';
+import React from 'react';
+import { ISlide, IBlock, ICanvasSlide, IHymnSlide, IVideoSlide } from '@/core/types/presentation';
+import { ITemplate } from '@/core/types/template';
 import { ICanvasItem } from '@/core/types/canvas';
 import { IStyleLayer } from '@/core/types/style';
 import { PresenterSettings } from '@/core/types/settings';
-import CanvasItemView from './CanvasItemView';
-import { MaskGroupRenderer } from './renderers/MaskGroupRenderer';
-import { BooleanGroupRenderer } from './renderers/BooleanGroupRenderer';
-import { partitionMaskedItems } from '@/core/utils/canvasMasks';
-import { partitionBooleanGroups } from '@/core/utils/canvasBooleanGroups';
-import {
-    Monitor, Music, Coins, Baby, Mic2, Megaphone,
-    BookOpen, Plus, Lock
-} from 'lucide-react';
-import { CustomSlideStackIcon } from '@/shared/ui';
-import { VerseDisplay } from '@/features/presenter/components/bible/VerseDisplay';
-import { ParallelVerseDisplay } from '@/features/presenter/components/bible/ParallelVerseDisplay';
+import { Lock } from 'lucide-react';
 import { Verse } from '@/core/types/bible';
 import { cn } from '@/core/utils/cn';
-
+import { resolveFontFamily } from '@/core/utils/fontResolver';
 import { SlideBackground } from '@/features/presenter/components/display/SlideBackground';
 import HymnSlideRenderer from '@/features/presenter/components/display/HymnSlideRenderer';
 import TimerSlideRenderer from '@/features/presenter/components/display/TimerSlideRenderer';
@@ -26,12 +15,7 @@ import VideoSlideRenderer from '@/features/presenter/components/display/VideoSli
 import { usePresenterStore } from '@/features/presenter/store/presenterStore';
 import { PresentationDataService } from '@/features/presenter/services/PresentationDataService';
 import { useLiveQuery } from 'dexie-react-hooks';
-
-const ICON_MAP: Record<string, React.FC<{ className?: string; strokeWidth?: number }>> = {
-    Monitor, Music, Coins, Baby, Mic2, Megaphone, BookOpen, Plus, Presentation: CustomSlideStackIcon,
-};
-
-import { resolveFontFamily } from '@/core/utils/fontResolver';
+import { SlideBibleOverlay, SlideCanvasItemsOverlay } from './SlideContentOverlays';
 
 const formatFontFamily = (family?: string) => {
     if (!family) return 'sans-serif';
@@ -39,67 +23,39 @@ const formatFontFamily = (family?: string) => {
 };
 
 interface SlideContentRendererProps {
-    /** The template to render (provides background + textStyle) */
     template?: ITemplate;
-    /** Block data for icon/color */
     block?: IBlock;
-    /** Slide variables (title, subtitle, content) */
     variables?: Record<string, string | number>;
-    /** Language code (e.g. 'ru', 'en') */
     lang?: string;
-    /** Whether this is a miniature preview (scales text down) */
     isPreview?: boolean;
-    /** Whether this is being preloaded (hidden warm-up) */
     isPreloading?: boolean;
-    /** Optional extra className */
     className?: string;
-    /** Show lock badge for prebuilt templates */
     showLockBadge?: boolean;
-    /** Slide-specific background replacing the template's background */
     backgroundOverride?: IStyleLayer[] | null;
-    /** Canvas items to render on top of the slide content */
     canvasItems?: ICanvasItem[];
-    /** Optional scale (0 to 1) for small previews */
     scale?: number;
-    /** Hide block icon and standard text overlays for clean design preview */
     hideOverlays?: boolean;
-    /** Slide ID for live/preview detection */
     slideId?: string;
-    /** Current slide data for type detection / propagation */
     slide?: ISlide | null;
-    /** Skip rendering canvas items (used when interactive SlideCanvas is present) */
     hideCanvasItems?: boolean;
-    /** Force muting audio on this instance (e.g. Stage view or duplicate preview) */
     isMuted?: boolean;
-    /** Whether this is for the projector window */
     isProjector?: boolean;
-    /** Presenter settings for reference/labels */
     settings?: PresenterSettings;
-    /** Bible verses for scripture slides */
     bibleVerses?: Verse[] | null;
-    /** Second translation for parallel view */
     bibleSecondVerse?: Verse | null;
-    /** Transition state */
     isTransitioning?: boolean;
-    /** Data maps for resolving references */
-    blocksMap?: Map<string, any>;
-    templatesMap?: Map<string, any>;
+    blocksMap?: Map<string, IBlock>;
+    templatesMap?: Map<string, ITemplate>;
     isRemote?: boolean;
 }
 
 const BASE_WIDTH = 1920;
 const BASE_HEIGHT = 1080;
 
-/**
- * Shared component that renders a slide's full visual: background + text + icon.
- * Used across template picker, timeline thumbnails, slide edit area, and projector.
- * Renders in a fixed 1920x1080 logical coordinate system and scales via CSS.
- */
 const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
     template: propTemplate,
     block: propBlock,
     variables = {},
-    lang = 'en',
     isPreview = false,
     className,
     showLockBadge = false,
@@ -112,11 +68,6 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
     hideCanvasItems = false,
     isPreloading = false,
     settings: propSettings,
-    bibleVerses,
-    bibleSecondVerse,
-    isTransitioning,
-    blocksMap,
-    templatesMap,
     isRemote = false,
     isProjector = false,
     isMuted = false
@@ -125,8 +76,7 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
     const settings = propSettings || globalSettings;
     const slide = propSlide;
 
-    // Resolve missing block/template data directly from DB if props are missing
-    const dbBlock = useLiveQuery(
+    useLiveQuery(
         () => (!propBlock && slide?.blockId) ? PresentationDataService.getBlock(slide.blockId) : undefined,
         [propBlock, slide?.blockId]
     );
@@ -135,10 +85,8 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
         [propTemplate, slide?.templateId]
     );
 
-    const block = propBlock || dbBlock;
     const template = propTemplate || dbTemplate;
 
-    // Dynamically render live IHymnSlide references using HymnSlideRenderer (never fall through to blank default block)
     if (slide?.type === 'hymn') {
         return (
             <HymnSlideRenderer
@@ -149,7 +97,6 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
         );
     }
 
-    const isRu = lang === 'ru';
     const ts = template?.textStyle;
     const bg = backgroundOverride || (slide && 'backgroundOverride' in slide ? slide.backgroundOverride : undefined) || template?.background;
     const items = (canvasItems && canvasItems.length > 0)
@@ -162,16 +109,6 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
     const subtitle = variables.subtitle ? String(variables.subtitle) : (slide?.type === 'normal' ? String((slide as ICanvasSlide).content?.variables?.subtitle || '') : '');
     const content = variables.content ? String(variables.content) : (slide?.type === 'normal' ? String((slide as ICanvasSlide).content?.variables?.content || '') : '');
 
-    // Standard sizes (formerly "full sizes")
-    // All scaling is now handled by CSS transform: scale()
-    const iconSize = 'w-12 h-12';
-    const iconWrap = 'w-20 h-20 rounded-2xl';
-    const titleClass = 'text-3xl leading-tight max-w-2xl';
-    const subtitleClass = 'text-lg leading-relaxed';
-    const contentClass = 'text-base leading-relaxed max-w-xl';
-    const gapClass = 'gap-3 p-8';
-    const iconMb = 'mb-4';
-
     return (
         <div
             className={cn('relative overflow-hidden origin-top-left', className)}
@@ -181,7 +118,6 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                 transform: `scale(${scale})`
             }}
         >
-            {/* Background */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
                 {bg ? (
                     <SlideBackground background={bg} isPreview={isPreview} />
@@ -190,19 +126,11 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                 )}
             </div>
 
-            {/* Content (Suppressed for blank layout, slides with canvasItems/timer, or if hideOverlays is true) */}
             {template?.structure?.layout !== 'blank' && (!items || items.length === 0) && !isTimer && !hideOverlays && slide?.blockId !== 'bible' && (title || subtitle || content) && (
-                <div className={cn(
-                    'relative z-10 w-full h-full flex flex-col items-center justify-center text-center',
-                    gapClass
-                )}>
-                    {/* Title */}
+                <div className="relative z-10 w-full h-full flex flex-col items-center justify-center text-center gap-3 p-8">
                     {title && (
                         <h2
-                            className={cn(
-                                titleClass,
-                                'font-black tracking-tight line-clamp-2'
-                            )}
+                            className="text-3xl leading-tight max-w-2xl font-black tracking-tight line-clamp-2"
                             style={{
                                 fontFamily: formatFontFamily(ts?.fontFamily),
                                 color: ts?.color || 'white',
@@ -214,11 +142,9 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                             {title}
                         </h2>
                     )}
-
-                    {/* Subtitle */}
                     {subtitle && (
                         <p
-                            className={cn(subtitleClass, 'font-medium tracking-wider uppercase line-clamp-1')}
+                            className="text-lg leading-relaxed font-medium tracking-wider uppercase line-clamp-1"
                             style={{
                                 fontFamily: formatFontFamily(ts?.fontFamily),
                                 color: ts?.subtitleColor || 'var(--color-stone-400)',
@@ -228,11 +154,9 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                             {subtitle}
                         </p>
                     )}
-
-                    {/* Content */}
                     {content && (
                         <p
-                            className={cn(contentClass, 'line-clamp-3')}
+                            className="text-base leading-relaxed max-w-xl line-clamp-3"
                             style={{
                                 fontFamily: formatFontFamily(ts?.fontFamily),
                                 color: ts?.contentColor || 'var(--color-stone-500)',
@@ -244,51 +168,10 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                 </div>
             )}
 
-            {/* Bible slide special rendering — exact same component used in SlideDisplay */}
             {slide?.blockId === 'bible' && !hideOverlays && (
-                <div className="absolute inset-0 z-10 w-full h-full pointer-events-none overflow-hidden">
-                    {(() => {
-                        const hasParallel = !!variables.secondTranslationId && !!variables.secondVerseText;
-                        const primaryVerse: Verse = {
-                            id: Number(slideId || slide?.id || 0),
-                            bookId: (variables.bookId as string) || (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.variables?.bookId as string : undefined) || 'GEN',
-                            chapter: Number(variables.chapter || (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.variables?.chapter : 1)),
-                            verseNumber: Number(variables.verseStart || (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.variables?.verseStart : 1)),
-                            text: (variables.content as string) || (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.variables?.content as string : ''),
-                            translationId: (variables.translationId as string) || (slide?.type === 'normal' ? (slide as ICanvasSlide).content?.variables?.translationId as string : 'KJV')
-                        };
-
-                        if (hasParallel) {
-                            const secondVerse: Verse = {
-                                ...primaryVerse,
-                                translationId: (variables.secondTranslationId as string),
-                                text: (variables.secondVerseText as string)
-                            };
-                            return (
-                                <ParallelVerseDisplay
-                                    verse1={primaryVerse}
-                                    verse2={secondVerse}
-                                    autoFit={true}
-                                    settings={settings}
-                                    className="w-full h-full"
-                                />
-                            );
-                        }
-
-                        return (
-                            <VerseDisplay
-                                verse={primaryVerse}
-                                autoFit={true}
-                                settings={settings}
-                                className="w-full h-full"
-                                showReference={true}
-                            />
-                        );
-                    })()}
-                </div>
+                <SlideBibleOverlay slide={slide} slideId={slideId} variables={variables} settings={settings} />
             )}
 
-            {/* Timer Renderer */}
             {slide?.type === 'normal' && (slide as ICanvasSlide).timerSettings && (
                 <div className="absolute inset-0 z-12">
                     <TimerSlideRenderer
@@ -302,7 +185,6 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                 </div>
             )}
 
-            {/* Video Slide Renderer */}
             {slide?.type === 'video' && (
                 <div className="absolute inset-0 z-12">
                     <VideoSlideRenderer
@@ -317,50 +199,15 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
                 </div>
             )}
 
-            {/* Lock badge for prebuilt templates */}
             {showLockBadge && (
                 <div className="absolute top-4 right-4 z-20 p-2 bg-black/40 backdrop-blur rounded-xl">
                     <Lock className="w-4 h-4 text-white/50" />
                 </div>
             )}
 
-            {/* Canvas Items Overlay */}
-            {(() => {
-                if (hideCanvasItems || !items || items.length === 0) return null;
-                
-                const sortedItems = [...items].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
-                const { regularItems: unmasked, maskGroups } = partitionMaskedItems(sortedItems.filter((ci: ICanvasItem) => ci.visible !== false));
-                const { regularItems, booleanGroups } = partitionBooleanGroups(unmasked);
-
-                return (
-                    <div className="absolute inset-0 z-20 pointer-events-none overflow-visible">
-                        <MaskGroupRenderer maskGroups={maskGroups} isPreview={isPreview} />
-                        <BooleanGroupRenderer booleanGroups={booleanGroups} isPreview={isPreview} />
-                        {regularItems.map((item: ICanvasItem) => {
-                        const isAutoWidth = item.type === 'text' && item.text?.resizingMode === 'auto-width';
-                        const isAutoHeight = item.type === 'text' && item.text?.resizingMode === 'auto-height';
-
-                        return (
-                            <div
-                                key={item.id}
-                                className="absolute overflow-visible"
-                                style={{
-                                    left: `${item.x}%`,
-                                    top: `${item.y}%`,
-                                    width: isAutoWidth ? 'max-content' : `${item.width}%`,
-                                    height: (isAutoWidth || isAutoHeight) ? 'max-content' : `${item.height}%`,
-                                    zIndex: item.zIndex,
-                                    transform: `translate(-${item.pivotX ?? 50}%, -${item.pivotY ?? 50}%) rotate(${item.rotation || 0}deg) scale(${item.scale || 1})`,
-                                    transformOrigin: `${item.pivotX ?? 50}% ${item.pivotY ?? 50}%`,
-                                }}
-                            >
-                                <CanvasItemView item={item} isPreview={isPreview} />
-                            </div>
-                        );
-                    })}
-                    </div>
-                );
-            })()}
+            {!hideCanvasItems && items && items.length > 0 && (
+                <SlideCanvasItemsOverlay items={items} isPreview={isPreview} />
+            )}
         </div>
     );
 };

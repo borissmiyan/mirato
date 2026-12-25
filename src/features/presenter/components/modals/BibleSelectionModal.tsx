@@ -2,35 +2,30 @@ import React, { useMemo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookOpen, Plus } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { db } from '@/core/db';
 import { useModalStore, ModalType, ModalState } from '@/core/store/modalStore';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { usePresenterStore } from '@/features/presenter/store/presenterStore';
 import { getBookName } from '@/core/data/bookData';
-import { Verse, ISlide, ICanvasSlide } from '@/core/types';
+import { Verse } from '@/core/types';
 import { formatMultiVerseReference } from '@/features/bible-browser/utils/bibleUtils';
-import {
-    Badge,
-    Button,
-    CustomSlideIcon,
-    CustomSlideStackIcon,
-    PickerModalShell,
-    SearchInput,
-    SegmentedControl,
-} from '@/shared/ui';
-
-// Hooks
+import { PickerModalShell, SearchInput } from '@/shared/ui';
 import { useBibleSelection } from '../../hooks/useBibleSelection';
 import { useNavigationSearch } from '@/features/bible-browser/hooks/useNavigationSearch';
 import { SearchResult } from '@/features/search/services/globalSearchService';
-
-// Sub-components
 import { BibleSelectionNavigator } from './BibleSelectionNavigator';
+import { BibleSelectionPreview, BibleSelectionCarouselTray } from './BibleSelectionPreview';
 import {
-    BibleSelectionPreview,
-    BibleSelectionCarouselTray,
-} from './BibleSelectionPreview';
+    BibleSelectionBadge,
+    BibleSelectionFooterLeft,
+    BibleSelectionFooterRight,
+} from './BibleSelectionControls';
+import {
+    buildUpdatedBibleSlides,
+    computeNextVerseSelection,
+    filterBibleBooksByQuery,
+} from './bibleSelectionUtils';
 
 interface BibleSelectionModalContentProps {
     modalData: ModalState;
@@ -43,10 +38,8 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
 
     const slideId = modalData?.props?.slideId as string | undefined;
     const modalPresentationId = modalData?.props?.presentationId as string | undefined;
-
     const [hasNestedPopoverOpen, setHasNestedPopoverOpen] = useState(false);
 
-    // ─── Store ───
     const {
         activePresentationId,
         selectedPresentationId,
@@ -83,9 +76,7 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
         return dbPresentation;
     }, [modalPresentationId, selectedPresentation, selectedPresentationId, activePresentation, activePresentationId, dbPresentation]);
 
-    // ─── Bible Selection Hook ───
     const bible = useBibleSelection(presentation, slideId);
-
     const {
         lastClickedVerseNumber,
         setSelectedVerseNumbers,
@@ -101,7 +92,6 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
         insertMode,
     } = bible;
 
-    // Full Bible search (references like "Ин 3:16" + full-text keyword search, identical to NavigationPanel)
     const {
         searchQuery,
         setSearchQuery,
@@ -110,18 +100,10 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
         parseResult,
     } = useNavigationSearch(lang, selectedTranslationId);
 
-    // Filter books by reference/book query (mirrors NavigationPanel logic)
-    const filteredBooks = useMemo(() => {
-        if (!searchQuery.trim() || parseResult.type === 'keyword') return bible.sortedBooks;
-        const primaryItem = parseResult.items[0];
-        const bookSearchPart = primaryItem?.bookId?.toLowerCase()
-            || parseResult.originalQuery.split(/\d/)[0].trim().toLowerCase();
-
-        return bible.sortedBooks.filter((book) => {
-            const name = getBookName(book.bookId, lang).toLowerCase();
-            return name.includes(bookSearchPart) || book.bookId.toLowerCase().includes(bookSearchPart);
-        });
-    }, [bible.sortedBooks, searchQuery, parseResult, lang]);
+    const filteredBooks = useMemo(
+        () => filterBibleBooksByQuery(bible.sortedBooks, searchQuery, parseResult, lang),
+        [bible.sortedBooks, searchQuery, parseResult, lang]
+    );
 
     const currentBook = useMemo(
         () => bible.sortedBooks.find(b => b.bookId === selectedBookId) ?? null,
@@ -133,11 +115,7 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
         const primaryItem = parseResult.items[0];
         if (primaryItem?.type === 'reference' && primaryItem.bookId === bookId && primaryItem.chapter) {
             bible.setSelectedChapter(primaryItem.chapter);
-            if (primaryItem.verse) {
-                bible.setSelectedVerseNumbers([primaryItem.verse]);
-            } else {
-                bible.setSelectedVerseNumbers([]);
-            }
+            bible.setSelectedVerseNumbers(primaryItem.verse ? [primaryItem.verse] : []);
             return;
         }
         bible.setSelectedChapter(1);
@@ -168,128 +146,32 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
         bible.setShowSecondTranslation(Boolean(trId));
     }, [bible]);
 
-    // ─── Verse click handler ───
     const handleVerseClick = useCallback((v: Verse, e: React.MouseEvent) => {
-        const isShift = e.shiftKey;
-        const isCmdCtrl = e.metaKey || e.ctrlKey;
-
-        if (isShift && lastClickedVerseNumber !== null) {
-            const start = Math.min(lastClickedVerseNumber, v.verseNumber);
-            const end = Math.max(lastClickedVerseNumber, v.verseNumber);
-            const range: number[] = [];
-            for (let i = start; i <= end; i++) range.push(i);
-            setSelectedVerseNumbers(prev => {
-                const others = prev.filter(n => n < start || n > end);
-                return [...new Set([...others, ...range])];
-            });
-        } else if (isCmdCtrl) {
-            setSelectedVerseNumbers(prev =>
-                prev.includes(v.verseNumber)
-                    ? prev.filter(n => n !== v.verseNumber)
-                    : [...prev, v.verseNumber]
-            );
-        } else {
-            setSelectedVerseNumbers([v.verseNumber]);
-        }
+        setSelectedVerseNumbers(prev =>
+            computeNextVerseSelection(prev, v.verseNumber, lastClickedVerseNumber, e.shiftKey, e.metaKey || e.ctrlKey)
+        );
         setLastClickedVerseNumber(v.verseNumber);
     }, [lastClickedVerseNumber, setSelectedVerseNumbers, setLastClickedVerseNumber]);
 
-    // ─── Apply handler ───
     const handleApply = useCallback(async () => {
-        if (!targetPresentationId || !presentation) return;
-        if (selectedVerses.length === 0) return;
+        if (!targetPresentationId || !presentation || selectedVerses.length === 0) return;
 
-        const sortedSelected = [...selectedVerseNumbers].sort((a, b) => a - b);
-
-        const getReference = (verses: Verse[]) => {
-            if (verses.length === 0) return '';
-            const bookName = getBookName(selectedBookId, lang);
-            return formatMultiVerseReference(verses, bookName, lang);
-        };
-
-        const existingSlides = presentation.slides || [];
-        let newSlides = [...existingSlides];
-
-        const buildVariables = (verses: Verse[], verseNums: number[], secondVerse?: Verse | null) => {
-            const verseText = verses.map(v => v.text).join(' ');
-            const reference = getReference(verses);
-            const base: Record<string, string | number> = {
-                title: reference,
-                content: verseText,
-                text: verseText,
-                reference: reference,
-                translationId: selectedTranslationId,
-                bookId: selectedBookId,
-                chapter: selectedChapter,
-                verses: JSON.stringify(verseNums),
-                verseStart: verseNums[0],
-                verseEnd: verseNums[verseNums.length - 1],
-            };
-
-            if (secondTranslationId && secondVerse) {
-                base.secondTranslationId = secondTranslationId;
-                base.secondVerseText = secondVerse.text;
-            }
-
-            return base;
-        };
-
-        if (slideId) {
-            const variables = buildVariables(selectedVerses, sortedSelected, secondTranslationVerse);
-            newSlides = newSlides.map(s => {
-                if (s.id === slideId && s.type === 'normal') {
-                    const canvasSlide = s as ICanvasSlide;
-                    return {
-                        ...canvasSlide,
-                        content: { ...canvasSlide.content, variables }
-                    };
-                }
-                return s;
-            });
-        } else {
-            const insertBefore = modalData?.props?.insertBefore as boolean | undefined;
-            const selectedIdx = previewSlideId
-                ? existingSlides.findIndex(s => s.id === previewSlideId)
-                : -1;
-            const insertionIndex = selectedIdx !== -1
-                ? (insertBefore ? selectedIdx : selectedIdx + 1)
-                : existingSlides.length;
-
-            const slidesToInsert: ISlide[] = [];
-
-            if (insertMode === 'single') {
-                slidesToInsert.push({
-                    id: crypto.randomUUID(),
-                    type: 'normal',
-                    order: 0,
-                    blockId: 'bible',
-                    templateId: 'bible-default',
-                    content: { variables: buildVariables(selectedVerses, sortedSelected, secondTranslationVerse) }
-                } as ICanvasSlide);
-            } else {
-                selectedVerses.forEach((verse) => {
-                    const matchingSecondVerse = secondTranslationVerses.find(
-                        sv => sv.verseNumber === verse.verseNumber
-                    );
-                    slidesToInsert.push({
-                        id: crypto.randomUUID(),
-                        type: 'normal',
-                        order: 0,
-                        blockId: 'bible',
-                        templateId: 'bible-default',
-                        content: {
-                            variables: buildVariables([verse], [verse.verseNumber], matchingSecondVerse)
-                        }
-                    } as ICanvasSlide);
-                });
-            }
-
-            newSlides = [
-                ...existingSlides.slice(0, insertionIndex),
-                ...slidesToInsert,
-                ...existingSlides.slice(insertionIndex),
-            ].map((s, i) => ({ ...s, order: i }));
-        }
+        const newSlides = buildUpdatedBibleSlides({
+            existingSlides: presentation.slides || [],
+            slideId,
+            previewSlideId,
+            insertBefore: modalData?.props?.insertBefore as boolean | undefined,
+            insertMode,
+            selectedVerses,
+            selectedVerseNumbers,
+            selectedBookId,
+            selectedTranslationId,
+            selectedChapter,
+            lang,
+            secondTranslationId,
+            secondTranslationVerse,
+            secondTranslationVerses,
+        });
 
         await updatePresentationSlides(targetPresentationId, newSlides);
         closeModal(ModalType.BIBLE_SELECTION);
@@ -313,7 +195,6 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
         }
     }, [handleApply, selectedVerses.length]);
 
-    // ─── Reference text ───
     const referenceText = useMemo(() => {
         if (bible.selectedVerses.length === 0) return '';
         const bookName = getBookName(bible.selectedBookId, lang);
@@ -371,22 +252,10 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
             }
             contentTitle={referenceText || t('select_verse_preview', 'Выберите стихи для просмотра')}
             contentBadge={
-                totalSlidesCount > 0 ? (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                            title={t('slides_count', { count: totalSlidesCount, defaultValue: `${totalSlidesCount} слайдов` })}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-white/[0.06] border border-white/10 rounded-md text-[10px] font-semibold text-stone-400 shrink-0 tabular-nums"
-                        >
-                            <CustomSlideStackIcon className="w-3 h-3 opacity-75 shrink-0" />
-                            <span>{totalSlidesCount}</span>
-                        </span>
-                        {secondTranslationName && (
-                            <Badge variant="secondary" size="xs">
-                                + {secondTranslationName}
-                            </Badge>
-                        )}
-                    </div>
-                ) : undefined
+                <BibleSelectionBadge
+                    totalSlidesCount={totalSlidesCount}
+                    secondTranslationName={secondTranslationName}
+                />
             }
             preview={
                 <BibleSelectionPreview
@@ -410,37 +279,20 @@ const BibleSelectionModalContent: React.FC<BibleSelectionModalContentProps> = ({
                 ) : undefined
             }
             footerLeft={
-                !slideId ? (
-                    <SegmentedControl<'single' | 'multiple'>
-                        value={bible.insertMode}
-                        onChange={(val) => bible.setInsertMode(val)}
-                        options={[
-                            { value: 'single', label: t('single_slide', 'Один слайд'), icon: <CustomSlideIcon className="w-3.5 h-3.5" /> },
-                            { value: 'multiple', label: t('multiple_slides', 'Несколько слайдов'), icon: <CustomSlideStackIcon className="w-3.5 h-3.5" /> },
-                        ]}
-                        size="xs"
-                    />
-                ) : (
-                    <span className="text-xs text-stone-400 truncate">
-                        {referenceText || t('select_verse_preview', 'Выберите стихи для просмотра')}
-                    </span>
-                )
+                <BibleSelectionFooterLeft
+                    slideId={slideId}
+                    insertMode={bible.insertMode}
+                    referenceText={referenceText}
+                    onChangeInsertMode={bible.setInsertMode}
+                />
             }
             footerRight={
-                <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleApply}
-                    disabled={bible.selectedVerses.length === 0}
-                    leftIcon={<Plus className="w-4 h-4" />}
-                    className="px-5 font-bold tracking-wide shrink-0"
-                >
-                    {slideId ? t('update_slide', 'Обновить слайд') : (
-                        bible.insertMode === 'multiple' && bible.selectedVerses.length > 1
-                            ? t('insert_slides_count', 'Добавить {{count}} слайдов', { count: bible.selectedVerses.length })
-                            : t('add_to_timeline', 'Добавить на таймлайн')
-                    )}
-                </Button>
+                <BibleSelectionFooterRight
+                    slideId={slideId}
+                    insertMode={bible.insertMode}
+                    selectedVersesCount={bible.selectedVerses.length}
+                    onApply={handleApply}
+                />
             }
         />
     );

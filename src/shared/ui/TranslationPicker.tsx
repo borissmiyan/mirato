@@ -125,7 +125,7 @@ const TranslationPicker: React.FC<TranslationPickerProps> = ({
  className="absolute bg-stone-900 border border-white/10 rounded-xl shadow-2xl flex flex-col max-h-[520px] overflow-hidden animate-in fade-in zoom-in-95 duration-150 pointer-events-auto"
                 style={position}
             >
-                <div className="p-3 border-b border-white/5 flex items-center justify-between bg-[#141210] gap-2">
+                <div className="p-3 border-b border-white/5 flex items-center justify-between bg-[var(--surface-panel)] gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                         {view === 'translations' && (
                             <Button
@@ -153,7 +153,7 @@ const TranslationPicker: React.FC<TranslationPickerProps> = ({
                     </Button>
                 </div>
 
-                <div className="p-3 border-b border-white/5 bg-[#141210]">
+                <div className="p-3 border-b border-white/5 bg-[var(--surface-panel)]">
                     <SearchInput
                         size="sm"
                         autoFocus

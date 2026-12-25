@@ -7,139 +7,12 @@ import { useBibleStore } from '@/features/bible-browser/store/bibleStore';
 import { useShallow } from 'zustand/react/shallow';
 import { Trash2, CheckCircle, AlertCircle, Loader2, BookOpen, Plus, Search, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { Translation } from '@/core/types';
-import ParserWorker from '@/core/workers/parser.worker?worker';
-import { zefaniaParser } from '@/core/parsers/zefaniaParser';
-import { cn } from '@/core/utils/cn';
 import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
 import { SearchInput } from '@/shared/ui/SearchInput';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
-
-/**
- * Helper to highlight search matches
- */
-const SearchHighlight: React.FC<{ text: string; query: string }> = ({ text, query }) => {
-  let content = <>{text}</>;
-  if (query) {
-    const parts = text.split(new RegExp(`(${query})`, 'gi'));
-    content = (
-      <>
-        {parts.map((part, i) =>
-          part.toLowerCase() === query.toLowerCase()
-            ? <mark key={i} className="bg-accent/25 text-accent px-0.5 rounded-sm">{part}</mark>
-            : part
-        )}
-      </>
-    );
-  }
-  return content;
-};
-
-interface BibleRowProps {
-  translation: Translation;
-  isSelected: boolean;
-  isSecondary: boolean;
-  searchQuery: string;
-  onSelect: () => void;
-  onSelectSecondary: () => void;
-  onDelete: (tId: string) => Promise<void>;
-  onContextMenu: (e: React.MouseEvent, translation: Translation) => void;
-}
-
-const BibleRow: React.FC<BibleRowProps> = ({
-  translation,
-  isSelected,
-  isSecondary,
-  searchQuery,
-  onSelect,
-  onDelete,
-  onContextMenu
-}) => {
-  const { t } = useTranslation();
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-
-  return (
-    <div
-      onClick={() => !isConfirmingDelete && onSelect()}
-      onContextMenu={(e) => onContextMenu(e, translation)}
-      className={cn(
-        "group/row relative w-full min-h-[64px] rounded-xl p-4 flex items-center justify-between transition-colors duration-150 cursor-pointer",
-        isSelected
-          ? "bg-[var(--surface-card-active)]"
-          : isSecondary
-            ? "bg-blue-500/10"
-            : "bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)]"
-      )}
-    >
-      <div className="flex items-center gap-3.5 flex-1 min-w-0">
-        <div className={cn(
-          "p-2.5 rounded-xl shrink-0 transition-colors",
-          isSelected ? "bg-accent text-accent-foreground" : "bg-[var(--surface-well)] text-stone-400 group-hover/row:text-stone-200"
-        )}>
-          <BookOpen className="w-4 h-4" />
-        </div>
-
-        <div className="flex flex-col min-w-0">
-          <h5 className={cn(
-            "text-sm font-bold tracking-tight truncate transition-colors",
-            isSelected ? "text-accent" : "text-stone-200"
-          )}>
-            <SearchHighlight text={translation.name} query={searchQuery} />
-          </h5>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-stone-500 truncate uppercase tracking-widest">
-              <SearchHighlight text={translation.version || t('unknown_version')} query={searchQuery} />
-            </span>
-            {isSelected && (
-              <span className="text-[10px] font-bold text-accent/80 uppercase tracking-widest flex items-center gap-1">
-                <Plus className="w-2.5 h-2.5 rotate-45" /> {t('active')}
-              </span>
-            )}
-            {isSecondary && (
-              <span className="text-[10px] font-bold text-blue-400/80 uppercase tracking-widest flex items-center gap-1">
-                <Plus className="w-2.5 h-2.5 rotate-45" /> {t('secondary', 'Secondary')}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0 ml-4">
-        {isConfirmingDelete ? (
-          <div className="flex items-center gap-1.5 animate-in slide-in-from-right-2 duration-200">
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={(e) => { e.stopPropagation(); setIsConfirmingDelete(false); }}
-              className="border-0 shadow-none bg-[var(--surface-well)] hover:bg-[var(--surface-card-hover)] text-stone-200"
-            >
-              {t('cancel')}
-            </Button>
-            <Button
-              variant="danger"
-              size="xs"
-              onClick={(e) => { e.stopPropagation(); onDelete(translation.id); }}
-              className="border-0 shadow-none bg-red-500/15 hover:bg-red-500/25 text-red-400 hover:text-red-300"
-            >
-              {t('confirm_delete')}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            variant="danger"
-            size="xs"
-            square
-            onClick={(e) => { e.stopPropagation(); setIsConfirmingDelete(true); }}
-            className="opacity-0 group-hover/row:opacity-100 border-0 shadow-none bg-red-500/15 hover:bg-red-500/25 text-red-400 hover:text-red-300"
-            title={t('delete')}
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-};
+import { BibleManagerRow } from './BibleManagerRow';
+import { importBibleFile } from './bibleImportHelpers';
 
 const BibleManager: React.FC = () => {
   const { t } = useTranslation();
@@ -160,7 +33,6 @@ const BibleManager: React.FC = () => {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; translation: Translation } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Grouping & Filtering Logic
   const groupedData = useMemo(() => {
     const filtered = translations.filter(tr =>
       tr.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -187,61 +59,14 @@ const BibleManager: React.FC = () => {
     if (!files || files.length === 0) return;
     setImporting(true);
     setError(null);
-    let importedCount = 0;
     try {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         setProgress({ current: i + 1, total: files.length, filename: file.name });
-        let importedTranslationId: string | null = null;
-
-        if (file.name.toLowerCase().endsWith('.xml')) {
-          try {
-            const text = await file.text();
-            const data = await zefaniaParser.parse(text, file.name);
-            await BibleService.saveBibleData(data);
-            importedTranslationId = data.translation?.id ?? null;
-          } catch (e: unknown) {
-            throw new Error(`XML Import Error: ${e instanceof Error ? e.message : String(e)}`);
-          }
-        } else if (file.name.toLowerCase().match(/\.sqlite3?$/)) {
-          const worker = new ParserWorker();
-          await new Promise<void>((resolve, reject) => {
-            let settled = false;
-            const safeResolve = () => { if (!settled) { settled = true; resolve(); } };
-            const safeReject = (err: unknown) => { if (!settled) { settled = true; reject(err); } };
-
-            worker.onmessage = async (msg) => {
-              const { type, data, error: workerErr } = msg.data;
-              try {
-                if (type === 'metadata') {
-                  await BibleService.saveTranslationAndBooks(data.translation, data.books);
-                  importedTranslationId = data.translation.id;
-                } else if (type === 'chunk') {
-                  await BibleService.saveVerseChunk(data);
-                } else if (type === 'success') {
-                  worker.terminate();
-                  safeResolve();
-                } else if (type === 'error') {
-                  throw new Error(workerErr);
-                }
-              } catch (err) {
-                worker.terminate();
-                safeReject(err);
-              }
-            };
-            worker.onerror = (err) => { worker.terminate(); safeReject(err); };
-
-            file.arrayBuffer().then(buffer => worker.postMessage({ fileType: 'sqlite', content: buffer, fileName: file.name }));
-          });
-        } else {
-          throw new Error(t('unsupported_format', 'Unsupported format'));
-        }
-
+        const importedTranslationId = await importBibleFile(file, t('unsupported_format', 'Unsupported format'));
         if (importedTranslationId) {
           db.reindexTranslationVerses(importedTranslationId);
         }
-
-        importedCount++;
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t('import_failed', 'Import failed'));
@@ -265,11 +90,7 @@ const BibleManager: React.FC = () => {
 
   const handleContextMenu = (e: React.MouseEvent, translation: Translation) => {
     e.preventDefault();
-    setContextMenu({
-      x: e.clientX,
-      y: e.clientY,
-      translation
-    });
+    setContextMenu({ x: e.clientX, y: e.clientY, translation });
   };
 
   return (
@@ -336,7 +157,7 @@ const BibleManager: React.FC = () => {
             {(openLangs.includes(lang) || searchQuery) && (
               <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
                 {groupedData.groups[lang].map(tr => (
-                  <BibleRow
+                  <BibleManagerRow
                     key={tr.id}
                     translation={tr}
                     isSelected={currentTranslationId === tr.id}
@@ -361,11 +182,7 @@ const BibleManager: React.FC = () => {
         )}
 
         {translations.length === 0 && (
-          <EmptyState
-            icon={BookOpen}
-            title={t('no_bibles')}
-            size="md"
-          />
+          <EmptyState icon={BookOpen} title={t('no_bibles')} size="md" />
         )}
       </div>
 
@@ -376,37 +193,24 @@ const BibleManager: React.FC = () => {
       )}
 
       {contextMenu && (
-        <ContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          onClose={() => setContextMenu(null)}
-        >
+        <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={() => setContextMenu(null)}>
           <ContextMenuItem
             icon={<CheckCircle className="w-3.5 h-3.5" />}
             label={t('set_as_primary', 'Set as Primary')}
             disabled={currentTranslationId === contextMenu.translation.id}
-            onClick={() => {
-              setTranslation(contextMenu.translation.id);
-              setContextMenu(null);
-            }}
+            onClick={() => { setTranslation(contextMenu.translation.id); setContextMenu(null); }}
           />
           <ContextMenuItem
             icon={<Plus className="w-3.5 h-3.5" />}
             label={t('set_as_secondary', 'Set as Secondary')}
             disabled={secondTranslationId === contextMenu.translation.id}
-            onClick={() => {
-              setSecondTranslation(contextMenu.translation.id);
-              setContextMenu(null);
-            }}
+            onClick={() => { setSecondTranslation(contextMenu.translation.id); setContextMenu(null); }}
           />
           {secondTranslationId === contextMenu.translation.id && (
             <ContextMenuItem
               icon={<X className="w-3.5 h-3.5 text-red-400" />}
               label={t('remove_secondary', 'Remove Secondary')}
-              onClick={() => {
-                setSecondTranslation(null);
-                setContextMenu(null);
-              }}
+              onClick={() => { setSecondTranslation(null); setContextMenu(null); }}
             />
           )}
           <div className="h-px bg-white/5 my-1 mx-2" />
@@ -414,10 +218,7 @@ const BibleManager: React.FC = () => {
             icon={<Trash2 className="w-3.5 h-3.5" />}
             label={t('delete')}
             danger
-            onClick={() => {
-              handleDelete(contextMenu.translation.id);
-              setContextMenu(null);
-            }}
+            onClick={() => { handleDelete(contextMenu.translation.id); setContextMenu(null); }}
           />
         </ContextMenu>
       )}

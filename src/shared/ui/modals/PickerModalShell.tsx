@@ -122,7 +122,7 @@ export const PickerModalShell: React.FC<PickerModalShellProps> = ({
                     <div className="h-[64px] px-3 border-b border-white/[0.06] flex items-center gap-2.5 shrink-0">
                         <div
                             title={typeof sidebarTitle === 'string' ? sidebarTitle : undefined}
-                            className="w-10 h-10 rounded-lg bg-[#211e1c] border border-white/[0.06] flex items-center justify-center text-accent shrink-0"
+                            className="w-10 h-10 rounded-lg bg-[var(--surface-card)] border border-white/[0.06] flex items-center justify-center text-accent shrink-0"
                         >
                             {sidebarIcon}
                         </div>
@@ -144,14 +144,14 @@ export const PickerModalShell: React.FC<PickerModalShellProps> = ({
 
                     {/* Optional Sidebar Footer (e.g. Hymnal / Translation selector card) */}
                     {sidebarFooter && (
-                        <div className="shrink-0 p-3 border-t border-white/[0.06] bg-[#141210]">
+                        <div className="shrink-0 p-3 border-t border-white/[0.06] bg-[var(--surface-panel)]">
                             {sidebarFooter}
                         </div>
                     )}
                 </div>
 
                 {/* Right Workspace Area */}
-                <div className="flex-1 flex flex-col overflow-hidden bg-[#100e0d] min-w-0">
+                <div className="flex-1 flex flex-col overflow-hidden bg-[var(--surface-well)] min-w-0">
                     {/* Workspace Top Bar (64px height = 12px + 40px Close button + 12px) */}
                     <div className="h-[64px] pl-6 pr-16 border-b border-white/[0.06] flex items-center justify-between gap-4 bg-stone-900 shrink-0">
                         <div className="flex items-center gap-2.5 min-w-0">

@@ -5,25 +5,24 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
 import { useModalStore, ModalType } from '@/core/store/modalStore';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
-import { ISlide, ICanvasSlide, IPresentationFile, IAudioScope } from '@/core/types';
-import { Monitor, Music, Plus, Edit2, Copy, Download, Trash2 } from 'lucide-react';
-import { cn } from '@/core/utils/cn';
-import SlideContentRenderer from '../slide-editor/SlideContentRenderer';
-import { useContainFit } from '@/core/hooks/useContainFit';
-import TrackContainer from '../timeline/TrackContainer';
-import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
+import { ICanvasSlide, IAudioScope } from '@/core/types';
+import { Music, Plus } from 'lucide-react';
 import { Button, CustomSlideStackIcon, PickerModalShell, SearchInput } from '@/shared/ui';
-import { getUniquePresentationName } from '@/core/utils/nameUtils';
-import { GraceLibExportService } from '@/features/presenter/services/GraceLibExportService';
 import PresentationPickerSidebar from './PresentationPickerSidebar';
-import { ModalAudioScope } from './ModalAudioScope';
+import {
+    PresentationPickerContextMenu,
+    PresentationContextMenuState,
+} from './PresentationPickerContextMenu';
+import {
+    PresentationPickerPreview,
+    PresentationPickerTray,
+    PickerTimelineItem,
+} from './PresentationPickerPreview';
 
 const PresentationPickerModal: React.FC = () => {
     const { t, i18n } = useTranslation();
     const lang = i18n.language?.substring(0, 2) || 'en';
     const closeModal = useModalStore(s => s.closeModal);
-    const openModal = useModalStore(s => s.openModal);
-    // Find the LAST instance to correctly support nested modals
     const modalData = useModalStore(
         useShallow(s => [...s.stack].reverse().find(m => m.id === ModalType.PRESENTATION_PICKER))
     );
@@ -39,11 +38,7 @@ const PresentationPickerModal: React.FC = () => {
     const [selectedPresentationId, setSelectedPresentationId] = useState<string | null>(null);
     const [previewSlideId, setPreviewSlideId] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
-    const [contextMenu, setContextMenu] = useState<{
-        x: number;
-        y: number;
-        presentation: IPresentationFile;
-    } | null>(null);
+    const [contextMenu, setContextMenu] = useState<PresentationContextMenuState | null>(null);
 
     const allPresentations = useLiveQuery(
         () => {
@@ -58,20 +53,16 @@ const PresentationPickerModal: React.FC = () => {
     const templatesMap = useMemo(() => new Map((allTemplates || []).map(tpl => [tpl.id, tpl])), [allTemplates]);
     const blocksMap = useMemo(() => new Map((allBlocks || []).map(b => [b.id, b])), [allBlocks]);
 
-    // Filter for current service's presentations
     const availablePresentations = useMemo(() => {
         if (!activeServiceId) return [];
         let filtered = allPresentations || [];
-
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase();
             filtered = filtered.filter(p => p.name.toLowerCase().includes(query));
         }
-
         return [...filtered].sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
     }, [allPresentations, searchQuery, activeServiceId]);
 
-    // Lazy load only the selected presentation's full slides for preview
     const liveSelectedPresentation = useLiveQuery(
         () => {
             if (!isOpen || !selectedPresentationId) return null;
@@ -82,7 +73,6 @@ const PresentationPickerModal: React.FC = () => {
 
     const activePresentation = liveSelectedPresentation || null;
 
-    // Auto-select first presentation when modal opens or presentations change
     useEffect(() => {
         if (!isOpen) return;
         if (!selectedPresentationId && availablePresentations.length > 0) {
@@ -95,27 +85,14 @@ const PresentationPickerModal: React.FC = () => {
         return [...s].sort((a, b) => (a.order || 0) - (b.order || 0));
     }, [activePresentation]);
 
-    const visualTimeline = useMemo(() => {
-        const items: Array<{
-            id: string;
-            width: number;
-            x: number;
-            type: 'slide';
-            slide: ISlide;
-        }> = [];
-
+    const visualTimeline = useMemo<PickerTimelineItem[]>(() => {
+        const items: PickerTimelineItem[] = [];
         const TILE_WIDTH = 121;
         const TILE_GAP = 10;
         let currentX = 0;
 
         for (const slide of slides) {
-            items.push({
-                id: slide.id,
-                width: TILE_WIDTH,
-                x: currentX,
-                type: 'slide',
-                slide,
-            });
+            items.push({ id: slide.id, width: TILE_WIDTH, x: currentX, type: 'slide', slide });
             currentX += TILE_WIDTH + TILE_GAP;
         }
         return items;
@@ -123,43 +100,59 @@ const PresentationPickerModal: React.FC = () => {
 
     const slideToIndexMap = useMemo(() => {
         const map = new Map<string, number>();
-        visualTimeline.forEach((item, idx) => {
-            map.set(item.id, idx);
-        });
+        visualTimeline.forEach((item, idx) => map.set(item.id, idx));
         return map;
     }, [visualTimeline]);
 
-    // Audio scopes from slides
+    const liveDbScopes = useLiveQuery(
+        () => {
+            if (!isOpen || !selectedPresentationId) return [];
+            return db.audioScopes.where('presentationId').equals(selectedPresentationId).toArray();
+        },
+        [isOpen, selectedPresentationId]
+    );
+
     const allScopes = useMemo(() => {
         const scopes: Array<{ scope: IAudioScope; startIdx: number; endIdx: number }> = [];
         const seenScopeIds = new Set<string>();
+
+        const addScope = (scope: IAudioScope) => {
+            if (seenScopeIds.has(scope.id)) return;
+            const sIdx = slideToIndexMap.get(scope.startSlideId);
+            const eIdx = slideToIndexMap.get(scope.endSlideId);
+            if (sIdx !== undefined && eIdx !== undefined) {
+                scopes.push({
+                    scope: { ...scope, fileName: scope.fileName || scope.fileId.split('/').pop() },
+                    startIdx: sIdx,
+                    endIdx: eIdx,
+                });
+                seenScopeIds.add(scope.id);
+            }
+        };
+
+        for (const scope of liveDbScopes || []) {
+            addScope(scope);
+        }
+
+        if (Array.isArray(activePresentation?.audioScopes)) {
+            for (const scope of activePresentation.audioScopes) {
+                addScope(scope);
+            }
+        }
 
         slides.forEach((s) => {
             if (s.type === 'normal') {
                 const audioScopes = (s as ICanvasSlide).audioScopes;
                 if (audioScopes) {
                     for (const scope of audioScopes) {
-                        if (seenScopeIds.has(scope.id)) continue;
-
-                        const sIdx = slideToIndexMap.get(scope.startSlideId);
-                        const eIdx = slideToIndexMap.get(scope.endSlideId);
-
-                        if (sIdx !== undefined && eIdx !== undefined) {
-                            scopes.push({
-                                scope: { ...scope, fileName: scope.fileName || scope.fileId.split('/').pop() },
-                                startIdx: sIdx,
-                                endIdx: eIdx,
-                            });
-                            seenScopeIds.add(scope.id);
-                        }
+                        addScope(scope);
                     }
                 }
             }
         });
         return scopes;
-    }, [slides, slideToIndexMap]);
+    }, [liveDbScopes, activePresentation, slides, slideToIndexMap]);
 
-    // Auto-select first slide for preview when presentation changes
     useEffect(() => {
         if (slides.length > 0) {
             setPreviewSlideId(slides[0].id);
@@ -167,8 +160,6 @@ const PresentationPickerModal: React.FC = () => {
             setPreviewSlideId(null);
         }
     }, [selectedPresentationId, slides]);
-
-    const { width: fitWidth, height: fitHeight, containerRef } = useContainFit(16 / 9, 32);
 
     const handleClose = useCallback(() => {
         setContextMenu(null);
@@ -178,7 +169,6 @@ const PresentationPickerModal: React.FC = () => {
     const handleAdd = useCallback(() => {
         if (!selectedPresentationId) return;
 
-        // Find insertion index: after the currently selected slide
         const { activePresentation: currentActive, selectedSlideIds } = usePresentationStore.getState();
         let insertionIndex: number | undefined;
 
@@ -201,84 +191,6 @@ const PresentationPickerModal: React.FC = () => {
     }, [handleAdd, searchQuery, selectedPresentationId]);
 
     const currentPreviewSlide = slides.find(s => s.id === previewSlideId) || slides[0];
-
-    const contextMenuEl = contextMenu ? (
-        <ContextMenu
-            x={contextMenu.x}
-            y={contextMenu.y}
-            onClose={() => setContextMenu(null)}
-        >
-            <ContextMenuItem
-                icon={<Edit2 className="w-3 h-3" />}
-                label={t('rename', 'Rename')}
-                onClick={() => {
-                    openModal(ModalType.PROMPT, {
-                        title: t('rename_presentation', 'New name:'),
-                        defaultValue: contextMenu.presentation.name,
-                        onSelection: (newName: string | null) => {
-                            if (newName) {
-                                db.presentationFiles.update(contextMenu.presentation.id, { name: newName });
-                            }
-                        }
-                    });
-                    setContextMenu(null);
-                }}
-            />
-            <ContextMenuItem
-                icon={<Copy className="w-3 h-3" />}
-                label={t('duplicate', 'Duplicate')}
-                onClick={async () => {
-                    const original = await db.presentationFiles.get(contextMenu.presentation.id);
-                    if (original) {
-                        const newName = await getUniquePresentationName(original.name);
-                        const clone = structuredClone(original);
-                        clone.id = crypto.randomUUID();
-                        clone.name = newName;
-                        const now = new Date();
-                        clone.createdAt = now;
-                        clone.updatedAt = now;
-                        clone.lastOpened = now;
-                        await db.presentationFiles.add(clone);
-                    }
-                    setContextMenu(null);
-                }}
-            />
-            <ContextMenuItem
-                icon={<Download className="w-3 h-3" />}
-                label={t('export', 'Export')}
-                onClick={() => {
-                    GraceLibExportService.exportItem(
-                        contextMenu.presentation.id,
-                        'presentation',
-                        contextMenu.presentation.name
-                    );
-                    setContextMenu(null);
-                }}
-            />
-            <div className="h-px bg-white/5 my-1 mx-2" />
-            <ContextMenuItem
-                icon={<Trash2 className="w-3 h-3" />}
-                label={t('delete', 'Delete')}
-                danger
-                onClick={() => {
-                    openModal(ModalType.CONFIRM, {
-                        title: t('confirm_delete', 'Confirm Delete'),
-                        message: t('confirm_remove_presentation', 'Remove this presentation from library?'),
-                        variant: 'danger',
-                        onSelection: (confirmed: boolean) => {
-                            if (confirmed) {
-                                db.presentationFiles.delete(contextMenu.presentation.id);
-                                if (selectedPresentationId === contextMenu.presentation.id) {
-                                    setSelectedPresentationId(null);
-                                }
-                            }
-                        }
-                    });
-                    setContextMenu(null);
-                }}
-            />
-        </ContextMenu>
-    ) : null;
 
     return (
         <PickerModalShell
@@ -322,122 +234,25 @@ const PresentationPickerModal: React.FC = () => {
                 ) : undefined
             }
             preview={
-                <div
-                    ref={containerRef}
-                    className="flex-1 flex flex-col items-center justify-center relative overflow-hidden group/main-preview p-6 min-h-0"
-                >
-                    {!activePresentation ? (
-                        <div className="text-stone-600 flex flex-col items-center gap-4">
-                            <div className="w-16 h-16 rounded-2xl bg-white/[0.03] flex items-center justify-center border border-white/5">
-                                <CustomSlideStackIcon className="w-8 h-8 opacity-30" />
-                            </div>
-                            <p className="text-xs font-semibold uppercase tracking-widest opacity-40">
-                                {t('select_to_preview', 'Выберите презентацию')}
-                            </p>
-                        </div>
-                    ) : currentPreviewSlide ? (() => {
-                        const w = fitWidth || 800;
-                        const h = fitHeight || Math.round(w / (16 / 9));
-                        return (
-                            <div
-                                className="relative shadow-[0_24px_70px_rgba(0,0,0,0.75)] rounded-xl overflow-hidden border border-white/10 shrink-0 pointer-events-none"
-                                style={{ width: w, height: h }}
-                            >
-                                <SlideContentRenderer
-                                    template={templatesMap.get(currentPreviewSlide.templateId)}
-                                    block={blocksMap.get(currentPreviewSlide.blockId)}
-                                    variables={currentPreviewSlide.type === 'normal' ? (currentPreviewSlide as ICanvasSlide).content?.variables : undefined}
-                                    lang={lang}
-                                    backgroundOverride={currentPreviewSlide.type === 'normal' ? (currentPreviewSlide as ICanvasSlide).backgroundOverride : undefined}
-                                    canvasItems={currentPreviewSlide.type === 'normal' ? (currentPreviewSlide as ICanvasSlide).content?.canvasItems : []}
-                                    slide={currentPreviewSlide}
-                                    scale={w / 1920}
-                                />
-                            </div>
-                        );
-                    })() : (
-                        <div className="text-stone-600 flex flex-col items-center gap-4 animate-pulse">
-                            <div className="w-16 h-16 rounded-2xl bg-white/[0.03] flex items-center justify-center border border-white/5">
-                                <Monitor className="w-8 h-8 opacity-30" />
-                            </div>
-                            <p className="text-xs font-semibold uppercase tracking-widest opacity-40">
-                                {t('preparing_preview', 'Подготовка превью...')}
-                            </p>
-                        </div>
-                    )}
-                </div>
+                <PresentationPickerPreview
+                    activePresentation={activePresentation}
+                    currentPreviewSlide={currentPreviewSlide}
+                    templatesMap={templatesMap}
+                    blocksMap={blocksMap}
+                    lang={lang}
+                />
             }
             tray={
                 slides.length > 0 ? (
-                    <div className="shrink-0 bg-[#141210] border-t border-white/[0.06] flex flex-col">
-                        <TrackContainer className="px-6">
-                            <div className="flex flex-col min-w-full py-3.5 gap-2">
-                                {/* Slides Strip (matches HymnPickerModal carousel geometry) */}
-                                <div className="flex gap-2.5 relative h-[68px]">
-                                    {visualTimeline.map((item, index) => {
-                                        const slide = item.slide;
-                                        const template = templatesMap.get(slide.templateId);
-                                        const block = blocksMap.get(slide.blockId);
-                                        const isCurrent = previewSlideId === slide.id;
-
-                                        return (
-                                            <button
-                                                type="button"
-                                                key={slide.id}
-                                                data-slide-id={slide.id}
-                                                onClick={() => setPreviewSlideId(slide.id)}
-                                                className={cn(
-                                                    'relative h-[68px] aspect-video rounded-lg border overflow-hidden shrink-0 transition-all cursor-pointer group apple-press',
-                                                    isCurrent
-                                                        ? 'border-accent ring-2 ring-accent/30 shadow-lg shadow-black/50'
-                                                        : 'border-white/10 hover:border-white/25 opacity-65 hover:opacity-100 bg-black'
-                                                )}
-                                                style={{ width: item.width }}
-                                            >
-                                                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                                                    <SlideContentRenderer
-                                                        template={template}
-                                                        block={block}
-                                                        variables={slide.type === 'normal' ? (slide as ICanvasSlide).content?.variables : undefined}
-                                                        lang={lang}
-                                                        isPreview={true}
-                                                        scale={item.width / 1920}
-                                                        backgroundOverride={slide.type === 'normal' ? (slide as ICanvasSlide).backgroundOverride : undefined}
-                                                        canvasItems={slide.type === 'normal' ? (slide as ICanvasSlide).content?.canvasItems : []}
-                                                        slide={slide}
-                                                    />
-                                                </div>
-
-                                                <div className={cn(
-                                                    'absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold z-10 tabular-nums leading-none',
-                                                    isCurrent
-                                                        ? 'bg-accent text-stone-950'
-                                                        : 'bg-black/70 text-stone-300 border border-white/10'
-                                                )}>
-                                                    {(slide.order || index) + 1}
-                                                </div>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                {/* Optional Audio Lane (only shown when presentation actually has audio tracks) */}
-                                {allScopes.length > 0 && (
-                                    <div className="flex relative h-10 bg-purple-500/[0.06] rounded-lg border border-purple-500/15">
-                                        {allScopes.map(({ scope, startIdx, endIdx }) => (
-                                            <ModalAudioScope
-                                                key={scope.id}
-                                                scope={scope}
-                                                startIdx={startIdx}
-                                                endIdx={endIdx}
-                                                visualTimeline={visualTimeline}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </TrackContainer>
-                    </div>
+                    <PresentationPickerTray
+                        visualTimeline={visualTimeline}
+                        allScopes={allScopes}
+                        templatesMap={templatesMap}
+                        blocksMap={blocksMap}
+                        previewSlideId={previewSlideId}
+                        lang={lang}
+                        onSelectPreviewSlide={setPreviewSlideId}
+                    />
                 ) : undefined
             }
             footerLeft={
@@ -472,7 +287,14 @@ const PresentationPickerModal: React.FC = () => {
                     {t('add_to_timeline', 'Добавить на таймлайн')}
                 </Button>
             }
-            extra={contextMenuEl}
+            extra={
+                <PresentationPickerContextMenu
+                    contextMenu={contextMenu}
+                    selectedPresentationId={selectedPresentationId}
+                    onClearSelection={() => setSelectedPresentationId(null)}
+                    onClose={() => setContextMenu(null)}
+                />
+            }
         />
     );
 };

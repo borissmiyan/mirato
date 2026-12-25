@@ -1,0 +1,43 @@
+export type SplashStage = 'enter' | 'float' | 'approach' | 'click' | 'reveal';
+
+export const WITTY_LINES_RU = [
+  'Протираем линзу проектора…',
+  'Настраиваем гимны в нужную тональность…',
+  'Уговариваем слайды лежать ровненько…',
+  'Разогреваем золотые пиксели…',
+  'Проверяем, на месте ли кнопка LIVE…',
+  'Шепчем шрифтам, чтобы не разъезжались…',
+  'Ищем ту самую закладку с нужным стихом…',
+  'Делаем вид, что совсем не волнуемся перед началом…',
+  'Разглаживаем замятые углы у слайдов…',
+  'Убеждаемся, что второй монитор не спит…',
+  'Расставляем куплеты по порядку, чтобы хор не удивился…',
+  'Сдуваем пылинки с красивых переходов…',
+  'Прячем кабели за кулисами…',
+  'Напоминаем проектору, что сегодня его звёздный час…',
+  'Завариваем виртуальный кофе для медиакоманды…',
+  'Проверяем, не сбежал ли припев в конец песни…',
+  'Наводим уют на таймлайне…',
+  'Подкручиваем тёплый свет в студии…',
+] as const;
+
+export const WITTY_LINES_EN = [
+  'Polishing the projector lens…',
+  'Tuning the hymns to the right key…',
+  'Asking the slides to line up nicely…',
+  'Warming up the golden pixels…',
+  'Double-checking the LIVE button…',
+  'Convincing the fonts to behave…',
+  'Finding that exact verse bookmark…',
+  'Pretending we are totally calm before showtime…',
+  'Smoothing out creased slide corners…',
+  'Making sure the second display is wide awake…',
+  'Lining up the verses so the choir isn’t surprised…',
+  'Dusting off the smooth transitions…',
+  'Tucking the cables neatly backstage…',
+  'Reminding the projector it’s showtime…',
+  'Brewing virtual coffee for the media team…',
+  'Checking that the chorus didn’t wander off…',
+  'Tidying up the timeline…',
+  'Turning up the warmth on the studio lights…',
+] as const;

@@ -60,15 +60,15 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
     const { minusCount, plusCount } = getHymnalAudioTrackCounts(hymnal.id, hymnal.audioPacks);
 
     return (
-        <div className="hidden md:flex flex-1 h-full bg-[#0e0c0a] flex-col overflow-hidden min-w-0">
+        <div className="hidden md:flex flex-1 h-full bg-[var(--background)] flex-col overflow-hidden min-w-0">
             {/* Top Header */}
-            <div className="px-6 py-4 bg-[#141210] flex items-center justify-between gap-4 shrink-0">
+            <div className="px-6 py-4 bg-[var(--surface-panel)] flex items-center justify-between gap-4 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
-                    <span className="p-2 rounded-md bg-[#23201d] text-xs font-bold uppercase leading-none text-stone-300 shrink-0">
+                    <span className="p-2 rounded-md bg-[var(--surface-card-hover)] text-xs font-bold uppercase leading-none text-stone-300 shrink-0">
                         {hymnal.language.toUpperCase()}
                     </span>
                     {activeHymn && (
-                        <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[#23201d] text-xs font-bold leading-none text-stone-100 tabular-nums shrink-0">
+                        <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[var(--surface-card-hover)] text-xs font-bold leading-none text-stone-100 tabular-nums shrink-0">
                             <CustomHymnStackIcon className="w-3.5 h-3.5 text-accent shrink-0" />
                             <span>{activeHymn.n}</span>
                         </span>
@@ -79,7 +79,7 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                    <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[#23201d] text-xs font-semibold leading-none text-stone-300 tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[var(--surface-card-hover)] text-xs font-semibold leading-none text-stone-300 tabular-nums">
                         <CustomHymnStackIcon className="w-3.5 h-3.5 text-stone-400" />
                         {hymnal.hymnCount}
                     </span>
@@ -88,7 +88,7 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
                             content={isRu ? `Минусовки: ${minusCount} (доступны в Настройках)` : `Instrumental tracks: ${minusCount} (available in Settings)`}
                             position="bottom"
                         >
-                            <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[#23201d] text-xs font-semibold leading-none text-stone-200 tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[var(--surface-card-hover)] text-xs font-semibold leading-none text-stone-200 tabular-nums">
                                 <CustomVinylMinusIcon className="w-3.5 h-3.5 text-accent" />
                                 {minusCount}
                             </span>
@@ -99,7 +99,7 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
                             content={isRu ? `Плюсовки: ${plusCount} (доступны в Настройках)` : `Vocal tracks: ${plusCount} (available in Settings)`}
                             position="bottom"
                         >
-                            <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[#23201d] text-xs font-semibold leading-none text-stone-200 tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 p-2 rounded-md bg-[var(--surface-card-hover)] text-xs font-semibold leading-none text-stone-200 tabular-nums">
                                 <CustomVinylPlusIcon className="w-3.5 h-3.5 text-accent" />
                                 {plusCount}
                             </span>
@@ -110,7 +110,7 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
 
             {/* Split Body: Left real Hymn List + Right real HymnSlideRenderer & 16:9 Slide Tray */}
             <div className="flex-1 flex min-h-0 overflow-hidden min-w-0">
-                <div className="relative w-[270px] xl:w-[300px] shrink-0 bg-[#12100e] flex flex-col min-h-0">
+                <div className="relative w-[270px] xl:w-[300px] shrink-0 bg-[var(--surface-well)] flex flex-col min-h-0">
                     <div
                         className={cn(
                             'flex-1 flex flex-col min-h-0 transition-opacity duration-300 ease-out',
@@ -138,7 +138,7 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
                     <div
                         aria-hidden={!showSkeleton}
                         className={cn(
-                            'absolute inset-0 flex flex-col bg-[#12100e] transition-opacity duration-300 ease-out',
+                            'absolute inset-0 flex flex-col bg-[var(--surface-well)] transition-opacity duration-300 ease-out',
                             showSkeleton ? 'opacity-100' : 'opacity-0 pointer-events-none'
                         )}
                     >
@@ -147,7 +147,7 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
                 </div>
 
                 {/* Right Stage + Real 16:9 Mini-Slide Tray */}
-                <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-[#0b0a09]">
+                <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-[var(--background)]">
                     <div
                         ref={hymnContainerRef}
                         className="flex-1 flex items-center justify-center relative overflow-hidden p-5 min-h-0 min-w-0"
@@ -185,7 +185,7 @@ export const OnboardingHymnalPreviewPane: React.FC<OnboardingHymnalPreviewPanePr
                     </div>
 
                     {(showSkeleton || (previewHymnSlides.length > 0 && virtualPresentation)) && (
-                        <div className="relative h-[112px] shrink-0 bg-[#141210]">
+                        <div className="relative h-[112px] shrink-0 bg-[var(--surface-panel)]">
                             {previewHymnSlides.length > 0 && virtualPresentation && (
                                 <div
                                     ref={trayRef}

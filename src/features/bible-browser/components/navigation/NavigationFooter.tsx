@@ -124,7 +124,7 @@ export const NavigationFooter: React.FC<NavigationFooterProps> = React.memo(({
   return (
     <div
       data-tour={appMode === 'presentation' ? 'service-selector' : appMode === 'hymns' ? 'hymnal-selector' : 'translation-selector'}
-      className="shrink-0 p-3 border-t border-white/5 bg-[#141210] relative z-30"
+      className="shrink-0 p-3 border-t border-white/5 bg-[var(--surface-panel)] relative z-30"
     >
       {appMode === 'scripture' ? (
         hasActiveTranslation ? (

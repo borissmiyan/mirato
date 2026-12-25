@@ -86,7 +86,7 @@ export const BookList: React.FC<BookListProps> = React.memo(({
           "w-full h-[42px] text-left px-3 rounded-xl text-sm transition-colors duration-150 flex items-center gap-3 border shadow-sm apple-press cursor-pointer",
           isActive
             ? `${colors.bg} ${colors.border} ${colors.icon} font-bold shadow-[0_4px_12px_rgba(0,0,0,0.1)]`
-            : "bg-[#211e1c] border-white/[0.04] text-stone-400 hover:bg-[#292524] hover:border-white/[0.08] hover:text-stone-200"
+            : "bg-[var(--surface-card)] border-white/[0.04] text-stone-400 hover:bg-stone-800 hover:border-white/[0.08] hover:text-stone-200"
         )}
       >
         <BookIcon className={cn("w-4 h-4 shrink-0", isActive ? "scale-110" : "opacity-40")} />

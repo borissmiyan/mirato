@@ -148,7 +148,7 @@ export interface PresentationState {
     // Stage 1: Save Performance & Assets
     isSaving: boolean;
     saveActivePresentation: () => Promise<void>;
-    importSlidesToService: (presentationName: string, slides: ISlide[]) => Promise<void>;
+    importSlidesToService: (presentationName: string, slides: ISlide[], sourcePresentationId?: string) => Promise<void>;
     syncNestedPresentation: (parentSlideId: string) => Promise<void>;
     setCachedNestedPresentation: (id: string, presentation: IPresentationFile) => void;
 

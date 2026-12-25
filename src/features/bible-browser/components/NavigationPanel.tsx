@@ -3,8 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
 import { useBibleStore } from '@/features/bible-browser/store/bibleStore';
 import { useShallow } from 'zustand/react/shallow';
-import { getBookName, getBookSection, BOOK_ORDER } from '@/core/data/bookData';
-import { Book, Verse } from '@/core/types';
+import { Verse } from '@/core/types';
+import { IHymnal } from '@/core/types/hymn';
 import { useTranslation } from 'react-i18next';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { MediaPoolPanel } from '@/features/presenter/components/media/MediaPoolPanel';
@@ -16,9 +16,7 @@ import { BookList } from './navigation/BookList';
 import { ChapterGrid } from './navigation/ChapterGrid';
 import { GraceLibPanel } from './navigation/GraceLibPanel';
 import { NavigationFooter } from './navigation/NavigationFooter';
-import ModePicker from './navigation/ModePicker';
-import ServicePicker from '@/features/presenter/components/library/ServicePicker';
-import TranslationPicker from '@/shared/ui/TranslationPicker';
+import { NavigationPickers } from './NavigationPickers';
 import { HymnsBrowser } from '@/features/hymns/components/HymnsBrowser';
 import {
   BookListSkeleton,
@@ -26,38 +24,38 @@ import {
   SkeletonOverlay,
   isForceSkeletonMode,
 } from '@/app/components/ModeScreenSkeletons';
-import HymnalPickerModal from '@/features/hymns/components/HymnalPicker';
 import { activeHymnalIdAtom, hymnModalReturnStateAtom } from '@/core/store/uiAtoms';
 import { useAtom } from 'jotai';
 
-// Hooks
+// Hooks & Helpers
 import { useNavigationSearch } from '../hooks/useNavigationSearch';
 import { useNavigationState } from '../hooks/useNavigationState';
 import { useVerticalResize } from '../hooks/useVerticalResize';
+import { filterBooksByQuery, sortBooksByCanonicalOrder } from './navigationPanelHelpers';
 
 interface NavigationPanelProps {
   onOpenSettings?: () => void;
 }
 
 const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () => {} }) => {
-  const { i18n, t } = useTranslation();
+  const { i18n } = useTranslation();
   const lang = i18n.language?.substring(0, 2) || 'en';
   const isRu = lang === 'ru';
-  
-  const { 
-    currentBookId, 
-    currentChapter, 
-    setBook, 
-    setChapter, 
-    setActiveVerse, 
-    currentTranslationId 
+
+  const {
+    currentBookId,
+    currentChapter,
+    setBook,
+    setChapter,
+    setActiveVerse,
+    currentTranslationId,
   } = useBibleStore(useShallow(s => ({
     currentBookId: s.currentBookId,
     currentChapter: s.currentChapter,
     setBook: s.setBook,
     setChapter: s.setChapter,
     setActiveVerse: s.setActiveVerse,
-    currentTranslationId: s.currentTranslationId
+    currentTranslationId: s.currentTranslationId,
   })));
 
   const {
@@ -65,25 +63,23 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
     activeServiceId,
     graceLibSection,
     setGraceLibSection,
-    setActivePresentation
   } = usePresentationStore(useShallow(s => ({
     activeService: s.activeService,
     activeServiceId: s.activeServiceId,
     graceLibSection: s.graceLibSection,
     setGraceLibSection: s.setGraceLibSection,
-    setActivePresentation: s.setActivePresentation
   })));
 
   const [activeHymnalId, setActiveHymnalId] = useAtom(activeHymnalIdAtom);
-  const [hymnReturnState, setHymnReturnState] = useAtom(hymnModalReturnStateAtom);
+  const [, setHymnReturnState] = useAtom(hymnModalReturnStateAtom);
 
   // 1. Logic Hooks
-  const { 
-    searchQuery, 
-    setSearchQuery, 
-    searchResults, 
-    isSearching, 
-    parseResult 
+  const {
+    searchQuery,
+    setSearchQuery,
+    searchResults,
+    isSearching,
+    parseResult,
   } = useNavigationSearch(lang, currentTranslationId);
 
   const {
@@ -95,7 +91,7 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
     isPickerOpen,
     setIsPickerOpen,
     triggerRect,
-    handleTranslationBadgeClick
+    handleTranslationBadgeClick,
   } = useNavigationState();
 
   const resizer = useVerticalResize('books-chapters-split', 55, 20, 80);
@@ -128,42 +124,11 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
     }
   }, [rawHymnals, hymnals, activeHymnalId, setActiveHymnalId]);
 
-  const sortedBooks = useMemo(() => {
-    const booksMap = new Map();
-    books.forEach(b => booksMap.set(b.bookId, b));
-    
-    const ordered: Book[] = [];
-    const usedIds = new Set();
-
-    BOOK_ORDER.forEach((info) => {
-      const book = booksMap.get(info.id);
-      if (book) {
-        ordered.push(book);
-        usedIds.add(info.id);
-      }
-    });
-
-    books.forEach(b => {
-      if (!usedIds.has(b.bookId)) ordered.push(b);
-    });
-
-    return ordered;
-  }, [books]);
-
-  const filteredBooks = useMemo(() => {
-    if (!searchQuery.trim() || parseResult.type === 'keyword') return sortedBooks;
-
-    const query = searchQuery.toLowerCase();
-    const primaryItem = parseResult.items[0];
-    const bookSearchPart = primaryItem?.bookId?.toLowerCase() || parseResult.originalQuery.split(/\d/)[0].trim().toLowerCase();
-
-    return sortedBooks.filter(book => {
-      const bName = getBookName(book.bookId, lang).toLowerCase();
-      const bId = book.bookId.toLowerCase();
-      return bName.includes(bookSearchPart) || bId.includes(bookSearchPart);
-    });
-  }, [sortedBooks, searchQuery, parseResult, lang]);
-
+  const sortedBooks = useMemo(() => sortBooksByCanonicalOrder(books), [books]);
+  const filteredBooks = useMemo(
+    () => filterBooksByQuery(sortedBooks, searchQuery, parseResult, lang),
+    [sortedBooks, searchQuery, parseResult, lang]
+  );
   const currentBook = useMemo(() => books.find(b => b.bookId === currentBookId), [books, currentBookId]);
 
   // 3. Callbacks
@@ -201,6 +166,16 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
     setIsPickerOpen(false);
   }, [setIsPickerOpen]);
 
+  const handleOpenHymnalInfo = useCallback((hymnal: IHymnal) => {
+    setHymnReturnState({ isOpen: true, activeHymnalId: hymnal.id, view: 'info' });
+    handleClosePicker();
+  }, [setHymnReturnState, handleClosePicker]);
+
+  const handleOpenHymnalThematic = useCallback((hymnal: IHymnal) => {
+    setHymnReturnState({ isOpen: true, activeHymnalId: hymnal.id, view: 'thematic' });
+    handleClosePicker();
+  }, [setHymnReturnState, handleClosePicker]);
+
   return (
     <div ref={resizer.containerRef} className="flex flex-col h-full bg-stone-900 border-r border-white/5 relative z-20 @container">
       <NavigationHeader
@@ -215,7 +190,6 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
       />
 
       <div className="flex-1 flex flex-col min-h-0 relative">
-        {/* Search Results Overlay */}
         {parseResult.type === 'keyword' && parseResult.originalQuery.length >= 2 && (
           <SearchOverlay
             isSearching={isSearching}
@@ -225,9 +199,8 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
           />
         )}
 
-        {/* Top Area: Book List or GraceLib Panel */}
-        <div 
-          style={appMode === 'hymns' ? undefined : { height: `${resizer.percent}%` }} 
+        <div
+          style={appMode === 'hymns' ? undefined : { height: `${resizer.percent}%` }}
           className={appMode === 'hymns' ? 'flex-1 flex flex-col min-h-0 overflow-hidden relative' : 'flex flex-col shrink-0 min-h-0 relative'}
         >
           {appMode === 'scripture' ? (
@@ -249,16 +222,15 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
               onSetGraceLibSection={setGraceLibSection as (s: 'templates' | 'presentations' | 'media') => void}
             />
           ) : (
-            <HymnsBrowser 
-                searchQuery={searchQuery} 
-                onAddHymn={(hymnPresentationId, themeId) => {
-                  usePresentationStore.getState().addHymnToActivePresentation(hymnPresentationId, themeId, undefined, { mode: 'nested-hymn', includeAudio: false });
-                }} 
+            <HymnsBrowser
+              searchQuery={searchQuery}
+              onAddHymn={(hymnPresentationId, themeId) => {
+                usePresentationStore.getState().addHymnToActivePresentation(hymnPresentationId, themeId, undefined, { mode: 'nested-hymn', includeAudio: false });
+              }}
             />
           )}
         </div>
 
-        {/* Vertical Resizer */}
         {appMode !== 'hymns' && (
           <>
             <div
@@ -305,50 +277,24 @@ const NavigationPanel: React.FC<NavigationPanelProps> = ({ onOpenSettings = () =
         isPickerOpen={isPickerOpen}
       />
 
-      {isPickerOpen && appMode === 'presentation' && (
-        <ServicePicker
-          currentServiceId={activeServiceId}
-          onSelect={handleServiceSelect}
-          onClose={handleClosePicker}
-          triggerRect={triggerRect}
-        />
-      )}
-
-      {isPickerOpen && appMode === 'hymns' && triggerRect && (
-        <HymnalPickerModal
-          hymnals={hymnals}
-          currentHymnalId={activeHymnalId}
-          onSelect={setActiveHymnalId}
-          onClose={handleClosePicker}
-          triggerRect={triggerRect}
-          onOpenInfo={(hymnal) => {
-            setHymnReturnState({ isOpen: true, activeHymnalId: hymnal.id, view: 'info' });
-            handleClosePicker();
-          }}
-          onOpenThematic={(hymnal) => {
-            setHymnReturnState({ isOpen: true, activeHymnalId: hymnal.id, view: 'thematic' });
-            handleClosePicker();
-          }}
-        />
-      )}
-
-      {isModePickerOpen && (
-        <ModePicker
-          appMode={appMode}
-          onSetAppMode={setAppMode}
-          onClose={closeModePicker}
-          triggerRect={triggerRect}
-        />
-      )}
-
-      {isPickerOpen && appMode === 'scripture' && (
-        <TranslationPicker
-          currentTranslationId={currentTranslationId}
-          onSelect={handleTranslationSelect}
-          onClose={handleClosePicker}
-          triggerRect={triggerRect}
-        />
-      )}
+      <NavigationPickers
+        appMode={appMode}
+        isPickerOpen={isPickerOpen}
+        isModePickerOpen={isModePickerOpen}
+        triggerRect={triggerRect}
+        activeServiceId={activeServiceId}
+        currentTranslationId={currentTranslationId}
+        activeHymnalId={activeHymnalId}
+        hymnals={hymnals}
+        onSetAppMode={setAppMode}
+        onCloseModePicker={closeModePicker}
+        onClosePicker={handleClosePicker}
+        onSelectService={handleServiceSelect}
+        onSelectTranslation={handleTranslationSelect}
+        onSelectHymnal={setActiveHymnalId}
+        onOpenHymnalInfo={handleOpenHymnalInfo}
+        onOpenHymnalThematic={handleOpenHymnalThematic}
+      />
     </div>
   );
 };

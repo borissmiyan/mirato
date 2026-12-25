@@ -2,6 +2,19 @@ export default {
     "changelog": "Changelog",
     "changelog_entries": [
         {
+            "version": "v2.4.6",
+            "title": "Reliable .mrtp Audio Transfer & Backup Center",
+            "date": "December 25, 2026",
+            "description": "A critical data-safety update: fixed embedded audio tracks disappearing when importing, duplicating, or adding .mrtp presentations on another computer, and introduced a full Backup Center with automatic disaster recovery on startup.",
+            "features": [
+                "Full audio track preservation across computers: embedded music in .mrtp packages is now reliably preserved during direct import, GraceLib-to-timeline insertion, slide import, sync, and presentation/service duplication",
+                "Audio track previews in presentation picker and import modals now accurately display all attached tracks",
+                "Automatic disaster recovery on launch: if an app or OS upgrade unexpectedly resets the local database, Mirato automatically restores all services, presentations, and audio tracks from the latest non-empty backup",
+                "Backup Center in Settings → Storage: view all local backups (mirato-backup-*.json and legacy snapshots), create snapshots on demand, restore, delete, import from file, copy the backup file to clipboard, and share via the native macOS Share Menu",
+                "Empty-backup protection: an empty database can no longer overwrite valid snapshots in backup rotation"
+            ]
+        },
+        {
             "version": "v2.4.5",
             "title": "Onboarding, Interactive Guide, Redesigned Settings & Smart Bible Search",
             "date": "December 19, 2026",

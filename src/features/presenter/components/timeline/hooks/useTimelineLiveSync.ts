@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ICanvasSlide, INestedSlide, IPresentationFile, ISlide } from '@/core/types';
+import { IPresentationFile, ISlide } from '@/core/types';
 import { TimelineItem } from './useTimelineLayout';
 import { LiveSyncService } from '@/core/services/liveSyncService';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { hasPendingLiveUpdateAtom, liveBroadcastModeAtom, liveUpdateTriggerAtom } from '@/core/store/liveSyncAtoms';
 import { isEqual } from '@/core/utils/isEqual';
+import { resolveLiveTargetSlide } from './timelineLiveSyncUtils';
 
 interface UseTimelineLiveSyncProps {
     appMode: string;
@@ -73,86 +74,19 @@ export function useTimelineLiveSync({
             return;
         }
 
-        const pres = (selectedPresentationId && selectedPresentation?.id === selectedPresentationId)
-            ? selectedPresentation
-            : activePresentation;
+        const resolved = resolveLiveTargetSlide({
+            liveSlideId,
+            liveNavigationParentSlideId,
+            activePresentationId,
+            selectedPresentationId,
+            activePresentation,
+            selectedPresentation,
+            visualTimeline,
+            nestedCache: usePresentationStore.getState().nestedPresentationsCache,
+        });
+        if (!resolved) return;
 
-        // Match liveSlideId using liveNavigationParentSlideId (never match a nested item when live is on a root slide)
-        const liveItem = visualTimeline.find(item =>
-            item.id === liveSlideId &&
-            (liveNavigationParentSlideId ? item.parentSlideId === liveNavigationParentSlideId : !item.parentSlideId)
-        );
-
-        let targetSlide = liveItem?.slide;
-        let targetPresId = liveItem?.presentationId;
-        let targetParentId = liveItem?.parentSlideId || null;
-
-        if (!targetSlide) {
-            targetSlide = pres?.slides.find(s => s.id === liveSlideId);
-            targetPresId = selectedPresentationId || activePresentationId || undefined;
-            targetParentId = liveNavigationParentSlideId;
-
-            // Fallback: root presentation or nested cache
-            if (!targetSlide) {
-                targetSlide = activePresentation?.slides.find(s => s.id === liveSlideId);
-                if (targetSlide) targetPresId = activePresentationId || undefined;
-            }
-            if (!targetSlide) {
-                const nestedCache = usePresentationStore.getState().nestedPresentationsCache;
-                const parentCached = liveNavigationParentSlideId ? nestedCache[liveNavigationParentSlideId] : undefined;
-                if (parentCached) {
-                    const found = parentCached.slides?.find(s => s.id === liveSlideId);
-                    if (found) {
-                        targetSlide = found;
-                        targetPresId = parentCached.id;
-                    }
-                }
-                if (!targetSlide) {
-                    for (const p of Object.values(nestedCache)) {
-                        const found = p.slides?.find(s => s.id === liveSlideId);
-                        if (found) {
-                            targetSlide = found;
-                            targetPresId = p.id;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (!targetSlide) return;
-
-        // Never project a master-presentation / nested container shell (e.g. "1 — HYMN TITLE");
-        // always unwrap it to its first materialized child slide from visualTimeline or nestedPresentationsCache.
-        const isContainerShell = targetSlide.blockId === 'master-presentation'
-            || targetSlide.type === 'nested'
-            || (targetSlide.type === 'normal' && Boolean((targetSlide as ICanvasSlide).masterPresentationId));
-        if (isContainerShell) {
-            const containerId = targetSlide.id;
-            const masterPresId = targetSlide.type === 'normal'
-                ? (targetSlide as ICanvasSlide).masterPresentationId
-                : (targetSlide.type === 'nested' ? (targetSlide as INestedSlide).presentationId : undefined);
-            const firstNestedItem = visualTimeline.find(
-                item => item.type === 'nested' && item.parentSlideId === containerId && item.slide
-            );
-            if (firstNestedItem?.slide) {
-                targetSlide = firstNestedItem.slide;
-                targetPresId = firstNestedItem.presentationId || targetPresId;
-                targetParentId = containerId;
-            } else {
-                const nestedCache = usePresentationStore.getState().nestedPresentationsCache;
-                const cachedNested = nestedCache[containerId] || (masterPresId ? nestedCache[masterPresId] : undefined);
-                if (cachedNested?.slides?.length) {
-                    targetSlide = cachedNested.slides[0];
-                    targetPresId = cachedNested.id;
-                    targetParentId = containerId;
-                } else {
-                    // Wait until the nested presentation finishes loading/materializing instead of flashing the shell
-                    return;
-                }
-            }
-        }
-
+        const { targetSlide, targetPresId, targetParentId } = resolved;
         const effectiveLiveSlideId = targetSlide.id;
         const prev = lastSentLiveRef.current;
         const isNewLiveSlide = !prev || prev.slideId !== effectiveLiveSlideId || prev.presId !== targetPresId || prev.parentId !== targetParentId;
@@ -189,4 +123,3 @@ export function useTimelineLiveSync({
         setHasPendingLiveUpdate,
     ]);
 }
-

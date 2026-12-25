@@ -63,9 +63,9 @@ export const EktpService = {
         });
 
         // 3. Extract and deduplicate Media
-        // Fetch audio scopes from relational table for this presentation
+        // Fetch audio scopes from relational table for this presentation (fallback to legacy embedded scopes)
         const dbScopes = await db.audioScopes.where('presentationId').equals(presentationId).toArray();
-        presentation.audioScopes = dbScopes;
+        presentation.audioScopes = dbScopes.length > 0 ? dbScopes : (presentation.audioScopes ?? []);
 
         const mediaRefs = await collectMediaRefs(presentation.slides, [], presentation.audioScopes);
         const manifest: MediaManifest = {};

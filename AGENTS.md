@@ -74,3 +74,9 @@
    - **Visual Dimensions Calibration:** При изменении размера или перемещении обязано использоваться `resolveVisualDimensions` с чтением реальных DOM-габаритов для предотвращения скачков координат.
    - **Anti-Collapse Safety:** Все авто-тексты обязаны содержать `minHeight: 1em` и `minWidth: 1ch`.
    - **Проверяется детерминированным гейтом:** `npm run check:canvas` (`scripts/verify-canvas-interactions.mjs`) перед каждым коммитом.
+
+14. **PRESENTATION CLONE & RELATIONAL AUDIO SCOPE INVARIANT (ZERO DROPPED TRACKS):**
+   - **Single Source of Truth:** Запрещены прямые вызовы `db.presentationFiles.add()` / `.put()` при клонировании, импорте или дублировании презентаций в UI-компонентах, модалках и хуках. Обязательно использовать `clonePresentationWithAudio()` / `cloneAudioScopesForPresentation()` из `src/features/presenter/services/presentationCloneService.ts`.
+   - **Relational Audio Read:** Все UI-компоненты, отображающие или проверяющие аудиодорожки, обязаны читать реляционную таблицу `db.audioScopes` (а не только устаревшее поле `slide.audioScopes`).
+   - **Slide ID Remapping:** Любая перегенерация `slide.id` при копировании презентации обязана перемапливать `startSlideId`/`endSlideId` в `db.audioScopes`.
+   - **Проверяется детерминированным гейтом:** `npm run check:presentations` (`scripts/verify-presentation-invariants.mjs`, интегрирован в `harness-run.mjs`, pre-commit и CI).

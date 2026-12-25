@@ -3,6 +3,7 @@ import { PresentationSliceCreator } from '../types';
 import { IPresentationFile, IServiceFile, ISlide, INestedSlide, ICanvasSlide } from '@/core/types';
 import { toast } from '@/core/utils/toast';
 import i18n from '@/core/i18n';
+import { cloneAudioScopesForPresentation } from '../../services/presentationCloneService';
 
 export const createPresentationSlice: PresentationSliceCreator = (set, get) => ({
     isSaving: false,
@@ -178,7 +179,7 @@ export const createPresentationSlice: PresentationSliceCreator = (set, get) => (
         }
     },
 
-    importSlidesToService: async (presentationName, slides) => {
+    importSlidesToService: async (presentationName, slides, sourcePresentationId) => {
         const { activeServiceId } = get();
         if (!activeServiceId) {
             toast.error(i18n.t('no_active_service', 'No active service available'));
@@ -186,11 +187,16 @@ export const createPresentationSlice: PresentationSliceCreator = (set, get) => (
         }
 
         const newPresId = await get().createPresentation(presentationName, { serviceId: activeServiceId });
-        const processedSlides = slides.map((s, i) => ({
-            ...s,
-            id: crypto.randomUUID(),
-            order: i
-        }));
+        const slideIdMap = new Map<string, string>();
+        const processedSlides = slides.map((s, i) => {
+            const newSlideId = crypto.randomUUID();
+            slideIdMap.set(s.id, newSlideId);
+            return {
+                ...s,
+                id: newSlideId,
+                order: i
+            };
+        });
 
         const updateNestedServiceId = async (slidesToCheck: ISlide[]) => {
             for (const s of slidesToCheck) {
@@ -211,6 +217,14 @@ export const createPresentationSlice: PresentationSliceCreator = (set, get) => (
         await updateNestedServiceId(processedSlides);
 
         await get().updatePresentationSlides(newPresId, processedSlides);
+        if (sourcePresentationId) {
+            const sourcePres = await db.presentationFiles.get(sourcePresentationId);
+            await cloneAudioScopesForPresentation(sourcePresentationId, newPresId, {
+                slideIdMap,
+                sourceSlides: sourcePres?.slides ?? slides,
+                selectedSourceSlideIds: new Set(slides.map(s => s.id)),
+            });
+        }
         toast.success(i18n.t('slides_imported_to_service', 'Slides imported successfully'));
     },
 });

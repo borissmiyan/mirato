@@ -16,6 +16,7 @@ import { IPresentationFile } from '@/core/types';
 import { db } from '@/core/db';
 import { toast } from '@/core/utils/toast';
 import { getUniquePresentationName } from '@/core/utils/nameUtils';
+import { clonePresentationWithAudio } from '../../services/presentationCloneService';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { useModalStore, ModalType } from '@/core/store/modalStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -89,30 +90,29 @@ export const PresentationContextMenu: React.FC<PresentationContextMenuProps> = (
                     const original = await db.presentationFiles.get(contextMenu.presentation.id);
                     if (original && activeServiceId) {
                         const newName = await getUniquePresentationName(original.name);
-                        const clone = structuredClone(original);
-                        const newId = crypto.randomUUID();
-                        clone.id = newId;
-                        clone.name = newName;
-                        clone.isMaster = false;
-                        clone.isStarred = false;
-                        clone.serviceId = activeServiceId;
                         const now = new Date();
-                        clone.createdAt = now;
-                        clone.updatedAt = now;
-                        clone.lastOpened = now;
-                        await db.presentationFiles.add(clone);
-
-                        const service = await db.serviceFiles.get(activeServiceId);
-                        if (service) {
-                            const updatedIds = [...service.presentationIds, newId];
-                            await db.serviceFiles.update(activeServiceId, {
-                                presentationIds: updatedIds,
-                                updatedAt: now
-                            });
-                            await setActiveService(activeServiceId);
-                            await setActivePresentation(newId);
+                        const cloned = await clonePresentationWithAudio(original.id, {
+                            name: newName,
+                            isMaster: false,
+                            isStarred: false,
+                            serviceId: activeServiceId,
+                            createdAt: now,
+                            updatedAt: now,
+                            lastOpened: now,
+                        });
+                        if (cloned) {
+                            const service = await db.serviceFiles.get(activeServiceId);
+                            if (service) {
+                                const updatedIds = [...service.presentationIds, cloned.id];
+                                await db.serviceFiles.update(activeServiceId, {
+                                    presentationIds: updatedIds,
+                                    updatedAt: now
+                                });
+                                await setActiveService(activeServiceId);
+                                await setActivePresentation(cloned.id);
+                            }
+                            toast.success(t('presentation_duplicated', 'Presentation duplicated'));
                         }
-                        toast.success(t('presentation_duplicated', 'Presentation duplicated'));
                     }
                     onClose();
                 }}

@@ -163,7 +163,7 @@ const CustomizationPanel: React.FC = () => {
     };
 
     return createPortal(
-        <div className="fixed inset-0 z-10000 flex overflow-hidden apple-backdrop bg-stone-950/75 backdrop-blur-xl">
+        <div className="fixed inset-0 z-10000 flex overflow-hidden apple-backdrop bg-stone-950/75">
             {/* Left Side: Live Preview */}
             <div ref={previewRef} className="flex-1 relative overflow-hidden p-6 flex items-center justify-center min-w-0">
                 {/* Close/Cancel Backdrop Click */}

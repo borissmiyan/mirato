@@ -37,7 +37,7 @@ export const NamingTemplateOverlay: React.FC<NamingTemplateOverlayProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/50 backdrop-blur-md animate-apple-modal">
+    <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/50 animate-apple-modal">
       <div className="bg-stone-900 border border-white/10 rounded-3xl w-full max-w-sm p-6 shadow-2xl">
         <h3 className="text-sm font-black text-white uppercase tracking-wider mb-4">
           {namingTargetTemplate ? t('name_layout') : t('name_template')}

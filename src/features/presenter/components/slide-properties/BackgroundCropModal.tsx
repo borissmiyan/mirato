@@ -166,7 +166,7 @@ export const BackgroundCropModal: React.FC = () => {
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center apple-backdrop bg-stone-950/85 backdrop-blur-xl">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center apple-backdrop bg-stone-950/85">
       <div className="relative w-full h-full flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-white/5">

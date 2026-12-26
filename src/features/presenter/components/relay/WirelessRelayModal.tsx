@@ -246,7 +246,7 @@ export const WirelessRelayModal: React.FC<WirelessRelayModalProps> = React.memo(
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center bg-stone-950/80 backdrop-blur-2xl apple-backdrop p-4 md:p-8 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-stone-950/80 apple-backdrop p-4 md:p-8 animate-in fade-in duration-200">
       <div className="w-full max-w-[1000px] h-full max-h-[750px] bg-stone-950/90 border border-white/10 rounded-2xl shadow-[0_0_100px_rgba(0,0,0,0.8)] flex overflow-hidden ring-1 ring-white/5 relative group/modal apple-modal">
         <div className="absolute inset-0 bg-linear-to-b from-white/2 to-transparent pointer-events-none" />
         <div className="absolute -top-1/2 -left-1/2 w-full h-full bg-accent/5 blur-[120px] rounded-full pointer-events-none" />

@@ -86,7 +86,7 @@ const TemplatePickerModalContent: React.FC<TemplatePickerModalContentProps> = ({
     };
 
     return createPortal(
-        <div className="fixed inset-0 z-10001 flex items-center justify-center bg-stone-950/75 backdrop-blur-xl apple-backdrop p-4 md:p-6">
+        <div className="fixed inset-0 z-10001 flex items-center justify-center bg-stone-950/75 apple-backdrop p-4 md:p-6">
             <div className="bg-stone-900 border border-white/10 rounded-2xl w-full max-w-xl max-h-[75dvh] flex flex-col overflow-hidden shadow-2xl ring-1 ring-white/5 apple-modal">
                 {/* ── Header ── */}
                 <div className="px-6 py-4 border-b border-white/5 flex items-center justify-between shrink-0">

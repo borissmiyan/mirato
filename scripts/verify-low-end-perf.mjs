@@ -13,6 +13,11 @@
  *    with backgroundThrottling enabled while hidden.
  * 5. TIMELINE_VIRTUALIZATION_AND_CACHE_GATE — TimelineSlideTrack viewport windowing &
  *    SlideTile 5s static thumbnail cache must remain intact.
+ * 6. TIMELINE_CACHE_KEY_CONTRACT_GATE — SlideTile & VirtualizedSlidePlaceholder key by slide.id + video posterFrame.
+ * 7. THUMBNAIL_ZERO_BLANK_GUARD — ThumbnailService guards missing assets & uses radial vignette.
+ * 8. THUMBNAIL_PIVOT_AND_AUTOSIZE_GATE — Canvas2D thumbnails honor pivotX/pivotY, textCase & auto-height.
+ * 9. TIMELINE_NO_LIVE_TEARDOWN_GATE — fast-scroll deferral never unmounts already-rendered SlideTile.
+ * 10. AUDIO_WAVEFORM_CONSTANT_SCALE_GATE — AudioWaveform keeps constant pixel bar density on expanded scopes.
  *
  * Usage:
  *   node scripts/verify-low-end-perf.mjs

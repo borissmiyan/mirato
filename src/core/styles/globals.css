@@ -342,6 +342,21 @@ body.projector-mode {
     cursor: none;
 }
 
+/* Low-End / Lite Performance Mode: disable expensive GPU compositing, shadows & transitions */
+html[data-perf="low"] *,
+html[data-perf="low"] *::before,
+html[data-perf="low"] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+}
+
+html[data-perf="low"] .apple-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
 
 /* Scoped rich-text rules for SlideCanvas TextRenderer (prevents global ul/ol style leaks) */
 .mirato-text-renderer ul,

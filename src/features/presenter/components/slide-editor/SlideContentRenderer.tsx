@@ -76,10 +76,6 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
     const settings = propSettings || globalSettings;
     const slide = propSlide;
 
-    useLiveQuery(
-        () => (!propBlock && slide?.blockId) ? PresentationDataService.getBlock(slide.blockId) : undefined,
-        [propBlock, slide?.blockId]
-    );
     const dbTemplate = useLiveQuery(
         () => (!propTemplate && slide?.templateId) ? PresentationDataService.getTemplate(slide.templateId) : undefined,
         [propTemplate, slide?.templateId]
@@ -200,7 +196,7 @@ const SlideContentRenderer: React.FC<SlideContentRendererProps> = ({
             )}
 
             {showLockBadge && (
-                <div className="absolute top-4 right-4 z-20 p-2 bg-black/40 backdrop-blur rounded-xl">
+                <div className="absolute top-4 right-4 z-20 p-2 bg-black/40 rounded-xl">
                     <Lock className="w-4 h-4 text-white/50" />
                 </div>
             )}

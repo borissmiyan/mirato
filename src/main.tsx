@@ -4,7 +4,10 @@ import ReactDOM from 'react-dom/client';
 import './core/styles/globals.css';
 import './core/i18n';
 import './core/styles/fonts';
+import { applyPerformanceMode } from './core/utils/performanceMode';
 import { PerformanceMonitor } from './core/components/PerformanceMonitor';
+
+applyPerformanceMode();
 import { LoadingScreen } from './core/components/LoadingScreen';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 

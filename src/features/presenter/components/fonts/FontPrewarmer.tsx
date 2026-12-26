@@ -1,44 +1,66 @@
-import React, { useMemo } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+// @harness-ignore: silent-catch-ui (non-blocking background font prewarm)
+import React, { useEffect, useMemo, useState } from 'react';
 import { db } from '@/core/db';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { fontInstallerService } from '@/core/services/fontInstallerService';
 import { resolveFontFamily } from '@/core/utils/fontResolver';
-import { ICanvasSlide, INestedSlide, ICanvasItem } from '@/core/types';
+import { ICanvasSlide, ICanvasItem, IPresentationFile } from '@/core/types';
 
 /**
- * Ensures that fonts used in the current presentation (and others) are "active" in the browser.
- * This prevents layout shifts and incorrect useTextFit measurements that happen
- * when a font is used for the first time and the browser hasn't "warmed it up".
+ * Ensures that fonts used in the current presentation (and expanded children) are "active" in the browser.
+ * Debounced to avoid Dexie queries and font scans on every keystroke during editing.
  */
 export const FontPrewarmer: React.FC = () => {
     const activePresentationId = usePresentationStore(s => s.activePresentationId);
     const activePresentation = usePresentationStore(s => s.activePresentation);
-
-    // Fetch only the active presentation and any expanded children to get fonts
-    const presentations = useLiveQuery(async () => {
-        if (!activePresentationId) return [];
-        
-        // Use the store presentation if it's already matches the active ID (optimization)
-        const rootPres = (activePresentation?.id === activePresentationId) 
-            ? activePresentation 
-            : await db.presentationFiles.get(activePresentationId);
-            
-        if (!rootPres) return [];
-
-        const expandedIds = rootPres.slides
+    const slideCount = activePresentation?.slides?.length ?? 0;
+    const expandedKey = useMemo(() => {
+        if (!activePresentation?.slides) return '';
+        return activePresentation.slides
             .filter(s => s.isExpanded)
             .map(s => {
                 const ns = s as { presentationId?: string; masterPresentationId?: string };
-                return ns.presentationId || ns.masterPresentationId;
+                return ns.presentationId || ns.masterPresentationId || '';
             })
-            .filter(Boolean) as string[];
+            .filter(Boolean)
+            .join(',');
+    }, [activePresentation?.slides]);
 
-        if (expandedIds.length === 0) return [rootPres];
+    const [presentations, setPresentations] = useState<IPresentationFile[]>([]);
 
-        const children = await db.presentationFiles.where('id').anyOf(expandedIds).toArray();
-        return [rootPres, ...children];
-    }, [activePresentationId, activePresentation?.slides]);
+    useEffect(() => {
+        if (!activePresentationId) {
+            setPresentations([]);
+            return;
+        }
+        let cancelled = false;
+        const timer = window.setTimeout(async () => {
+            try {
+                const current = usePresentationStore.getState().activePresentation;
+                const rootPres = (current?.id === activePresentationId)
+                    ? current
+                    : await db.presentationFiles.get(activePresentationId);
+                if (cancelled || !rootPres) return;
+
+                const expandedIds = expandedKey ? expandedKey.split(',').filter(Boolean) : [];
+                if (expandedIds.length === 0) {
+                    setPresentations([rootPres]);
+                    return;
+                }
+                const children = await db.presentationFiles.where('id').anyOf(expandedIds).toArray();
+                if (!cancelled) {
+                    setPresentations([rootPres, ...children]);
+                }
+            } catch (err) {
+                console.warn('[FontPrewarmer] Failed to load presentations for prewarm:', err);
+            }
+        }, 1000);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [activePresentationId, slideCount, expandedKey]);
 
     const uniqueFonts = useMemo(() => {
         const fonts = new Set<string>();

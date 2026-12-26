@@ -1,4 +1,5 @@
 import { app, BrowserWindow, screen, ipcMain } from 'electron';
+import os from 'os';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -118,7 +119,16 @@ export function createMainWindow(): void {
         if (prewarmTimer) clearTimeout(prewarmTimer);
         prewarmTimer = setTimeout(() => {
             prewarmTimer = null;
-            if (!isMainWindowClosing && mainWindow && !mainWindow.isDestroyed() && (!projectorWindow || projectorWindow.isDestroyed())) {
+            const hasMultiDisplay = screen.getAllDisplays().length > 1;
+            const hasEnoughRam = os.totalmem() >= 8 * 1024 * 1024 * 1024;
+            if (
+                hasMultiDisplay &&
+                hasEnoughRam &&
+                !isMainWindowClosing &&
+                mainWindow &&
+                !mainWindow.isDestroyed() &&
+                (!projectorWindow || projectorWindow.isDestroyed())
+            ) {
                 createProjectorWindow(null, true);
             }
         }, 1200);
@@ -213,6 +223,7 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
             projectorWindow.setFullScreen(true);
             projectorWindow.setAlwaysOnTop(isMultiScreen);
         }
+        projectorWindow.webContents.setBackgroundThrottling?.(false);
         projectorWindow.show();
         if (process.platform === 'darwin') {
             // Re-assert screen-saver level + full display bounds after show() so macOS never clamps below the menu bar
@@ -257,6 +268,7 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
             nodeIntegration: false,
             contextIsolation: true,
             sandbox: true,
+            backgroundThrottling: hiddenPrewarm,
             autoplayPolicy: 'no-user-gesture-required'
         },
     });

@@ -1,4 +1,5 @@
 import { db } from '../db';
+import { isLowPerformanceMode } from './performanceMode';
 
 export interface MediaUrlOptions {
     resolution?: 'full' | 'half' | 'quarter';
@@ -12,7 +13,12 @@ export interface MediaUrlOptions {
  */
 class MediaCache {
     private static readonly MAX_ENTRIES = 120;
+    private static readonly LOW_PERF_MAX_ENTRIES = 32;
     private urlCache = new Map<string, { url: string; count: number }>();
+
+    private getMaxEntries(): number {
+        return isLowPerformanceMode() ? MediaCache.LOW_PERF_MAX_ENTRIES : MediaCache.MAX_ENTRIES;
+    }
     private mediaTypeCache = new Map<string, 'video' | 'image' | 'audio'>();
     private generatingProxies = new Set<string>();
 
@@ -32,7 +38,7 @@ class MediaCache {
         const isImage = resolvedType === 'image';
         const hasCachedProxy = this.urlCache.has(`${mediaId}_proxy`);
         const isVideo = resolvedType === 'video' || (!isImage && hasCachedProxy);
-        const isResolutionReduced = options?.resolution === 'half' || options?.resolution === 'quarter';
+        const isResolutionReduced = options?.resolution === 'half' || options?.resolution === 'quarter' || isLowPerformanceMode();
         const isProxyAllowed = !isImage && (isVideo || hasCachedProxy) && !options?.isProjector && isResolutionReduced;
         const proxyKey = `${mediaId}_proxy`;
 
@@ -193,8 +199,8 @@ class MediaCache {
             return existing.url;
         }
 
-        // LRU Eviction when exceeding MAX_ENTRIES
-        if (this.urlCache.size >= MediaCache.MAX_ENTRIES) {
+        // LRU Eviction when exceeding adaptive max entries
+        while (this.urlCache.size >= this.getMaxEntries()) {
             this.evictOldest();
         }
 

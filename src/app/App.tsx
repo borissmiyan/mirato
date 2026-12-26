@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { FontPrewarmer } from '@/features/presenter/components/fonts/FontPrewarmer';
 import PromptModal from '@/shared/ui/modals/PromptModal';
 import ConfirmModal from '@/shared/ui/modals/ConfirmModal';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
-import ProjectorView from '@/features/presenter/components/display/ProjectorView';
 import { ControllerLayout } from './layouts/ControllerLayout';
 import { useWakeLock } from '@/features/presenter/hooks/useWakeLock';
+
+const ProjectorView = lazy(() => import('@/features/presenter/components/display/ProjectorView'));
 
 /**
  * Main App Entry Point.
@@ -29,7 +30,14 @@ const App: React.FC = () => {
         {/* Core Application Routing */}
         <Routes>
           <Route path="/" element={<ControllerLayout />} />
-          <Route path="/projector" element={<ProjectorView />} />
+          <Route
+            path="/projector"
+            element={
+              <Suspense fallback={null}>
+                <ProjectorView />
+              </Suspense>
+            }
+          />
         </Routes>
       </HashRouter>
     </ErrorBoundary>

@@ -87,6 +87,7 @@ export const StageLayoutCard: React.FC<StageLayoutCardProps> = React.memo(({
               {t('stage_current_slide', 'Current Slide')}
             </div>
             <div className="flex-1 w-full h-full relative isolate pointer-events-none">
+              {/* @harness-ignore: card-video-autoplay (live WebRTC relayStream output on Stage Monitor) */}
               {relayStream ? (
                 <video
                   ref={stageVideoRef}

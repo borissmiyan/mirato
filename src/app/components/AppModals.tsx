@@ -1,32 +1,40 @@
-import React, { useCallback } from 'react';
+import React, { Suspense, lazy, useCallback, useMemo } from 'react';
+import { useModalStore, ModalType } from '@/core/store/modalStore';
+
 // audit-ignore: app root modal registry mounting feature modal
-import SettingsModal from '@/features/settings/components/SettingsModal';
+const SettingsModal = lazy(() => import('@/features/settings/components/SettingsModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import QuickSearchModal from '@/features/search/components/QuickSearchModal';
+const QuickSearchModal = lazy(() => import('@/features/search/components/QuickSearchModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import CustomizationPanel from '@/features/presenter/components/slide-properties/CustomizationPanel';
+const CustomizationPanel = lazy(() => import('@/features/presenter/components/slide-properties/CustomizationPanel'));
 // audit-ignore: app root modal registry mounting feature modal
-import BibleSelectionModal from '@/features/presenter/components/modals/BibleSelectionModal';
+const BibleSelectionModal = lazy(() => import('@/features/presenter/components/modals/BibleSelectionModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import TemplatePickerModal from '@/features/presenter/components/modals/TemplatePickerModal';
+const TemplatePickerModal = lazy(() => import('@/features/presenter/components/modals/TemplatePickerModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import AudioPickerModal from '@/features/presenter/components/modals/AudioPickerModal';
+const AudioPickerModal = lazy(() => import('@/features/presenter/components/modals/AudioPickerModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import AudioConflictModal from '@/features/presenter/components/modals/AudioConflictModal';
+const AudioConflictModal = lazy(() => import('@/features/presenter/components/modals/AudioConflictModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import SaveNestedConfirmModal from '@/features/presenter/components/modals/SaveNestedConfirmModal';
+const SaveNestedConfirmModal = lazy(() => import('@/features/presenter/components/modals/SaveNestedConfirmModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import PresentationImportModal from '@/features/presenter/components/modals/PresentationImportModal';
+const PresentationImportModal = lazy(() => import('@/features/presenter/components/modals/PresentationImportModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import PresentationPickerModal from '@/features/presenter/components/modals/PresentationPickerModal';
+const PresentationPickerModal = lazy(() => import('@/features/presenter/components/modals/PresentationPickerModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import HymnPickerModal from '@/features/presenter/components/modals/HymnPickerModal';
+const HymnPickerModal = lazy(() => import('@/features/presenter/components/modals/HymnPickerModal'));
 // audit-ignore: app root modal registry mounting feature modal
-import { BackgroundCropModal } from '@/features/presenter/components/slide-properties/BackgroundCropModal';
+const BackgroundCropModal = lazy(() =>
+    import('@/features/presenter/components/slide-properties/BackgroundCropModal').then((m) => ({ default: m.BackgroundCropModal }))
+);
 // audit-ignore: app root modal registry mounting feature modal
-import { HymnalModalsManager } from '@/features/hymns/components/HymnalModals';
+const HymnalModalsManager = lazy(() =>
+    import('@/features/hymns/components/HymnalModals').then((m) => ({ default: m.HymnalModalsManager }))
+);
 // audit-ignore: app root modal registry mounting feature modal
-import { CanvasQuickActionsModal } from '@/features/presenter/components/slide-editor/modals/CanvasQuickActionsModal';
+const CanvasQuickActionsModal = lazy(() =>
+    import('@/features/presenter/components/slide-editor/modals/CanvasQuickActionsModal').then((m) => ({ default: m.CanvasQuickActionsModal }))
+);
 
 interface AppModalsProps {
     settingsOpen: boolean;
@@ -37,7 +45,8 @@ interface AppModalsProps {
 
 /**
  * Registry component for global app modals.
- * Some modals are controlled by local state, others via global ModalStore.
+ * All modals are lazily code-split via React.lazy and unmounted immediately when closed
+ * to minimize RAM usage, DOM nodes, and idle Dexie subscriptions on low-end PCs.
  */
 export const AppModals: React.FC<AppModalsProps> = ({
     settingsOpen,
@@ -45,28 +54,33 @@ export const AppModals: React.FC<AppModalsProps> = ({
     searchOpen,
     setSearchOpen
 }) => {
+    const stack = useModalStore((s) => s.stack);
+    const openIds = useMemo(() => new Set(stack.map((m) => m.id)), [stack]);
+
     const handleCloseSettings = useCallback(() => setSettingsOpen(false), [setSettingsOpen]);
     const handleCloseSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
 
     return (
-        <>
-            {/* Context/Feature Modals (controlled via ModalStore internally or directly) */}
-            <CustomizationPanel />
-            <BibleSelectionModal />
-            <TemplatePickerModal />
-            <AudioPickerModal />
-            <AudioConflictModal />
-            <SaveNestedConfirmModal />
-            <PresentationImportModal />
-            <PresentationPickerModal />
-            <HymnPickerModal />
-            <BackgroundCropModal />
+        <Suspense fallback={null}>
+            {/* Context/Feature Modals — mounted strictly while open */}
+            {openIds.has(ModalType.CUSTOMIZATION) && <CustomizationPanel />}
+            {openIds.has(ModalType.BIBLE_SELECTION) && <BibleSelectionModal />}
+            {openIds.has(ModalType.TEMPLATE_PICKER) && <TemplatePickerModal />}
+            {openIds.has(ModalType.AUDIO_PICKER) && <AudioPickerModal />}
+            {openIds.has(ModalType.AUDIO_CONFLICT) && <AudioConflictModal />}
+            {openIds.has(ModalType.SAVE_NESTED_CONFIRM) && <SaveNestedConfirmModal />}
+            {openIds.has(ModalType.PRESENTATION_IMPORTER) && <PresentationImportModal />}
+            {openIds.has(ModalType.PRESENTATION_PICKER) && <PresentationPickerModal />}
+            {openIds.has(ModalType.HYMN_PICKER) && <HymnPickerModal />}
+            {openIds.has(ModalType.IMAGE_CROP) && <BackgroundCropModal />}
+
+            {/* Self-triggered managers (lazy-loaded chunks) */}
             <HymnalModalsManager />
             <CanvasQuickActionsModal />
 
-            {/* Global Overlays (controlled via local App state) */}
-            <SettingsModal isOpen={settingsOpen} onClose={handleCloseSettings} />
-            <QuickSearchModal isOpen={searchOpen} onClose={handleCloseSearch} />
-        </>
+            {/* Global Overlays — mounted strictly while open */}
+            {settingsOpen && <SettingsModal isOpen={settingsOpen} onClose={handleCloseSettings} />}
+            {searchOpen && <QuickSearchModal isOpen={searchOpen} onClose={handleCloseSearch} />}
+        </Suspense>
     );
 };

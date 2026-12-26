@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useCallback } from 'react';
 import { useAtomValue } from 'jotai';
 import { timelineModeAtom } from '@/core/store/uiAtoms';
 import { useTranslation } from 'react-i18next';
@@ -15,14 +15,22 @@ import SlideDisplay from '@/features/presenter/components/display/SlideDisplay';
 import SlideTimeline from '@/features/presenter/components/timeline/SlideTimeline';
 import SlideDesignPanel from '@/features/presenter/components/SlideDesignPanel';
 import HistoryPanel from '@/features/bible-browser/components/HistoryPanel';
-import { ReceiverStatusBadge, TransmitterStatusBadge, WirelessRelayModal } from '@/features/presenter/components/relay';
+import { ReceiverStatusBadge, TransmitterStatusBadge } from '@/features/presenter/components/relay';
 import { useRelayStore } from '@/core/store/relayStore';
 import { PresenterService } from '@/features/presenter/services/presenterService';
 import { useControllerLogic } from '../hooks/useControllerLogic';
 import { useRemoteCastListener } from '@/features/presenter/hooks/useRemoteCastListener';
-import { OnboardingWizard } from '@/features/onboarding/components/OnboardingWizard';
-import { InteractiveTourOverlay } from '@/features/onboarding/components/InteractiveTourOverlay';
 import { useOnboardingBootstrap } from '@/features/onboarding/hooks/useOnboardingBootstrap';
+
+const WirelessRelayModal = lazy(() =>
+  import('@/features/presenter/components/relay/WirelessRelayModal').then((m) => ({ default: m.WirelessRelayModal }))
+);
+const OnboardingWizard = lazy(() =>
+  import('@/features/onboarding/components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard }))
+);
+const InteractiveTourOverlay = lazy(() =>
+  import('@/features/onboarding/components/InteractiveTourOverlay').then((m) => ({ default: m.InteractiveTourOverlay }))
+);
 
 /**
  * Presentational layout for the main controller view.
@@ -134,7 +142,7 @@ export const ControllerLayout: React.FC = () => {
         <div data-tour="slide-stage" className="flex-1 min-h-0 relative z-0">
           <SlideDisplay />
           {isPrivacyActive && (
-            <div className="absolute inset-0 z-40 bg-stone-950/85 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center animate-in fade-in duration-300">
+            <div className="absolute inset-0 z-40 bg-stone-950/85 flex flex-col items-center justify-center p-8 text-center animate-in fade-in duration-300">
               <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-xl">
                 <Lock className="w-8 h-8" />
               </div>
@@ -186,14 +194,17 @@ export const ControllerLayout: React.FC = () => {
         setSearchOpen={actions.setSearchOpen}
       />
 
-      {/* Wireless Relay Modal */}
-      <WirelessRelayModal
-        isOpen={isRelayModalOpen}
-        onClose={handleCloseRelay}
-      />
-
-      <OnboardingWizard />
-      <InteractiveTourOverlay />
+      {/* Wireless Relay Modal — mounted strictly while open */}
+      <Suspense fallback={null}>
+        {isRelayModalOpen && (
+          <WirelessRelayModal
+            isOpen={isRelayModalOpen}
+            onClose={handleCloseRelay}
+          />
+        )}
+        <OnboardingWizard />
+        <InteractiveTourOverlay />
+      </Suspense>
     </div>
   );
 };

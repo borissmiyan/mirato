@@ -131,13 +131,18 @@ export async function renderThumbnailCanvasItem(
         ctx.textAlign = align === 'left' ? 'left' : align === 'right' ? 'right' : 'center';
         ctx.textBaseline = 'top';
 
-        const maxW = Math.max(16, pw);
-        const anchorX = align === 'left' ? px : align === 'right' ? px + pw : px + pw / 2;
+        const isAutoW = item.text.resizingMode === 'auto-width';
+        const isAutoH = item.text.resizingMode === 'auto-height' || isAutoW;
+        const maxW = isAutoW ? width : Math.max(16, pw);
         const rawLh = typeof item.text.lineHeight === 'number' ? item.text.lineHeight : Number(item.text.lineHeight) || 1.25;
         const lineH = fontSize * (rawLh > 4 ? rawLh / Math.max(1, item.text.fontSize || 48) : rawLh);
         const paragraphs = plain.split('\n');
         const lines: string[] = [];
         for (const para of paragraphs) {
+            if (isAutoW) {
+                if (para.trim()) lines.push(para.trim());
+                continue;
+            }
             const words = para.split(/\s+/).filter(Boolean);
             let current = '';
             for (const word of words) {
@@ -152,17 +157,32 @@ export async function renderThumbnailCanvasItem(
             if (current) lines.push(current);
         }
 
-        const maxLines = Math.max(1, Math.floor(ph / Math.max(1, lineH)));
-        const drawLines = lines.slice(0, maxLines);
+        // Match DOM getCanvasItemStyle(): auto-height / auto-width use max-content (never truncate lines by item.height)
+        const drawLines = isAutoH
+            ? lines
+            : lines.slice(0, Math.max(1, Math.floor(ph / Math.max(1, lineH))));
         const totalH = drawLines.length * lineH;
-        const startY = item.text.alignVertical === 'bottom'
-            ? py + Math.max(0, ph - totalH)
-            : item.text.alignVertical === 'top'
-                ? py
-                : py + Math.max(0, (ph - totalH) / 2);
+        const measuredW = isAutoW
+            ? Math.max(16, ...drawLines.map((l) => ctx.measureText(l).width))
+            : pw;
+        const effectivePx = originX - pivotX * measuredW;
+        const effectiveH = isAutoH ? totalH : ph;
+        const effectivePy = originY - pivotY * effectiveH;
+        const anchorX = align === 'left'
+            ? effectivePx
+            : align === 'right'
+                ? effectivePx + measuredW
+                : effectivePx + measuredW / 2;
+        const startY = isAutoH
+            ? effectivePy
+            : item.text.alignVertical === 'bottom'
+                ? effectivePy + Math.max(0, ph - totalH)
+                : item.text.alignVertical === 'top'
+                    ? effectivePy
+                    : effectivePy + Math.max(0, (ph - totalH) / 2);
 
         drawLines.forEach((line, idx) => {
-            ctx.fillText(line, anchorX, startY + idx * lineH, maxW);
+            ctx.fillText(line, anchorX, startY + idx * lineH, isAutoW ? undefined : maxW);
         });
 
         ctx.restore();

@@ -205,8 +205,7 @@ export function runLowEndPerfGate(targetRoot = ROOT, options = {}) {
         }
     }
 
-    // 7. THUMBNAIL_ZERO_BLANK_GUARD — ThumbnailService.generateForSlide must render
-    // template backgrounds & guard against replacing slides with blank dark boxes.
+    // 7. THUMBNAIL_ZERO_BLANK_GUARD & VIGNETTE GATE
     const thumbService = readRel(targetRoot, 'src/features/presenter/services/ThumbnailService.ts');
     if (thumbService) {
         if (!thumbService.includes('hasRenderedVisual') || !thumbService.includes('hadMissingAsset')) {
@@ -214,6 +213,53 @@ export function runLowEndPerfGate(targetRoot = ROOT, options = {}) {
                 'THUMBNAIL_ZERO_BLANK_GUARD',
                 'src/features/presenter/services/ThumbnailService.ts',
                 'ThumbnailService.generateForSlide обязан проверять hasRenderedVisual и hadMissingAsset, возвращая null при неполном рендере (чтобы миниатюры не пропадали в чёрные прямоугольники).'
+            );
+        }
+        if (thumbService.includes('dimmingOpacity') && !thumbService.includes('createRadialGradient')) {
+            add(
+                'THUMBNAIL_ZERO_BLANK_GUARD',
+                'src/features/presenter/services/ThumbnailService.ts',
+                'ThumbnailService обязан рисовать dimmingOpacity радиальным градиентом (виньеткой), а не сплошной чёрной заливкой.'
+            );
+        }
+    }
+
+    // 8. THUMBNAIL_PIVOT_AND_AUTOSIZE_GATE — Canvas2D thumbnails must match getCanvasItemStyle() pivot & auto-height
+    const thumbHelpers = readRel(targetRoot, 'src/features/presenter/services/thumbnailCanvasHelpers.ts');
+    if (thumbHelpers) {
+        if (!thumbHelpers.includes('pivotX') || !thumbHelpers.includes('pivotY')) {
+            add(
+                'THUMBNAIL_PIVOT_AND_AUTOSIZE_GATE',
+                'src/features/presenter/services/thumbnailCanvasHelpers.ts',
+                'thumbnailCanvasHelpers обязан учитывать pivotX/pivotY (как getCanvasItemStyle), иначе текст в миниатюрах уезжает в правый нижний угол.'
+            );
+        }
+        if (!thumbHelpers.includes('auto-height') || !thumbHelpers.includes('textCase')) {
+            add(
+                'THUMBNAIL_PIVOT_AND_AUTOSIZE_GATE',
+                'src/features/presenter/services/thumbnailCanvasHelpers.ts',
+                'thumbnailCanvasHelpers обязан поддерживать auto-height (без обрезки строк) и textCase (uppercase/lowercase/titlecase).'
+            );
+        }
+    }
+
+    // 9. TIMELINE_NO_LIVE_TEARDOWN_GATE — fast-scroll deferral must never unmount an already-rendered SlideTile
+    if (slideTile && slideTile.includes('deferLiveRender') && !slideTile.includes('hasRenderedLiveRef')) {
+        add(
+            'TIMELINE_NO_LIVE_TEARDOWN_GATE',
+            'src/features/presenter/components/timeline/SlideTile.tsx',
+            'SlideTile обязан защищать уже смонтированный SlideContentRenderer через hasRenderedLiveRef, чтобы deferLiveRender не вызывал перерендер видимых слайдов при быстром скролле.'
+        );
+    }
+
+    // 10. AUDIO_WAVEFORM_CONSTANT_SCALE_GATE — waveform bars must keep constant pixel density on expanded tracks
+    const audioWaveform = readRel(targetRoot, 'src/features/presenter/components/timeline/AudioScopeBlock/AudioWaveform.tsx');
+    if (audioWaveform) {
+        if (audioWaveform.includes('viewBox="0 0 100 100"')) {
+            add(
+                'AUDIO_WAVEFORM_CONSTANT_SCALE_GATE',
+                'src/features/presenter/components/timeline/AudioScopeBlock/AudioWaveform.tsx',
+                'AudioWaveform не должен использовать фиксированный viewBox="0 0 100 100" — он растягивает столбики в жирные квадраты при развёрнутой презентации. Используйте реальную ширину контейнера (ResizeObserver + BAR_WIDTH_PX).'
             );
         }
     }

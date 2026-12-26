@@ -92,7 +92,7 @@ export const TemplatePreviewItem: React.FC<ITemplatePreviewItemProps> = React.me
             </div>
 
             {/* Overlay for Actions */}
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all z-20 flex flex-col items-center justify-center gap-2 p-2 backdrop-blur-[1px]">
+            <div className="absolute inset-0 bg-stone-950/90 opacity-0 group-hover:opacity-100 transition-all z-20 flex flex-col items-center justify-center gap-2 p-2">
                 <div className="flex items-center gap-2">
                     {onOverride && layoutSlide && (
                         <button

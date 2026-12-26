@@ -21,7 +21,7 @@ export const MoveBunchOverlay: React.FC<MoveBunchOverlayProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/50 backdrop-blur-md animate-apple-modal">
+    <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/50 animate-apple-modal">
       <div className="bg-stone-900 border border-white/10 rounded-3xl w-full max-w-sm p-6 shadow-2xl">
         <h3 className="text-sm font-black text-white uppercase tracking-wider mb-4 text-center">
           {t('move_to_block')}
@@ -97,7 +97,7 @@ export const BlockManagerOverlay: React.FC<BlockManagerOverlayProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/50 backdrop-blur-md animate-apple-modal">
+    <div className="absolute inset-0 z-100 flex items-center justify-center bg-black/50 animate-apple-modal">
       <div className="bg-stone-900 border border-white/10 rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[75dvh] flex flex-col">
         <div className="flex items-center justify-between mb-4 shrink-0">
           <h3 className="text-sm font-black text-white uppercase tracking-wide">

@@ -262,7 +262,7 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
             <div
               className={cn(
                 'flex items-center justify-center p-1.5 h-14 rounded-xl shadow-2xl transition-all duration-300',
-                'bg-stone-900/40 backdrop-blur-2xl border border-white/10 ring-1 ring-white/5',
+                'bg-stone-900/40 border border-white/10 ring-1 ring-white/5',
                 'hover:bg-stone-900/60 hover:border-white/20'
               )}
             >

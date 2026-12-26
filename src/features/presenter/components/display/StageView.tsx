@@ -222,7 +222,7 @@ const StageView: React.FC = () => {
 
       {/* MiraShare PIN Floating Badge for Speaker */}
       {serverInfo?.pin && !relayStream && (
-        <div className="absolute top-4 right-4 z-50 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-stone-900/90 border border-amber-500/30 text-stone-200 shadow-2xl backdrop-blur-xl animate-in fade-in">
+        <div className="absolute top-4 right-4 z-50 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-stone-900/90 border border-amber-500/30 text-stone-200 shadow-2xl animate-in fade-in">
           <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0" />
           <div className="flex items-center gap-2">
             <span className="text-xs uppercase tracking-widest text-stone-400 font-bold">MiraShare PIN:</span>
@@ -235,7 +235,7 @@ const StageView: React.FC = () => {
 
       {/* QR Code Overlay */}
       <div className={cn(
-        'absolute inset-0 z-100 bg-stone-950/90 backdrop-blur-xl flex flex-col items-center justify-center transition-all duration-700',
+        'absolute inset-0 z-100 bg-stone-950/90 flex flex-col items-center justify-center transition-all duration-700',
         showRemoteQr && serverInfo ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       )}>
         {serverInfo && (

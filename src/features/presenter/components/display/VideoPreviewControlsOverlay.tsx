@@ -73,7 +73,7 @@ export const VideoPreviewControlsOverlay: React.FC<VideoPreviewControlsOverlayPr
       >
         <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/25 to-transparent pointer-events-none h-80 mt-auto" />
 
-        <div className="relative w-full max-w-5xl flex flex-col gap-8 px-12 py-8 rounded-3xl shadow-2xl bg-stone-900/40 backdrop-blur-2xl border border-white/10 ring-1 ring-white/5">
+        <div className="relative w-full max-w-5xl flex flex-col gap-8 px-12 py-8 rounded-3xl shadow-2xl bg-stone-900/40 border border-white/10 ring-1 ring-white/5">
           {mediaName && (
             <div className="flex items-center gap-4 -mb-2">
               <div className="px-3 py-1 rounded-xl bg-accent/20 border border-accent/30 text-accent text-[12px] font-black uppercase tracking-wider">
@@ -188,7 +188,7 @@ export const VideoPreviewControlsOverlay: React.FC<VideoPreviewControlsOverlayPr
       {showSpeedMenu &&
         createPortal(
           <div
-            className="fixed bg-stone-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl py-2 min-w-[140px] z-9999 animate-in fade-in zoom-in-95 duration-150"
+            className="fixed bg-stone-900/95 border border-white/10 rounded-2xl shadow-2xl py-2 min-w-[140px] z-9999 animate-in fade-in zoom-in-95 duration-150"
             style={{ bottom: menuPosition.bottom, right: menuPosition.right }}
           >
             <div className="px-4 py-2 border-b border-white/5 mb-1">

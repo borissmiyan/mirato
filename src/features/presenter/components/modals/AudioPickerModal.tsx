@@ -161,7 +161,7 @@ const AudioPickerModalContent: React.FC<AudioPickerModalContentProps> = ({ modal
     };
 
     return createPortal(
-        <div className="fixed inset-0 z-10001 flex items-center justify-center apple-backdrop bg-stone-950/75 backdrop-blur-xl p-6">
+        <div className="fixed inset-0 z-10001 flex items-center justify-center apple-backdrop bg-stone-950/75 p-6">
             <div className="bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-lg max-h-[80dvh] flex flex-col overflow-hidden shadow-2xl apple-modal">
                 {/* Header */}
                 <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between shrink-0 bg-stone-900">

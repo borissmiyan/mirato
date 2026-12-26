@@ -191,7 +191,7 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8 bg-stone-950/80 backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8 bg-stone-950/80 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
         isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
       )}
       onClick={onClose}

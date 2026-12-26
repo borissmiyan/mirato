@@ -146,7 +146,7 @@ const PresentationImportModal: React.FC = () => {
     const currentPreviewSlide = slides.find(s => s.id === previewSlideId) || slides[0];
 
     return createPortal(
-        <div className="fixed inset-0 z-10001 flex items-center justify-center apple-backdrop bg-stone-950/75 backdrop-blur-xl p-6">
+        <div className="fixed inset-0 z-10001 flex items-center justify-center apple-backdrop bg-stone-950/75 p-6">
             <div className="bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-6xl h-[90dvh] flex flex-col overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.8)] apple-modal">
                 {/* Header */}
                 <div className="px-8 py-5 border-b border-white/5 flex items-center justify-between shrink-0 bg-stone-900 z-10">

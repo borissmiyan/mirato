@@ -68,7 +68,7 @@ export const MediaPoolViewSwitcher: React.FC<MediaPoolViewSwitcherProps> = ({
     return (
         <>
             {isOsDraggingOver && (
-                <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-stone-950/85 backdrop-blur-md border-2 border-dashed border-accent/60 rounded-xl m-1 pointer-events-none animate-in fade-in duration-150">
+                <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-stone-950/85 border-2 border-dashed border-accent/60 rounded-xl m-1 pointer-events-none animate-in fade-in duration-150">
                     <Upload className="w-10 h-10 text-accent animate-bounce mb-2" />
                     <p className="text-xs font-bold text-white tracking-wide">
                         {t('media_pool.drop_files', 'Drop files to import into media pool')}

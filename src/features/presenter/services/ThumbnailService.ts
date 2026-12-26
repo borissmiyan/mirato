@@ -52,9 +52,9 @@ export class ThumbnailService {
                     if (blob) {
                         resolve(blob);
                     } else {
-                        canvas.toBlob(resolve, 'image/jpeg', 0.8);
+                        canvas.toBlob(resolve, 'image/jpeg', 0.88);
                     }
-                }, 'image/webp', 0.75);
+                }, 'image/webp', 0.88);
             });
         } catch (error) {
             console.error('Failed to generate thumbnail:', error);
@@ -93,9 +93,9 @@ export class ThumbnailService {
                     if (blob) {
                         resolve(blob);
                     } else {
-                        canvas.toBlob(resolve, 'image/jpeg', 0.8);
+                        canvas.toBlob(resolve, 'image/jpeg', 0.88);
                     }
-                }, 'image/webp', 0.75);
+                }, 'image/webp', 0.88);
             });
         } catch (error) {
             console.error('Failed to generate template thumbnail:', error);
@@ -219,9 +219,9 @@ export class ThumbnailService {
                     if (blob) {
                         resolve(blob);
                     } else {
-                        canvas.toBlob(resolve, 'image/jpeg', 0.8);
+                        canvas.toBlob(resolve, 'image/jpeg', 0.88);
                     }
-                }, 'image/webp', 0.75);
+                }, 'image/webp', 0.88);
             });
         } catch (error) {
             console.error('[ThumbnailService] Failed to generate slide thumbnail:', error);
@@ -321,10 +321,18 @@ export class ThumbnailService {
             missingAsset = true;
         }
 
-        // Apply per-layer adjustments (simplified for thumbnails)
+        // Apply per-layer vignette matching SlideBackground (transparent center -> dimmingColor edges)
         if (layer.adjustments?.dimmingOpacity && layer.adjustments.dimmingOpacity > 0) {
+            const cx = width / 2;
+            const cy = height / 2;
+            const outerR = Math.hypot(cx, cy);
+            const innerStop = Math.max(0, Math.min(0.95, (100 - (layer.adjustments.vignetteBlur ?? 50)) / 100));
+            const vig = ctx.createRadialGradient(cx, cy, 0, cx, cy, outerR);
+            vig.addColorStop(0, 'rgba(0,0,0,0)');
+            vig.addColorStop(innerStop, 'rgba(0,0,0,0)');
+            vig.addColorStop(1, layer.adjustments.dimmingColor || '#000000');
             ctx.globalAlpha = layer.adjustments.dimmingOpacity;
-            ctx.fillStyle = layer.adjustments.dimmingColor || '#000000';
+            ctx.fillStyle = vig;
             ctx.fillRect(0, 0, width, height);
         }
 
@@ -380,7 +388,7 @@ export class ThumbnailService {
     private static drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement | HTMLVideoElement, width: number, height: number) {
         const sourceWidth = img instanceof HTMLImageElement ? img.width : img.videoWidth;
         const sourceHeight = img instanceof HTMLImageElement ? img.height : img.videoHeight;
-        
+
         const imgRatio = sourceWidth / sourceHeight;
         const canvasRatio = width / height;
         let drawWidth, drawHeight, offsetX, offsetY;
@@ -448,7 +456,7 @@ export class ThumbnailService {
                             };
                             video.onseeked = onSeeked;
                         });
-                        
+
                         ctx.clearRect(0, 0, canvas.width, canvas.height);
                         this.drawCover(ctx, video, canvas.width, canvas.height);
                         sequence.push(canvas.toDataURL('image/jpeg', 0.6));

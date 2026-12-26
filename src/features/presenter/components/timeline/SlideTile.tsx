@@ -242,6 +242,8 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     const [bakedThumbUrl, setBakedThumbUrl] = React.useState<string | null>(() =>
         displaySlide && slideContentHash ? slideThumbnailCache.get(slide.id, slideContentHash) : null
     );
+    // Once a tile has mounted live SlideContentRenderer, never tear it down during fast scroll
+    const hasRenderedLiveRef = React.useRef(false);
 
     React.useEffect(() => {
         if (
@@ -362,26 +364,29 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
                                 </div>
                             )}
                         </div>
-                    ) : deferLiveRender && !isEffectivelyPreviewed ? (
+                    ) : deferLiveRender && !isEffectivelyPreviewed && !hasRenderedLiveRef.current ? (
                         <div className="w-[1920px] h-[1080px] bg-stone-900 flex items-center justify-center">
                             <span className="text-[180px] font-mono font-bold text-stone-600 tabular-nums">
                                 {index + 1}
                             </span>
                         </div>
-                    ) : (
-                        <SlideContentRenderer
-                            template={displayTemplate}
-                            block={displayBlock}
-                            variables={displaySlide.type === 'normal' ? (displaySlide as ICanvasSlide).content?.variables : undefined}
-                            lang={lang}
-                            isPreview={true}
-                            scale={1}
-                            backgroundOverride={displaySlide.type === 'normal' ? (displaySlide as ICanvasSlide).backgroundOverride : undefined}
-                            canvasItems={displaySlide.type === 'normal' ? (displaySlide as ICanvasSlide).content?.canvasItems : []}
-                            slide={displaySlide}
-                            slideId={displaySlide.id}
-                        />
-                    )
+                    ) : (() => {
+                        hasRenderedLiveRef.current = true;
+                        return (
+                            <SlideContentRenderer
+                                template={displayTemplate}
+                                block={displayBlock}
+                                variables={displaySlide.type === 'normal' ? (displaySlide as ICanvasSlide).content?.variables : undefined}
+                                lang={lang}
+                                isPreview={true}
+                                scale={1}
+                                backgroundOverride={displaySlide.type === 'normal' ? (displaySlide as ICanvasSlide).backgroundOverride : undefined}
+                                canvasItems={displaySlide.type === 'normal' ? (displaySlide as ICanvasSlide).content?.canvasItems : []}
+                                slide={displaySlide}
+                                slideId={displaySlide.id}
+                            />
+                        );
+                    })()
                 )}
             </div>
             <div className="absolute inset-x-0 top-0 h-8 bg-linear-to-b from-black/60 to-transparent z-10 pointer-events-none" />

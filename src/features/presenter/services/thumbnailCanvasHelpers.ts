@@ -38,7 +38,20 @@ export function stripThumbnailHtml(raw: string): string {
 }
 
 /**
+ * Applies CSS text-transform equivalent (`uppercase` / `lowercase` / `titlecase`).
+ */
+function applyTextCase(text: string, textCase?: string): string {
+    if (textCase === 'uppercase') return text.toUpperCase();
+    if (textCase === 'lowercase') return text.toLowerCase();
+    if (textCase === 'titlecase') {
+        return text.replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
+    }
+    return text;
+}
+
+/**
  * Renders a single canvas item (image, shape, text) onto a Canvas2D thumbnail context.
+ * Uses the exact same pivot-centered coordinate system as getCanvasItemStyle().
  */
 export async function renderThumbnailCanvasItem(
     ctx: CanvasRenderingContext2D,
@@ -47,13 +60,22 @@ export async function renderThumbnailCanvasItem(
     height: number,
     loadImage: (source: Blob | string) => Promise<HTMLImageElement | null>
 ): Promise<CanvasRenderResult> {
-    const px = (item.x / 100) * width;
-    const py = (item.y / 100) * height;
     const pw = (item.width / 100) * width;
     const ph = (item.height / 100) * height;
+    const pivotX = (item.pivotX ?? 50) / 100;
+    const pivotY = (item.pivotY ?? 50) / 100;
+    const originX = (item.x / 100) * width;
+    const originY = (item.y / 100) * height;
+    const px = originX - pivotX * pw;
+    const py = originY - pivotY * ph;
 
     ctx.save();
     ctx.globalAlpha = item.opacity ?? 1;
+    if (item.rotation) {
+        ctx.translate(originX, originY);
+        ctx.rotate((item.rotation * Math.PI) / 180);
+        ctx.translate(-originX, -originY);
+    }
 
     if (item.type === 'image') {
         const src = await resolveThumbnailImageSource(item.image?.id, item.image?.url);
@@ -91,24 +113,28 @@ export async function renderThumbnailCanvasItem(
     }
 
     if (item.type === 'text' && item.text?.content) {
-        const plain = stripThumbnailHtml(item.text.content);
-        if (!plain) {
+        const stripped = stripThumbnailHtml(item.text.content);
+        if (!stripped) {
             ctx.restore();
             return { rendered: false, missingAsset: false };
         }
+        const plain = applyTextCase(stripped, item.text.textCase);
         const scale = width / 1920;
-        const fontSize = Math.max(6, Math.round((item.text.fontSize || 48) * scale));
+        const fontSize = Math.max(5, (item.text.fontSize || 48) * scale);
         const weight = item.text.isBold ? '700' : String(item.text.fontWeight || '600');
+        const stylePrefix = item.text.isItalic ? 'italic ' : '';
         const textFill = item.text.textFills?.find((f) => f.visible !== false && f.type === 'color')?.color;
         ctx.fillStyle = textFill || item.text.color || '#ffffff';
-        ctx.font = `${weight} ${fontSize}px ${item.text.fontFamily || 'Inter'}, sans-serif`;
+        const family = item.text.fontFamily ? `"${item.text.fontFamily}", Inter, serif` : 'Inter, sans-serif';
+        ctx.font = `${stylePrefix}${weight} ${fontSize.toFixed(1)}px ${family}`;
         const align = item.text.alignHorizontal || item.text.textAlign || 'center';
         ctx.textAlign = align === 'left' ? 'left' : align === 'right' ? 'right' : 'center';
         ctx.textBaseline = 'top';
 
-        const maxW = Math.max(20, pw);
+        const maxW = Math.max(16, pw);
         const anchorX = align === 'left' ? px : align === 'right' ? px + pw : px + pw / 2;
-        const lineH = fontSize * 1.25;
+        const rawLh = typeof item.text.lineHeight === 'number' ? item.text.lineHeight : Number(item.text.lineHeight) || 1.25;
+        const lineH = fontSize * (rawLh > 4 ? rawLh / Math.max(1, item.text.fontSize || 48) : rawLh);
         const paragraphs = plain.split('\n');
         const lines: string[] = [];
         for (const para of paragraphs) {
@@ -126,7 +152,7 @@ export async function renderThumbnailCanvasItem(
             if (current) lines.push(current);
         }
 
-        const maxLines = Math.max(1, Math.floor(ph / lineH));
+        const maxLines = Math.max(1, Math.floor(ph / Math.max(1, lineH)));
         const drawLines = lines.slice(0, maxLines);
         const totalH = drawLines.length * lineH;
         const startY = item.text.alignVertical === 'bottom'

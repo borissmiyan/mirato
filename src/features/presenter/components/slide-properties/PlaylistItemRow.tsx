@@ -1,8 +1,8 @@
 // @harness-ignore: touch-target (desktop-only compact toolbar/panel control)
 import React from 'react';
 import { cn } from '@/core/utils/cn';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
+import type { IMediaItem } from '@/core/types';
 import { Music, Trash2, GripVertical, RefreshCw } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -17,8 +17,16 @@ interface IPlaylistItemRowProps {
 }
 
 export const PlaylistItemRow: React.FC<IPlaylistItemRowProps> = React.memo(({ id, index, onRemove, onReplace, t }) => {
-    const mediaItem = useLiveQuery(() => db.mediaPool.get(id), [id]);
+    const [mediaItem, setMediaItem] = React.useState<IMediaItem | undefined>(undefined);
     const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number } | null>(null);
+
+    React.useEffect(() => {
+        let cancelled = false;
+        db.mediaPool.get(id).then((item) => {
+            if (!cancelled) setMediaItem(item);
+        }).catch(() => {});
+        return () => { cancelled = true; };
+    }, [id]);
 
     const {
         attributes,

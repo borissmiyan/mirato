@@ -7,11 +7,12 @@ import { usePresentationStore } from '@/features/presenter/store/presentationSto
 import SlideContentRenderer from '../slide-editor/SlideContentRenderer';
 import SmartBadge from './SmartBadge';
 import { SlideTileOverlays } from './SlideTileOverlays';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
+import type { IHymnal } from '@/core/types';
 import { useIntersection } from '@/core/hooks/useIntersection';
 import { extractPosterFrame } from '@/core/utils/videoUtils';
 import { mediaCache } from '@/core/utils/mediaCache';
+import { computeSlideContentHash, slideThumbnailCache } from '@/features/presenter/services/slideThumbnailCache';
 import { BUILT_IN_HYMN_THEMES } from '@/features/hymns/services/hymnThemeConstants';
 import { materializeHymnPresentation, resolveHymnThemeFromList } from '@/features/hymns/services/hymnThemeMaterializer';
 import { getNestedPresentationFromMap } from './hooks/useExpandedPresentationsMap';
@@ -95,37 +96,55 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     const shouldFetch = isMaster && masterPresId && isVisible && !mappedPres;
 
     // Isolated lazy fetch for this specific master thumbnail (materializes library hymns per slide.id)
-    const liveNestedPres = useLiveQuery(
-        async () => {
-            if (!shouldFetch || cachedPres) return null;
-            const pres = await db.presentationFiles.get(masterPresId!);
-            if (!pres) return null;
+    const [liveNestedPres, setLiveNestedPres] = React.useState<IPresentationFile | null>(null);
 
-            if (pres.hymnalId || pres.metadata?.isHymnLibraryItem) {
-                const dbThemes = typeof db.hymnThemes?.toArray === 'function' ? await db.hymnThemes.toArray() : [];
-                const themes = dbThemes.length > 0 ? dbThemes : BUILT_IN_HYMN_THEMES;
-                const themeId = typeof slideHymnThemeId === 'string' ? slideHymnThemeId : (pres.metadata?.themeId as string | undefined);
-                const materialized = materializeHymnPresentation(pres, resolveHymnThemeFromList(themeId, themes));
-                setCachedNestedPresentation(slide.id, materialized);
-                return materialized;
+    React.useEffect(() => {
+        if (!shouldFetch || cachedPres || !masterPresId) return;
+        let cancelled = false;
+        (async () => {
+            try {
+                const pres = await db.presentationFiles.get(masterPresId);
+                if (cancelled || !pres) return;
+
+                if (pres.hymnalId || pres.metadata?.isHymnLibraryItem) {
+                    const dbThemes = typeof db.hymnThemes?.toArray === 'function' ? await db.hymnThemes.toArray() : [];
+                    if (cancelled) return;
+                    const themes = dbThemes.length > 0 ? dbThemes : BUILT_IN_HYMN_THEMES;
+                    const themeId = typeof slideHymnThemeId === 'string' ? slideHymnThemeId : (pres.metadata?.themeId as string | undefined);
+                    const materialized = materializeHymnPresentation(pres, resolveHymnThemeFromList(themeId, themes));
+                    setCachedNestedPresentation(slide.id, materialized);
+                    setLiveNestedPres(materialized);
+                    return;
+                }
+
+                setCachedNestedPresentation(masterPresId, pres);
+                setLiveNestedPres(pres);
+            } catch {
+                // Non-blocking fallback
             }
+        })();
+        return () => { cancelled = true; };
+    }, [shouldFetch, masterPresId, cachedPres, slide.id, slideHymnThemeId, setCachedNestedPresentation]);
 
-            setCachedNestedPresentation(masterPresId!, pres);
-            return pres;
-        },
-        [shouldFetch, masterPresId, cachedPres, slide.id, slideHymnThemeId]
-    );
-
-    // Resolve final presentation (Priority: 1. Props Map (for expanded), 2. Local Query, 3. Cache)
+    // Resolve final presentation (Priority: 1. Props Map (for expanded), 2. Local Fetch, 3. Cache)
     const nestedPres = mappedPres || liveNestedPres || cachedPres;
     const isHymnMaster = isMaster && Boolean(
         nestedPres?.hymnalId || nestedPres?.metadata?.isHymn || nestedPres?.metadata?.hymnOrder
     );
     const masterHymnalId = isHymnMaster ? (nestedPres?.hymnalId || (nestedPres?.metadata?.hymnalId as string | undefined)) : undefined;
-    const masterHymnal = useLiveQuery(
-        () => (masterHymnalId ? db.hymnals.get(masterHymnalId) : undefined),
-        [masterHymnalId]
-    );
+    const [masterHymnal, setMasterHymnal] = React.useState<IHymnal | undefined>(undefined);
+
+    React.useEffect(() => {
+        if (!masterHymnalId) {
+            setMasterHymnal(undefined);
+            return;
+        }
+        let cancelled = false;
+        db.hymnals.get(masterHymnalId).then((h) => {
+            if (!cancelled) setMasterHymnal(h);
+        }).catch(() => {});
+        return () => { cancelled = true; };
+    }, [masterHymnalId]);
 
     // Use current nested slide for preview if this master presentation is "active",
     // or fallback to the first slide if we just want a representative thumbnail.
@@ -202,13 +221,57 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     const currentPoster = posterFrame || extractedPoster;
 
     const isVideoSlide = displaySlide.type === 'video';
-    const mediaMetadata = useLiveQuery(async () => {
-        if (!isVideoSlide || !mediaId) return null;
-        const item = await db.mediaPool.get(mediaId);
-        if (item) return { name: item.name };
-        const bg = await db.backgrounds.get(mediaId);
-        if (bg) return { name: bg.name };
-        return null;
+    const [mediaMetadata, setMediaMetadata] = React.useState<{ name: string } | null>(null);
+
+    // 5-second idle static thumbnail cache: live DOM renders while editing; once settled for 5s,
+    // a static WebP snapshot is baked and reused as long as slide contentHash is unchanged.
+    const slideContentHash = React.useMemo(
+        () => (displaySlide && displaySlide.type === 'normal' ? computeSlideContentHash(displaySlide) : ''),
+        [displaySlide]
+    );
+    const [bakedThumbUrl, setBakedThumbUrl] = React.useState<string | null>(() =>
+        displaySlide && slideContentHash ? slideThumbnailCache.get(displaySlide.id, slideContentHash) : null
+    );
+
+    React.useEffect(() => {
+        if (!displaySlide || displaySlide.type !== 'normal' || displaySlide.thumbnailUrl || !isVisible || !slideContentHash) {
+            return;
+        }
+        const existing = slideThumbnailCache.get(displaySlide.id, slideContentHash);
+        if (existing) {
+            setBakedThumbUrl(existing);
+            return;
+        }
+        // Content changed: show live preview immediately, bake static snapshot 5s after edits settle
+        setBakedThumbUrl(null);
+        return slideThumbnailCache.scheduleBake(displaySlide, slideContentHash, (url) => {
+            setBakedThumbUrl(url);
+        });
+    }, [displaySlide, slideContentHash, isVisible]);
+
+    React.useEffect(() => {
+        if (!isVideoSlide || !mediaId) {
+            setMediaMetadata(null);
+            return;
+        }
+        let cancelled = false;
+        (async () => {
+            try {
+                const item = await db.mediaPool.get(mediaId);
+                if (cancelled) return;
+                if (item) {
+                    setMediaMetadata({ name: item.name });
+                    return;
+                }
+                const bg = await db.backgrounds.get(mediaId);
+                if (!cancelled) {
+                    setMediaMetadata(bg ? { name: bg.name } : null);
+                }
+            } catch {
+                // Non-blocking fallback
+            }
+        })();
+        return () => { cancelled = true; };
     }, [isVideoSlide, mediaId]);
 
     return (
@@ -249,12 +312,13 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
                 style={{ transform: `scale(${128 / 1920})` }}
             >
                 {displaySlide && (
-                    displaySlide.thumbnailUrl && !isEffectivelyPreviewed ? (
+                    (displaySlide.thumbnailUrl || bakedThumbUrl) && !isEffectivelyPreviewed ? (
                         <img
-                            src={displaySlide.thumbnailUrl}
+                            src={displaySlide.thumbnailUrl || bakedThumbUrl || ''}
                             className="w-full h-full object-cover"
                             alt=""
                             loading="lazy"
+                            decoding="async"
                         />
                     ) : displaySlide.type === 'video' ? (
                         <div className="w-full h-full bg-stone-950 flex items-center justify-center relative">

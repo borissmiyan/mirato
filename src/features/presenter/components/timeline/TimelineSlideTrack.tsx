@@ -1,8 +1,8 @@
 import React from 'react';
 import type { DragStartEvent, DragOverEvent, DragEndEvent } from '@dnd-kit/core';
-import { 
-    SortableContext, 
-    horizontalListSortingStrategy 
+import {
+    SortableContext,
+    horizontalListSortingStrategy
 } from '@dnd-kit/sortable';
 import { ISlide, IBlock, ITemplate, IPresentationFile, IMediaItem } from '@/core/types';
 import { TimelineDroppableZone } from './TimelineDroppableZone';
@@ -12,6 +12,10 @@ import { TimelineItem } from './hooks/useTimelineLayout';
 import TrackContainer, { TrackContainerHandle } from './TrackContainer';
 import { getHorizontalTransform } from './utils/horizontalCollisionDetection';
 import { cn } from '@/core/utils/cn';
+import { isLowPerformanceMode } from '@/core/utils/performanceMode';
+
+const VIRTUALIZE_THRESHOLD = 24;
+const VIRTUAL_OVERSCAN_PX = 640;
 
 const EMPTY_PRESENTATIONS_MAP = new Map<string, IPresentationFile>();
 
@@ -138,6 +142,53 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
 
     const sortableIds = React.useMemo(() => localSlides.map(s => s.id), [localSlides]);
 
+    // Horizontal viewport windowing for large timelines (keeps @dnd-kit & audio lane alignment exact)
+    const [viewportWindow, setViewportWindow] = React.useState<{ left: number; width: number }>({
+        left: 0,
+        width: 1600,
+    });
+
+    React.useEffect(() => {
+        const scrollEl = trackRef.current?.getScrollElement?.();
+        if (!scrollEl) return;
+
+        let rafId = 0;
+        const updateWindow = () => {
+            rafId = 0;
+            const nextLeft = scrollEl.scrollLeft;
+            const nextWidth = scrollEl.clientWidth || 1600;
+            setViewportWindow((prev) =>
+                Math.abs(prev.left - nextLeft) < 48 && Math.abs(prev.width - nextWidth) < 48
+                    ? prev
+                    : { left: nextLeft, width: nextWidth }
+            );
+        };
+        const scheduleUpdate = () => {
+            if (!rafId) rafId = window.requestAnimationFrame(updateWindow);
+        };
+
+        updateWindow();
+        scrollEl.addEventListener('scroll', scheduleUpdate, { passive: true });
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleUpdate) : null;
+        ro?.observe(scrollEl);
+
+        return () => {
+            if (rafId) window.cancelAnimationFrame(rafId);
+            scrollEl.removeEventListener('scroll', scheduleUpdate);
+            ro?.disconnect();
+        };
+    }, [trackRef, localSlides.length]);
+
+    const itemLayoutById = React.useMemo(() => {
+        const map = new Map<string, { x: number; width: number }>();
+        for (const item of visualTimeline) {
+            if (item.id && !map.has(item.id)) {
+                map.set(item.id, { x: item.x, width: item.width });
+            }
+        }
+        return map;
+    }, [visualTimeline]);
+
     const slidesContainerRef = React.useRef<HTMLDivElement>(null);
     const prevPositionsRef = React.useRef<Map<string, number>>(new Map());
     const prevExpandedCountRef = React.useRef<number>(localSlides.filter(s => s.isExpanded).length);
@@ -175,8 +226,8 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
         const justExpandedNested = currentExpandedCount > prevExpandedCountRef.current;
         prevExpandedCountRef.current = currentExpandedCount;
 
-        const prefersReducedMotion = typeof window !== 'undefined' && 
-            window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        const prefersReducedMotion = isLowPerformanceMode() || (typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
         // Skip FLIP fly-over when expanding a nested presentation/hymn so following expanded blocks
         // never fly across the newly unfolded nested slides; keep smooth FLIP for collapse, drag, add/remove.
@@ -252,22 +303,22 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
             <TrackContainer ref={trackRef} onUserScroll={onUserScroll}>
                 <div className="flex flex-col h-full min-w-full">
                     {/* Lane 1: Slides */}
-                    <div 
+                    <div
                         className={cn(
                             "flex items-center px-4 min-w-full relative",
                             audioTrack ? "flex-1 min-h-0 py-2" : "h-[104px] pt-4 pb-4"
                         )}
                         onClick={handleTrackClick}
                     >
-                        <TimelineDroppableZone 
+                        <TimelineDroppableZone
                             disabled={!!dragActiveId && dragActiveId !== 'presentation-item-drag'}
-                            onAddSlide={handleAddSlide} 
-                            onAddPresentation={handleAddPresentation} 
+                            onAddSlide={handleAddSlide}
+                            onAddPresentation={handleAddPresentation}
                             onAddMediaSlides={onAddMediaSlides}
                             visualTimeline={visualTimeline}
                             onNativeDragOver={setNativeDropIndex}
                         />
-                        
+
                         <div ref={slidesContainerRef} className="flex items-center gap-3 relative z-10">
                             <SortableContext
                                 items={sortableIds}
@@ -280,6 +331,34 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
                                     const isThisLive = liveSlideId === slide.id;
                                     const isThisNavParent = navigationParentSlideId === slide.id;
                                     const needsExpandedState = Boolean(slide.isExpanded || isThisNavParent);
+
+                                    // Virtualize offscreen slide cards on large timelines while preserving exact layout width
+                                    if (
+                                        localSlides.length >= VIRTUALIZE_THRESHOLD &&
+                                        !isThisSelected &&
+                                        !isThisPreview &&
+                                        !isThisLive &&
+                                        !needsExpandedState &&
+                                        dragActiveId !== slide.id
+                                    ) {
+                                        const layout = itemLayoutById.get(slide.id);
+                                        if (layout) {
+                                            const minX = viewportWindow.left - VIRTUAL_OVERSCAN_PX;
+                                            const maxX = viewportWindow.left + viewportWindow.width + VIRTUAL_OVERSCAN_PX;
+                                            if (layout.x + layout.width < minX || layout.x > maxX) {
+                                                return (
+                                                    <div
+                                                        key={slide.id}
+                                                        data-slide-block-id={slide.id}
+                                                        data-slide-id={slide.id}
+                                                        style={{ width: layout.width, height: 72, flexShrink: 0 }}
+                                                        aria-hidden="true"
+                                                    />
+                                                );
+                                            }
+                                        }
+                                    }
+
                                     return (
                                         <SortableSlideBlock
                                             key={slide.id}
@@ -310,7 +389,7 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
                                     );
                                 })}
                             </SortableContext>
-                            
+
                             {/* DragOverlay is now in SlideTimeline */}
                             {children}
                         </div>

@@ -4,6 +4,7 @@ import { cn } from '@/core/utils/cn';
 import { IMediaItem, MediaType } from '@/core/types';
 import { useMediaUrl } from '@/core/hooks/useMediaUrl';
 import { useTranslation } from 'react-i18next';
+import { isLowPerformanceMode } from '@/core/utils/performanceMode';
 
 export const THUMB_BG = "bg-stone-900";
 export const CARD_BG = "bg-stone-700/40 hover:bg-stone-700/60";
@@ -112,8 +113,8 @@ export const MediaItemCard: React.FC<MediaItemCardProps> = React.memo(({
         {item.type === 'video' && !item.isMissing && (
           <>
             {item.thumbnailUrl ? (
-              <img src={item.thumbnailUrl} alt="" className="w-full h-full object-cover pointer-events-none" />
-            ) : displayUrl ? (
+              <img src={item.thumbnailUrl} alt="" decoding="async" className="w-full h-full object-cover pointer-events-none" />
+            ) : displayUrl && !isLowPerformanceMode() ? (
               <video
                 src={`${displayUrl}#t=0.5`}
                 preload="metadata"
@@ -147,7 +148,7 @@ export const MediaItemCard: React.FC<MediaItemCardProps> = React.memo(({
         )}
 
         {item.isMissing && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-950/40 backdrop-blur-[1px]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-950/90">
             <AlertCircle className="w-8 h-8 text-red-500/50 mb-1" />
             <span className="text-[9px] uppercase tracking-wider font-bold text-red-500/80">
               {t('file_missing')}

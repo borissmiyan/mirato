@@ -12,6 +12,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
 import { applyProjectorVideoCommand, attachVideoHeartbeat } from './videoSlideHelpers';
 import { VideoPreviewControlsOverlay } from './VideoPreviewControlsOverlay';
+import { isLowPerformanceMode } from '@/core/utils/performanceMode';
 
 interface VideoSlideRendererProps {
   slideId: string;
@@ -241,6 +242,26 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
     );
   }
 
+  if (isRemote) {
+    return (
+      <div className="relative w-full h-full bg-black flex items-center justify-center overflow-hidden">
+        {settings.posterFrame ? (
+          <img
+            src={settings.posterFrame}
+            alt=""
+            decoding="async"
+            className={cn('w-full h-full', settings.scaling === 'contain' ? 'object-contain' : 'object-cover')}
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-3 text-stone-400">
+            <Play className="w-16 h-16" />
+            {mediaMetadata?.name && <p className="text-sm font-medium">{mediaMetadata.name}</p>}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className="relative w-full h-full bg-black group/video overflow-hidden pointer-events-auto"
@@ -253,7 +274,7 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
         data-preview-slide-id={slideId}
         className={cn('w-full h-full', settings.scaling === 'contain' ? 'object-contain' : 'object-cover')}
         playsInline
-        preload="auto"
+        preload={isPreview && isLowPerformanceMode() ? 'metadata' : 'auto'}
         onClick={() => isPreview && !isRemote && actions.togglePlayPause()}
         style={{ cursor: isPreview && !isRemote ? 'pointer' : 'default' }}
       />
@@ -306,7 +327,7 @@ const VideoSlideRenderer: React.FC<VideoSlideRendererProps> = ({
 
       {isPreview && (isRemote || (!isPlaying && !showControls)) && videoUrl && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 animate-in fade-in duration-500">
-          <div className="w-40 h-40 rounded-3xl bg-stone-900/40 backdrop-blur-2xl border border-white/10 ring-1 ring-white/5 flex items-center justify-center shadow-2xl">
+          <div className="w-40 h-40 rounded-3xl bg-stone-900/40 border border-white/10 ring-1 ring-white/5 flex items-center justify-center shadow-2xl">
             <Play className="w-16 h-16 text-accent ml-2" />
           </div>
         </div>

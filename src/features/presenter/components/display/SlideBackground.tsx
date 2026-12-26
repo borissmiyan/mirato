@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { IStyleLayer, BackgroundSettings, IBackgroundEntry } from '@/core/types';
+import { IStyleLayer, BackgroundSettings } from '@/core/types';
 import { cn } from '@/core/utils/cn';
 import { db } from '@/core/db';
 import { ensureLayers } from '@/core/utils/styleMigration';
 import { mediaCache } from '@/core/utils/mediaCache';
 import { isOpaqueNormalLayer } from '@/core/utils/blendEngine';
+import { useAtomValue } from 'jotai';
+import { canvasResolutionAtom } from '@/core/store/uiAtoms';
 
 interface SlideBackgroundProps {
     background: IStyleLayer[] | BackgroundSettings | undefined;
@@ -18,7 +20,7 @@ export const SlideBackground: React.FC<SlideBackgroundProps> = ({ background, cl
     const visibleLayers = layers;
 
     return (
-        <div 
+        <div
             className={cn("absolute inset-0 pointer-events-none overflow-hidden", className)}
             style={{ isolation: 'isolate' }}
         >
@@ -35,34 +37,18 @@ export const SlideBackground: React.FC<SlideBackgroundProps> = ({ background, cl
     );
 };
 
-import { useLiveQuery } from 'dexie-react-hooks';
-import { useAtomValue } from 'jotai';
-import { canvasResolutionAtom } from '@/core/store/uiAtoms';
-
 const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: boolean }> = ({ layer, zIndex, isPreview = false }) => {
     const [dbUrl, setDbUrl] = useState<string | null>(null);
     const canvasResolution = useAtomValue(canvasResolutionAtom);
-    
+
     const mediaId = layer.type === 'image' ? layer.image?.id : layer.video?.id;
     const isFromDb = layer.type === 'image' ? layer.image?.isFromDb : layer.video?.isFromDb;
 
-    const isRemote = !window.electron?.ipcRenderer;
-
-    // Use live query to reactively wait for the media to appear in DB
-    const bgEntry = useLiveQuery(
-        async () => {
-            if (isRemote || !isFromDb || !mediaId) return null;
-            return (await db.backgrounds.get(mediaId)) || (await db.mediaPool.get(mediaId));
-        },
-        [mediaId, isFromDb, isRemote]
-    );
-
-    const hasBgEntry = !!bgEntry;
     useEffect(() => {
         let isMounted = true;
         const updateUrl = async () => {
             if (isFromDb && mediaId) {
-                // getBackgroundUrl will fetch from DB and put in cache if missing
+                // getBackgroundUrl fetches from cache or Dexie/mediaPool without per-layer live subscriptions
                 const url = await mediaCache.getBackgroundUrl(mediaId, {
                     resolution: isPreview ? canvasResolution : 'full',
                     isProjector: !isPreview,
@@ -78,7 +64,7 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
         return () => {
             isMounted = false;
         };
-    }, [mediaId, isFromDb, hasBgEntry, isPreview, canvasResolution, layer.type]);
+    }, [mediaId, isFromDb, isPreview, canvasResolution, layer.type]);
 
     if (layer.visible === false) return null;
 
@@ -121,21 +107,21 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
     const renderLayerContent = () => {
         const isFromDb = layer.type === 'image' ? layer.image?.isFromDb : layer.video?.isFromDb;
         const persistentUrl = (layer.type === 'image' ? layer.image?.url : layer.video?.url) || '';
-        
+
         // If the media is from DB, we ONLY want to use the dbUrl (blob created from the DB blob).
         // On the Remote Controller (browser), dbUrl will be null because the local DB is empty.
         // We fallback to the persistentUrl if it's already been proxied (doesn't start with blob:)
         const isRemote = !window.electron?.ipcRenderer;
-        
+
         // Helper to check if a string is a valid URL and not just a raw hash ID
         const isValidUrl = (url: string) => {
             if (!url) return false;
-            return url.startsWith('http://') || 
-                   url.startsWith('https://') || 
-                   url.startsWith('blob:') || 
-                   url.startsWith('data:') || 
-                   url.startsWith('file:') ||
-                   url.startsWith('local-resource:');
+            return url.startsWith('http://') ||
+                url.startsWith('https://') ||
+                url.startsWith('blob:') ||
+                url.startsWith('data:') ||
+                url.startsWith('file:') ||
+                url.startsWith('local-resource:');
         };
 
         let displayUrl: string | null = null;
@@ -152,7 +138,7 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
             const tokenQuery = remoteToken ? `?token=${encodeURIComponent(remoteToken)}` : '';
             displayUrl = `${host}/media/${mediaId}${tokenQuery}`;
         }
-        
+
         switch (layer.type) {
             case 'color':
                 return <div className="w-full h-full" style={{ backgroundColor: layer.color }} />;
@@ -179,10 +165,10 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
                                 const directUrl = mediaCache.put(mediaId, entry.data);
                                 setDbUrl(directUrl);
                             }
-                        }).catch(() => {});
+                        }).catch(() => { });
                     }
                 };
-                
+
                 if (crop) {
                     return (
                         <div className="absolute inset-0 overflow-hidden">
@@ -240,14 +226,23 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
                     );
                 }
                 if (!displayUrl) return null;
+                // Strictly decode video backgrounds only on Projector output (never in controller previews or mobile remote)
+                const isRemoteClient = typeof window !== 'undefined' && !window.electron?.ipcRenderer;
+                if (isPreview || isRemoteClient) {
+                    return (
+                        <div className="w-full h-full bg-stone-900 flex items-center justify-center">
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500">VIDEO</span>
+                        </div>
+                    );
+                }
                 return (
                     <video
                         src={displayUrl}
-                        autoPlay={!isPreview}
+                        autoPlay
                         playsInline
-                        preload={isPreview ? "metadata" : "auto"}
-                        muted={isPreview ? true : (layer.video?.isMuted ?? layer.media?.isMuted)}
-                        loop={!isPreview && (layer.video?.isLooping ?? layer.media?.isLooping)}
+                        preload="auto"
+                        muted={layer.video?.isMuted ?? layer.media?.isMuted}
+                        loop={layer.video?.isLooping ?? layer.media?.isLooping}
                         className={cn(
                             "w-full h-full transition-all duration-500",
                             layer.media?.framing === 'fit' ? "object-contain" : (layer.media?.framing === 'stretch' ? "object-fill" : "object-cover")
@@ -256,7 +251,7 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
                             transform: `scale(${layer.media?.scale || 1})`
                         }}
                         ref={(el) => {
-                            if (el && layer.media?.speed && !isPreview) {
+                            if (el && layer.media?.speed) {
                                 el.playbackRate = layer.media.speed;
                             }
                         }}
@@ -290,7 +285,7 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
 
             {/* Case 'noise' Layer rendering */}
             {layer.type === 'noise' && (
-                <div 
+                <div
                     className="absolute inset-0 opacity-20 contrast-150 brightness-150 pointer-events-none"
                     style={{
                         backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
@@ -299,20 +294,20 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
                     }}
                 />
             )}
-            
+
             {/* Per-layer Noise Overlay */}
             {layer.adjustments?.noise !== undefined && layer.adjustments.noise > 0 && (() => {
                 const scale = Math.max(0.1, (layer.adjustments.noiseScale ?? 65) / 100);
                 const soft = layer.adjustments.noiseSoftness ? (layer.adjustments.noiseSoftness / 100) * 3 : 0;
-                
+
                 // Construct a static optimized SVG with embedded values, URL-escaped for data URI usage.
                 const svgString = `<svg viewBox="0 0 250 250" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="${scale}" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/>${soft > 0 ? `<feGaussianBlur stdDeviation="${soft}"/>` : ''}</filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
                 const encodedSvg = encodeURIComponent(svgString);
 
                 return (
-                    <div 
+                    <div
                         className="absolute inset-0 pointer-events-none mix-blend-overlay z-50"
-                        style={{ 
+                        style={{
                             opacity: layer.adjustments.noise / 100,
                             backgroundImage: `url("data:image/svg+xml,${encodedSvg}")`,
                             backgroundSize: '250px 250px',

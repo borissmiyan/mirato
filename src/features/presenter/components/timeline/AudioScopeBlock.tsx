@@ -1,11 +1,10 @@
 import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/core/utils/cn';
-import { IAudioScope, ICanvasSlide, HymnalAudioVariant } from '@/core/types';
+import { IAudioScope, ICanvasSlide, HymnalAudioVariant, IMediaItem } from '@/core/types';
 import { Music, Mic, Trash2, ArrowRightLeft, Copy, Layers } from 'lucide-react';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { usePresenterStore } from '@/features/presenter/store/presenterStore';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/core/db';
 import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
 import { gainToDb, dbToGain } from '@/core/utils/audioUtils';
@@ -110,16 +109,31 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
         hymnAudioInfo && (availableVariants === null || availableVariants[targetVariant])
     );
 
-    // ─── Data fetch ────────────────────────────────────────────────────────
-    const mediaItem = useLiveQuery(
-        async () => {
-            if (!scope.fileId) return null;
-            const byId = await db.mediaPool.get(scope.fileId);
-            if (byId) return byId;
-            return db.mediaPool.where('path').equals(scope.fileId).first();
-        },
-        [scope.fileId]
-    );
+    // ─── Data fetch (one-shot to avoid N*table-write subscriptions per audio clip) ──
+    const [mediaItem, setMediaItem] = useState<IMediaItem | null>(null);
+
+    useEffect(() => {
+        if (!scope.fileId) {
+            setMediaItem(null);
+            return;
+        }
+        let cancelled = false;
+        (async () => {
+            try {
+                const byId = await db.mediaPool.get(scope.fileId);
+                if (cancelled) return;
+                if (byId) {
+                    setMediaItem(byId);
+                    return;
+                }
+                const byPath = await db.mediaPool.where('path').equals(scope.fileId).first();
+                if (!cancelled) setMediaItem(byPath ?? null);
+            } catch {
+                // Non-blocking fallback
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [scope.fileId]);
 
     // ─── Metadata Auto-Repair ──────────────────────────────────────────────
     useEffect(() => {
@@ -211,14 +225,26 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
         return visualTimeline[nextSlideIdx]?.slide?.id ?? null;
     }, [endIdx, visualTimeline]);
 
-    const nextDbScopeCount = useLiveQuery(
-        async () => {
-            if (!nextSlideId) return 0;
-            const scopes = await db.audioScopes.where('startSlideId').equals(nextSlideId).toArray();
-            return scopes.filter(scp => scp.presentationId === scope.presentationId).length;
-        },
-        [nextSlideId, scope.presentationId]
-    );
+    const [nextDbScopeCount, setNextDbScopeCount] = useState<number>(0);
+
+    useEffect(() => {
+        if (!nextSlideId) {
+            setNextDbScopeCount(0);
+            return;
+        }
+        let cancelled = false;
+        db.audioScopes
+            .where('startSlideId')
+            .equals(nextSlideId)
+            .toArray()
+            .then((scopes) => {
+                if (!cancelled) {
+                    setNextDbScopeCount(scopes.filter(scp => scp.presentationId === scope.presentationId).length);
+                }
+            })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, [nextSlideId, scope.presentationId]);
 
     const hasNextScope = useMemo(() => {
         if ((nextDbScopeCount ?? 0) > 0) return true;

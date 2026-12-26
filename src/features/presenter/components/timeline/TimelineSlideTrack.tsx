@@ -151,17 +151,19 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
         [viewportWindow.left, viewportWindow.width, viewportWindow.direction]
     );
 
-    // Idle background thumbnail pre-baking for large timelines (paused during fast scroll & drag)
+    // Idle background thumbnail pre-baking radiating from the current viewport (paused during fast scroll & drag)
+    const approximateViewportIndex = Math.max(0, Math.floor(viewportWindow.left / 140));
     React.useEffect(() => {
         if (localSlides.length < VIRTUALIZE_THRESHOLD || viewportWindow.isFastScrolling || dragActiveId) {
             return;
         }
         const lowPerf = isLowPerformanceMode();
         return slideThumbnailCache.prewarmIdle(localSlides, {
-            maxCount: lowPerf ? 36 : 72,
-            stepDelayMs: lowPerf ? 320 : 120,
+            maxCount: lowPerf ? 96 : 180,
+            stepDelayMs: lowPerf ? 260 : 100,
+            startIndex: approximateViewportIndex,
         });
-    }, [localSlides, activePresentationId, viewportWindow.isFastScrolling, dragActiveId]);
+    }, [localSlides, activePresentationId, viewportWindow.isFastScrolling, dragActiveId, approximateViewportIndex]);
 
     const itemLayoutById = React.useMemo(() => {
         const map = new Map<string, { x: number; width: number }>();

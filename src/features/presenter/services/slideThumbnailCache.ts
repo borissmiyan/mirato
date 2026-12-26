@@ -2,7 +2,8 @@ import { ISlide, ICanvasSlide, IVideoSlide } from '@/core/types';
 import { ThumbnailService } from './ThumbnailService';
 
 export const THUMBNAIL_BAKE_DELAY_MS = 5000;
-const MAX_CACHE_ENTRIES = 160;
+export const INITIAL_THUMBNAIL_BAKE_DELAY_MS = 350;
+const MAX_CACHE_ENTRIES = 240;
 
 interface CachedThumbEntry {
     hash: string;
@@ -106,35 +107,36 @@ class SlideThumbnailCache {
         slide: ISlide,
         contentHash: string,
         onReady: (url: string) => void,
-        delayMs = THUMBNAIL_BAKE_DELAY_MS
+        delayMs = THUMBNAIL_BAKE_DELAY_MS,
+        cacheKey: string = slide.id
     ): () => void {
-        const cached = this.get(slide.id, contentHash);
+        const cached = this.get(cacheKey, contentHash);
         if (cached) {
             onReady(cached);
             return () => {};
         }
 
-        this.cancelBake(slide.id);
+        this.cancelBake(cacheKey);
 
         let cancelled = false;
         const timer = setTimeout(async () => {
-            this.pendingTimers.delete(slide.id);
+            this.pendingTimers.delete(cacheKey);
             if (cancelled) return;
             try {
                 const blob = await ThumbnailService.generateForSlide(slide, 256, 144);
                 if (cancelled || !blob) return;
-                const url = this.set(slide.id, contentHash, blob);
+                const url = this.set(cacheKey, contentHash, blob);
                 onReady(url);
             } catch {
                 // Fallback to live SlideContentRenderer
             }
         }, delayMs);
 
-        this.pendingTimers.set(slide.id, timer);
+        this.pendingTimers.set(cacheKey, timer);
 
         return () => {
             cancelled = true;
-            this.cancelBake(slide.id);
+            this.cancelBake(cacheKey);
         };
     }
 
@@ -153,10 +155,21 @@ class SlideThumbnailCache {
      */
     prewarmIdle(
         slides: ISlide[],
-        options: { maxCount?: number; stepDelayMs?: number } = {}
+        options: { maxCount?: number; stepDelayMs?: number; startIndex?: number } = {}
     ): () => void {
-        const maxCount = options.maxCount ?? 48;
+        const maxCount = options.maxCount ?? 120;
         const stepDelayMs = options.stepDelayMs ?? 120;
+        const clampedStart = Math.max(0, Math.min(slides.length - 1, options.startIndex ?? 0));
+        // Build spiral order radiating outward from the current viewport index
+        const order: number[] = [];
+        if (slides.length > 0) {
+            order.push(clampedStart);
+            for (let offset = 1; order.length < slides.length; offset++) {
+                if (clampedStart + offset < slides.length) order.push(clampedStart + offset);
+                if (clampedStart - offset >= 0) order.push(clampedStart - offset);
+            }
+        }
+
         let cancelled = false;
         let idleId: number | null = null;
         let timerId: ReturnType<typeof setTimeout> | null = null;
@@ -167,7 +180,7 @@ class SlideThumbnailCache {
         const hasRic = typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function';
 
         const scheduleNext = () => {
-            if (cancelled || bakedCount >= maxCount || cursor >= slides.length) return;
+            if (cancelled || bakedCount >= maxCount || cursor >= order.length) return;
             timerId = setTimeout(() => {
                 timerId = null;
                 if (cancelled) return;
@@ -184,8 +197,9 @@ class SlideThumbnailCache {
 
         const runStep = async () => {
             if (cancelled || bakedCount >= maxCount) return;
-            while (cursor < slides.length) {
-                const slide = slides[cursor++];
+            while (cursor < order.length) {
+                const idx = order[cursor++];
+                const slide = idx !== undefined ? slides[idx] : undefined;
                 if (!slide || slide.type !== 'normal' || slide.thumbnailUrl || failedIds.has(slide.id)) {
                     continue;
                 }

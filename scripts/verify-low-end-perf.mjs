@@ -173,7 +173,36 @@ export function runLowEndPerfGate(targetRoot = ROOT, options = {}) {
 
     const slideTile = readRel(targetRoot, 'src/features/presenter/components/timeline/SlideTile.tsx');
     if (slideTile && (!slideTile.includes('slideThumbnailCache') || !slideTile.includes('computeSlideContentHash'))) {
-        add('TIMELINE_VIRTUALIZATION_AND_CACHE_GATE', 'src/features/presenter/components/timeline/SlideTile.tsx', 'SlideTile обязан использовать 5-секундный кэш статичных превью (slideThumbnailCache + computeSlideContentHash).');
+        add('TIMELINE_VIRTUALIZATION_AND_CACHE_GATE', 'src/features/presenter/components/timeline/SlideTile.tsx', 'SlideTile обязан использовать кэш статичных превью (slideThumbnailCache + computeSlideContentHash).');
+    }
+
+    // 6. TIMELINE_CACHE_KEY_CONTRACT_GATE — writer (SlideTile) & reader (VirtualizedSlidePlaceholder)
+    // must both key slideThumbnailCache strictly by timeline card `slide.id` (never `displaySlide.id`,
+    // which diverges on master/nested hymn slides and breaks placeholder cache hits).
+    if (slideTile && /slideThumbnailCache\.(?:get|peek|set)\(\s*displaySlide\.id\b/.test(slideTile)) {
+        add(
+            'TIMELINE_CACHE_KEY_CONTRACT_GATE',
+            'src/features/presenter/components/timeline/SlideTile.tsx',
+            'SlideTile обязан индексировать slideThumbnailCache по slide.id (ID карточки таймлайна), а не по displaySlide.id — иначе у мастер-слайдов (гимнов/вложенных презентаций) ключи расходятся с VirtualizedSlidePlaceholder.'
+        );
+    }
+
+    const placeholder = readRel(targetRoot, 'src/features/presenter/components/timeline/VirtualizedSlidePlaceholder.tsx');
+    if (placeholder) {
+        if (!placeholder.includes('slideThumbnailCache.peek(slide.id)')) {
+            add(
+                'TIMELINE_CACHE_KEY_CONTRACT_GATE',
+                'src/features/presenter/components/timeline/VirtualizedSlidePlaceholder.tsx',
+                'VirtualizedSlidePlaceholder обязан читать кэш миниатюр строго по slideThumbnailCache.peek(slide.id).'
+            );
+        }
+        if (!placeholder.includes('posterFrame')) {
+            add(
+                'TIMELINE_CACHE_KEY_CONTRACT_GATE',
+                'src/features/presenter/components/timeline/VirtualizedSlidePlaceholder.tsx',
+                'VirtualizedSlidePlaceholder обязан отображать videoSettings.posterFrame для видео-слайдов, чтобы они не мигали пустой заглушкой.'
+            );
+        }
     }
 
     return { ok: violations.length === 0, violations, liveQueryTotal };

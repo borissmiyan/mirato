@@ -1,5 +1,5 @@
 import React from 'react';
-import { ISlide } from '@/core/types';
+import { ISlide, IVideoSlide } from '@/core/types';
 import { slideThumbnailCache } from '@/features/presenter/services/slideThumbnailCache';
 
 export interface VirtualizedSlidePlaceholderProps {
@@ -11,15 +11,16 @@ export interface VirtualizedSlidePlaceholderProps {
 /**
  * Lightweight matte card shell rendered for offscreen virtualized timeline slots.
  * Keeps zero @dnd-kit hooks, zero IntersectionObservers, and zero 1920x1080 DOM trees,
- * while displaying either a cached static WebP thumbnail or a solid matte card shell
- * so fast scrolling never exposes an empty blank timeline gap.
+ * while displaying either a cached static WebP thumbnail (keyed by slide.id), a video
+ * posterFrame, or a solid matte card shell so fast scrolling never exposes blank gaps.
  */
 export const VirtualizedSlidePlaceholder = React.memo<VirtualizedSlidePlaceholderProps>(({
     slide,
     index,
     width,
 }) => {
-    const thumbUrl = slide.thumbnailUrl || slideThumbnailCache.peek(slide.id);
+    const videoPoster = slide.type === 'video' ? (slide as IVideoSlide).videoSettings?.posterFrame : undefined;
+    const thumbUrl = slide.thumbnailUrl || videoPoster || slideThumbnailCache.peek(slide.id);
 
     return (
         <div

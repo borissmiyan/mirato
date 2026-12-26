@@ -3,8 +3,8 @@ import React from 'react';
 export const LEADING_OVERSCAN_PX = 1500;
 export const TRAILING_OVERSCAN_PX = 500;
 export const SYMMETRIC_OVERSCAN_PX = 1000;
-export const FAST_SCROLL_DELTA_PX = 120;
-export const SCROLL_SETTLE_MS = 120;
+export const FAST_SCROLL_DELTA_PX = 240;
+export const SCROLL_SETTLE_MS = 100;
 
 export type ScrollDirection = -1 | 0 | 1;
 

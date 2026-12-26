@@ -12,7 +12,12 @@ import type { IHymnal } from '@/core/types';
 import { useIntersection } from '@/core/hooks/useIntersection';
 import { extractPosterFrame } from '@/core/utils/videoUtils';
 import { mediaCache } from '@/core/utils/mediaCache';
-import { computeSlideContentHash, slideThumbnailCache } from '@/features/presenter/services/slideThumbnailCache';
+import {
+    computeSlideContentHash,
+    INITIAL_THUMBNAIL_BAKE_DELAY_MS,
+    slideThumbnailCache,
+    THUMBNAIL_BAKE_DELAY_MS,
+} from '@/features/presenter/services/slideThumbnailCache';
 import { BUILT_IN_HYMN_THEMES } from '@/features/hymns/services/hymnThemeConstants';
 import { materializeHymnPresentation, resolveHymnThemeFromList } from '@/features/hymns/services/hymnThemeMaterializer';
 import { getNestedPresentationFromMap } from './hooks/useExpandedPresentationsMap';
@@ -226,31 +231,38 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     const isVideoSlide = displaySlide.type === 'video';
     const [mediaMetadata, setMediaMetadata] = React.useState<{ name: string } | null>(null);
 
-    // 5-second idle static thumbnail cache: live DOM renders while editing; once settled for 5s,
-    // a static WebP snapshot is baked and reused as long as slide contentHash is unchanged.
+    // Static thumbnail cache keyed strictly by timeline card slide.id (matches VirtualizedSlidePlaceholder):
+    // - First-time bake of an unchanged slide settles quickly (~350ms) so scrolling away never misses cache.
+    // - Active content edits debounce for 5000ms while live DOM renders in real time.
     const slideContentHash = React.useMemo(
         () => (displaySlide && displaySlide.type === 'normal' ? computeSlideContentHash(displaySlide) : ''),
         [displaySlide]
     );
+    const prevContentHashRef = React.useRef<string>(slideContentHash);
     const [bakedThumbUrl, setBakedThumbUrl] = React.useState<string | null>(() =>
-        displaySlide && slideContentHash ? slideThumbnailCache.get(displaySlide.id, slideContentHash) : null
+        displaySlide && slideContentHash ? slideThumbnailCache.get(slide.id, slideContentHash) : null
     );
 
     React.useEffect(() => {
         if (!displaySlide || displaySlide.type !== 'normal' || displaySlide.thumbnailUrl || !isVisible || !slideContentHash) {
             return;
         }
-        const existing = slideThumbnailCache.get(displaySlide.id, slideContentHash);
+        const isContentEdit = prevContentHashRef.current !== '' && prevContentHashRef.current !== slideContentHash;
+        prevContentHashRef.current = slideContentHash;
+
+        const existing = slideThumbnailCache.get(slide.id, slideContentHash);
         if (existing) {
             setBakedThumbUrl(existing);
             return;
         }
-        // Content changed: show live preview immediately, bake static snapshot 5s after edits settle
-        setBakedThumbUrl(null);
+        if (isContentEdit) {
+            setBakedThumbUrl(null);
+        }
+        const delayMs = isContentEdit ? THUMBNAIL_BAKE_DELAY_MS : INITIAL_THUMBNAIL_BAKE_DELAY_MS;
         return slideThumbnailCache.scheduleBake(displaySlide, slideContentHash, (url) => {
             setBakedThumbUrl(url);
-        });
-    }, [displaySlide, slideContentHash, isVisible]);
+        }, delayMs, slide.id);
+    }, [slide.id, displaySlide, slideContentHash, isVisible]);
 
     React.useEffect(() => {
         if (!isVideoSlide || !mediaId) {

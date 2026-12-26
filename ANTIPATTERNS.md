@@ -66,19 +66,21 @@ export const ListItem = React.memo(function ListItem({ item, onSelect }: Props) 
 
 ---
 
-## AP-005 — Glassmorphism & Translucent UI Surfaces
+## AP-005 — Glassmorphism, `backdrop-blur` & Translucent UI Surfaces (Yak-Money Solid Matte Standard)
 
-**Severity:** 🔴 Critical — Violates Mirato's solid opaque visual language and degrades GPU compositor performance on macOS Electron.
+**Severity:** 🔴 Critical — Violates Mirato's 100% solid opaque visual language and severely degrades GPU/CPU compositor performance on low-end PCs and software-rendered Electron windows.
 
-- **NEVER** apply `backdrop-blur-*` or semi-transparent backgrounds (`bg-stone-900/60`, `bg-stone-950/80`, `bg-white/5` panels, etc.) to UI surfaces: panels, sidebars, headers, footers, cards, popovers, menus, dropdowns, toolbars, or inputs.
-- **ONLY** modal dimming backdrops (`fixed inset-0 ... apple-backdrop`) may use `backdrop-blur-*` and dark translucency.
+- **NEVER** apply `backdrop-blur-*` anywhere in UI chrome — including panels, sidebars, headers, footers, cards, popovers, menus, dropdowns, toolbars, inputs, and **modal backdrops** (use solid dark scrims like `bg-stone-950/90` without blur).
+- **NEVER** apply semi-transparent backgrounds (`bg-white/5`, `bg-white/10`, `bg-stone-900/60`, `bg-stone-950/80`) to UI surfaces. Use solid tonal tokens (`--surface-panel`, `--surface-card`, `--surface-card-hover`, `bg-stone-900`).
+- **Exception:** User-authored slide/photo effects (`effectUtils.ts`, projector slide styles) where the user explicitly chooses blur/shadow/opacity on slide media.
+- **Enforced by Hard Gate:** `npm run check:matte` (`scripts/verify-matte-ui.mjs`).
 
 ```tsx
 // ❌ WRONG
-<div className="bg-stone-900/80 backdrop-blur-xl border border-white/10">...</div>
+<div className="bg-stone-900/80 backdrop-blur-xl">...</div>
 
 // ✅ CORRECT
-<div className="bg-stone-900 border border-white/10">...</div>
+<div className="bg-[var(--surface-panel)]">...</div>
 ```
 
 ---

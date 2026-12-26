@@ -175,6 +175,21 @@ function runMultiWindowAndReactStateGate(targetRoot = rootDir) {
                 );
             }
         }
+
+        // 5e. USE_LIVE_QUERY_IN_LIST_ITEM — forbids Dexie useLiveQuery inside repeated card/row/item components
+        // (except explicit @harness-ignore: live-query-list-item) to prevent N*table-write storms on low-end PCs.
+        if (/(?:Card|Row|Item|Tile)\.tsx$/.test(relPath) && !content.includes('@harness-ignore: live-query-list-item')) {
+            const liveQueryMatches = [...content.matchAll(/\buseLiveQuery\s*\(/g)];
+            if (liveQueryMatches.length > 0) {
+                addViolation(
+                    'USE_LIVE_QUERY_IN_LIST_ITEM',
+                    'HIGH',
+                    relPath,
+                    lineOf(content, liveQueryMatches[0].index),
+                    `Компонент списка/карточки ${relPath} вызывает useLiveQuery (${liveQueryMatches.length}x) — пробрасывайте данные сверху из родительского кэша/Map.`
+                );
+            }
+        }
     }
 
     // 6. RENDER_PROCESS_GONE_STARTUP_ONLY in electron/main.ts

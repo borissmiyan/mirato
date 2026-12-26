@@ -37,6 +37,9 @@ const ALL_GATES = [
     'verify-db-schema-queries',
     'verify-sync-and-storage',
     'verify-ui-and-i18n-hygiene',
+    'verify-matte-ui',
+    'verify-low-end-perf',
+    'verify-bundle-budget',
     'verify-privacy-and-errors',
     'verify-async-hygiene',
     'verify-ui-craft',
@@ -95,6 +98,7 @@ export function selectGatesForChangedFiles(changedFiles) {
             selected.add('verify-lan-server-hygiene');
             selected.add('verify-offline-and-packaging');
             selected.add('verify-multiwindow-and-react-state');
+            selected.add('verify-low-end-perf');
             selected.add('verify-desktop-licensing');
             selected.add('verify-presenter-contracts');
             selected.add('verify-domain-invariants');
@@ -109,9 +113,13 @@ export function selectGatesForChangedFiles(changedFiles) {
             selected.add('verify-ts-locales');
             selected.add('verify-offline-and-packaging');
             selected.add('verify-multiwindow-and-react-state');
+            selected.add('verify-low-end-perf');
             selected.add('verify-desktop-licensing');
             selected.add('verify-sync-and-storage');
             selected.add('verify-ui-and-i18n-hygiene');
+            selected.add('verify-matte-ui');
+            selected.add('verify-low-end-perf');
+            selected.add('verify-bundle-budget');
             selected.add('verify-db-schema-queries');
             selected.add('verify-privacy-and-errors');
             selected.add('verify-async-hygiene');

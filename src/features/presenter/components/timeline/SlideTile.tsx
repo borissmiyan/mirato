@@ -41,6 +41,7 @@ export interface SlideTileProps {
     navigationParentSlideId: string | null;
     listeners?: DraggableSyntheticListeners;
     attributes?: DraggableAttributes;
+    deferLiveRender?: boolean;
 }
 
 /**
@@ -49,6 +50,7 @@ export interface SlideTileProps {
  */
 export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     slide,
+    index,
     activePresentationId,
     previewSlideId,
     selectedPresentationId,
@@ -68,7 +70,8 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     presentationsMap,
     navigationParentSlideId,
     listeners,
-    attributes
+    attributes,
+    deferLiveRender
 }) => {
     const { t } = useTranslation();
     const isMaster = slide.blockId === 'master-presentation';
@@ -339,6 +342,12 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
                                     </span>
                                 </div>
                             )}
+                        </div>
+                    ) : deferLiveRender && !isEffectivelyPreviewed ? (
+                        <div className="w-[1920px] h-[1080px] bg-stone-900 flex items-center justify-center">
+                            <span className="text-[180px] font-mono font-bold text-stone-600 tabular-nums">
+                                {index + 1}
+                            </span>
                         </div>
                     ) : (
                         <SlideContentRenderer

@@ -13,9 +13,11 @@ import TrackContainer, { TrackContainerHandle } from './TrackContainer';
 import { getHorizontalTransform } from './utils/horizontalCollisionDetection';
 import { cn } from '@/core/utils/cn';
 import { isLowPerformanceMode } from '@/core/utils/performanceMode';
+import { slideThumbnailCache } from '@/features/presenter/services/slideThumbnailCache';
+import { computeDirectionalBounds, useTimelineViewportWindow } from './hooks/useTimelineViewportWindow';
+import { VirtualizedSlidePlaceholder } from './VirtualizedSlidePlaceholder';
 
 const VIRTUALIZE_THRESHOLD = 24;
-const VIRTUAL_OVERSCAN_PX = 640;
 
 const EMPTY_PRESENTATIONS_MAP = new Map<string, IPresentationFile>();
 
@@ -142,42 +144,24 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
 
     const sortableIds = React.useMemo(() => localSlides.map(s => s.id), [localSlides]);
 
-    // Horizontal viewport windowing for large timelines (keeps @dnd-kit & audio lane alignment exact)
-    const [viewportWindow, setViewportWindow] = React.useState<{ left: number; width: number }>({
-        left: 0,
-        width: 1600,
-    });
+    // Horizontal viewport windowing with directional overscan & fast-scroll deferral
+    const viewportWindow = useTimelineViewportWindow(trackRef, localSlides.length);
+    const viewportBounds = React.useMemo(
+        () => computeDirectionalBounds(viewportWindow.left, viewportWindow.width, viewportWindow.direction),
+        [viewportWindow.left, viewportWindow.width, viewportWindow.direction]
+    );
 
+    // Idle background thumbnail pre-baking for large timelines (paused during fast scroll & drag)
     React.useEffect(() => {
-        const scrollEl = trackRef.current?.getScrollElement?.();
-        if (!scrollEl) return;
-
-        let rafId = 0;
-        const updateWindow = () => {
-            rafId = 0;
-            const nextLeft = scrollEl.scrollLeft;
-            const nextWidth = scrollEl.clientWidth || 1600;
-            setViewportWindow((prev) =>
-                Math.abs(prev.left - nextLeft) < 48 && Math.abs(prev.width - nextWidth) < 48
-                    ? prev
-                    : { left: nextLeft, width: nextWidth }
-            );
-        };
-        const scheduleUpdate = () => {
-            if (!rafId) rafId = window.requestAnimationFrame(updateWindow);
-        };
-
-        updateWindow();
-        scrollEl.addEventListener('scroll', scheduleUpdate, { passive: true });
-        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleUpdate) : null;
-        ro?.observe(scrollEl);
-
-        return () => {
-            if (rafId) window.cancelAnimationFrame(rafId);
-            scrollEl.removeEventListener('scroll', scheduleUpdate);
-            ro?.disconnect();
-        };
-    }, [trackRef, localSlides.length]);
+        if (localSlides.length < VIRTUALIZE_THRESHOLD || viewportWindow.isFastScrolling || dragActiveId) {
+            return;
+        }
+        const lowPerf = isLowPerformanceMode();
+        return slideThumbnailCache.prewarmIdle(localSlides, {
+            maxCount: lowPerf ? 36 : 72,
+            stepDelayMs: lowPerf ? 320 : 120,
+        });
+    }, [localSlides, activePresentationId, viewportWindow.isFastScrolling, dragActiveId]);
 
     const itemLayoutById = React.useMemo(() => {
         const map = new Map<string, { x: number; width: number }>();
@@ -343,16 +327,13 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
                                     ) {
                                         const layout = itemLayoutById.get(slide.id);
                                         if (layout) {
-                                            const minX = viewportWindow.left - VIRTUAL_OVERSCAN_PX;
-                                            const maxX = viewportWindow.left + viewportWindow.width + VIRTUAL_OVERSCAN_PX;
-                                            if (layout.x + layout.width < minX || layout.x > maxX) {
+                                            if (layout.x + layout.width < viewportBounds.minX || layout.x > viewportBounds.maxX) {
                                                 return (
-                                                    <div
+                                                    <VirtualizedSlidePlaceholder
                                                         key={slide.id}
-                                                        data-slide-block-id={slide.id}
-                                                        data-slide-id={slide.id}
-                                                        style={{ width: layout.width, height: 72, flexShrink: 0 }}
-                                                        aria-hidden="true"
+                                                        slide={slide}
+                                                        index={index}
+                                                        width={layout.width}
                                                     />
                                                 );
                                             }
@@ -385,6 +366,7 @@ export const TimelineSlideTrack: React.FC<TimelineSlideTrackProps> = React.memo(
                                             dragActiveId={dragActiveId === slide.id ? dragActiveId : null}
                                             setContextMenu={setContextMenu}
                                             disabled={disabled}
+                                            deferLiveRender={viewportWindow.isFastScrolling}
                                         />
                                     );
                                 })}

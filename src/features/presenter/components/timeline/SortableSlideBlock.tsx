@@ -31,6 +31,7 @@ export interface SortableSlideBlockProps {
     dragActiveId?: string | null;
     setContextMenu: (menu: { x: number; y: number; slideId: string; presentationId: string } | null) => void;
     disabled?: boolean;
+    deferLiveRender?: boolean;
 }
 
 /**
@@ -60,7 +61,8 @@ export const SortableSlideBlock = React.memo<SortableSlideBlockProps>(({
     dragActiveId,
     navigationParentSlideId,
     setContextMenu,
-    disabled
+    disabled,
+    deferLiveRender
 }) => {
     const {
         attributes,
@@ -118,6 +120,7 @@ export const SortableSlideBlock = React.memo<SortableSlideBlockProps>(({
                 blocksMap={blocksMap}
                 templatesMap={templatesMap}
                 lang={lang}
+                deferLiveRender={deferLiveRender}
                 onSelect={onSelect}
                 onLive={onLive}
                 onContextMenu={onContextMenu}

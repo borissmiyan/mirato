@@ -74,6 +74,14 @@ class SlideThumbnailCache {
         return entry.url;
     }
 
+    /**
+     * O(1) non-mutating peek by slideId for ultra-cheap virtualized placeholders
+     * without recomputing content hashes on every scroll frame.
+     */
+    peek(slideId: string): string | null {
+        return this.cache.get(slideId)?.url ?? null;
+    }
+
     set(slideId: string, contentHash: string, blob: Blob): string {
         const existing = this.cache.get(slideId);
         if (existing) {
@@ -136,6 +144,85 @@ class SlideThumbnailCache {
             clearTimeout(timer);
             this.pendingTimers.delete(slideId);
         }
+    }
+
+    /**
+     * Background idle pre-baking of static WebP thumbnails (1 slide per idle slice)
+     * so scrolling through large timelines hits cached <img> thumbnails immediately.
+     * Cancels cleanly when scrolling starts, presentation changes, or component unmounts.
+     */
+    prewarmIdle(
+        slides: ISlide[],
+        options: { maxCount?: number; stepDelayMs?: number } = {}
+    ): () => void {
+        const maxCount = options.maxCount ?? 48;
+        const stepDelayMs = options.stepDelayMs ?? 120;
+        let cancelled = false;
+        let idleId: number | null = null;
+        let timerId: ReturnType<typeof setTimeout> | null = null;
+        let cursor = 0;
+        let bakedCount = 0;
+        const failedIds = new Set<string>();
+
+        const hasRic = typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function';
+
+        const scheduleNext = () => {
+            if (cancelled || bakedCount >= maxCount || cursor >= slides.length) return;
+            timerId = setTimeout(() => {
+                timerId = null;
+                if (cancelled) return;
+                if (hasRic) {
+                    idleId = window.requestIdleCallback(() => {
+                        idleId = null;
+                        void runStep();
+                    }, { timeout: 2000 });
+                } else {
+                    void runStep();
+                }
+            }, stepDelayMs);
+        };
+
+        const runStep = async () => {
+            if (cancelled || bakedCount >= maxCount) return;
+            while (cursor < slides.length) {
+                const slide = slides[cursor++];
+                if (!slide || slide.type !== 'normal' || slide.thumbnailUrl || failedIds.has(slide.id)) {
+                    continue;
+                }
+                const hash = computeSlideContentHash(slide);
+                if (this.get(slide.id, hash)) {
+                    continue;
+                }
+                try {
+                    const blob = await ThumbnailService.generateForSlide(slide, 256, 144);
+                    if (cancelled) return;
+                    if (blob) {
+                        this.set(slide.id, hash, blob);
+                        bakedCount++;
+                    } else {
+                        failedIds.add(slide.id);
+                    }
+                } catch {
+                    failedIds.add(slide.id);
+                }
+                break;
+            }
+            scheduleNext();
+        };
+
+        scheduleNext();
+
+        return () => {
+            cancelled = true;
+            if (timerId !== null) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            if (idleId !== null && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+                window.cancelIdleCallback(idleId);
+                idleId = null;
+            }
+        };
     }
 
     clear(): void {

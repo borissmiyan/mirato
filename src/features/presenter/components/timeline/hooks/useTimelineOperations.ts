@@ -21,7 +21,7 @@ interface UseTimelineOperationsProps {
     t: TFunction;
     updatePresentationSlides: (id: string, slides: ISlide[]) => Promise<void>;
     setPreviewSlide: (id: string | null, pid?: string, rootId?: string, parentId?: string | null) => void;
-    updateSlideBackground: (sid: string, bg: IStyleLayer[]) => Promise<void>;
+    updateSlideBackground: (sid: string, bg: IStyleLayer[] | null) => Promise<void>;
     openModal: (type: ModalType, props?: Record<string, unknown>) => void;
 }
 

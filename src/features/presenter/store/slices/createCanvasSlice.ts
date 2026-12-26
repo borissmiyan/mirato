@@ -2,6 +2,7 @@ import { db } from '@/core/db';
 import { useHistoryStore } from '@/core/store/historyStore';
 import { PresentationSliceCreator } from '../types';
 import { ICanvasItem, ICanvasSlide, ISlide, IStyleLayer, ITimerSettings, IMediaItem, IVideoSlide } from '@/core/types';
+import { resolveLatestPresentation } from './createSlideOperationsSlice';
 
 export const createCanvasSlice: PresentationSliceCreator = (set, get) => ({
     addCanvasItem: async (slideId, item) => {
@@ -409,24 +410,36 @@ export const createCanvasSlice: PresentationSliceCreator = (set, get) => ({
     },
 
     undo: async () => {
-        const snapshot = useHistoryStore.getState().undo();
+        const currentPresId = get().selectedPresentationId || get().activePresentationId;
+        if (!currentPresId) return;
+
+        const { past } = useHistoryStore.getState();
+        const top = past[past.length - 1];
+        if (!top || top.presentationId !== currentPresId) return;
+
+        const currentPres = await resolveLatestPresentation(get, currentPresId);
+        if (!currentPres) return;
+
+        const snapshot = useHistoryStore.getState().undo(currentPres.slides);
         if (!snapshot) return;
 
-        const currentPresId = get().selectedPresentationId || get().activePresentationId;
-        if (!currentPresId || snapshot.presentationId !== currentPresId) return;
-
-        // Restore the full slides array from the snapshot
         await get().updatePresentationSlides(snapshot.presentationId, snapshot.slides);
     },
 
     redo: async () => {
-        const snapshot = useHistoryStore.getState().redo();
+        const currentPresId = get().selectedPresentationId || get().activePresentationId;
+        if (!currentPresId) return;
+
+        const { future } = useHistoryStore.getState();
+        const top = future[0];
+        if (!top || top.presentationId !== currentPresId) return;
+
+        const currentPres = await resolveLatestPresentation(get, currentPresId);
+        if (!currentPres) return;
+
+        const snapshot = useHistoryStore.getState().redo(currentPres.slides);
         if (!snapshot) return;
 
-        const currentPresId = get().selectedPresentationId || get().activePresentationId;
-        if (!currentPresId || snapshot.presentationId !== currentPresId) return;
-
-        // Restore the full slides array from the snapshot
         await get().updatePresentationSlides(snapshot.presentationId, snapshot.slides);
     },
 

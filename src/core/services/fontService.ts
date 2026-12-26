@@ -37,7 +37,7 @@ export const normalizeFontStyle = (style: string) => {
  * Fetches detailed system font data.
  */
 export const getSystemFontData = async (): Promise<SystemFontData[]> => {
-    if (!('queryLocalFonts' in window)) {
+    if (typeof window.queryLocalFonts !== 'function') {
         console.warn('queryLocalFonts API is not supported in this environment.');
         return [];
     }

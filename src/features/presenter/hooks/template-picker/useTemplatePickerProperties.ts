@@ -40,7 +40,7 @@ export function useTemplatePickerProperties({
     setEditNameRu(template.nameRu || '');
     setEditId(template.id);
     const bgLayer = template.background?.[0];
-    setEditBackgroundColor(bgLayer && bgLayer.type === 'color' ? bgLayer.color : '#000000');
+    setEditBackgroundColor(bgLayer && bgLayer.type === 'color' ? (bgLayer.color || '#000000') : '#000000');
     setEditCategoryId(template.category);
   };
 

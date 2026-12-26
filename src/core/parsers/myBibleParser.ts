@@ -109,13 +109,13 @@ function detectMappingType(bookNumbers: number[]): 'mybible' | 'sequential' {
 }
 
 export class MyBibleParser {
-    private sqlPromise: Promise<typeof import('sql.js')> | null = null;
+    private sqlPromise: Promise<import('sql.js').SqlJsStatic> | null = null;
 
     private async getSql() {
         if (!this.sqlPromise) {
             this.sqlPromise = initSqlJs({
                 // Load wasm from Vite-managed URL
-                locateFile: (file) => {
+                locateFile: (_file: string) => {
                     return wasmUrl;
                 }
             });
@@ -273,7 +273,7 @@ export class MyBibleParser {
                         };
 
                         bookId = findIdByName(language) || findIdByName('en') || findIdByName('ru') ||
-                            findIdByName('uk') || findIdByName('de') || findIdByName('zh');
+                            findIdByName('uk') || findIdByName('de') || findIdByName('zh') || '';
 
                         if (bookId) {
                             dynamicBookMap[bookNumber] = bookId;

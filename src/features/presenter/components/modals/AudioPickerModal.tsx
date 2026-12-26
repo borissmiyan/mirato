@@ -72,15 +72,26 @@ const AudioPickerModalContent: React.FC<AudioPickerModalContentProps> = ({ modal
         }
 
         if (targetSlideId) {
-            const { activePresentation } = usePresentationStore.getState();
-            if (activePresentation) {
-                const slides = activePresentation.slides;
+            const { selectedPresentation, activePresentation } = usePresentationStore.getState();
+            const targetPresentation = selectedPresentation || activePresentation;
+            if (targetPresentation) {
+                const slides = targetPresentation.slides;
                 const slideToIndexMap = new Map<string, number>();
                 slides.forEach((s, idx) => slideToIndexMap.set(s.id, idx));
 
                 const targetIdx = slides.findIndex(s => s.id === targetSlideId);
                 const visualTimeline = slides.map(s => ({ slide: s }));
-                const overlaps = findOverlappingScopes(targetIdx, targetIdx, visualTimeline, slideToIndexMap);
+                const relationalScopes = await db.audioScopes
+                    .where('presentationId')
+                    .equals(targetPresentation.id)
+                    .toArray();
+                const overlaps = findOverlappingScopes(
+                    targetIdx,
+                    targetIdx,
+                    visualTimeline,
+                    slideToIndexMap,
+                    relationalScopes
+                );
 
                 if (overlaps.length > 0) {
                     const { openModal } = useModalStore.getState();
@@ -139,7 +150,7 @@ const AudioPickerModalContent: React.FC<AudioPickerModalContentProps> = ({ modal
 
             const batchItems = Array.from(files).map(file => ({
                 file,
-                path: (file as File & { path?: string }).path || null,
+                path: (file as File & { path?: string }).path || undefined,
                 type: 'audio' as const
             }));
 

@@ -12,6 +12,10 @@ if [ -f .harness/learned-rules.json ]; then
   node scripts/harness-learn.mjs --verify-fixtures
 fi
 node scripts/harness-run.mjs --changed
+if git diff --cached --name-only | grep -q '^electron/'; then
+  npm run check:electron
+  npm run check:esm
+fi
 node scripts/verify-component-budget.mjs --staged
 node scripts/verify-design-system.mjs --staged
 if [ -f node_modules/.bin/lint-staged ]; then

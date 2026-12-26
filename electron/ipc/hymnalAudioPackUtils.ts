@@ -4,6 +4,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { isAllowedRemoteUrl, validateArchiveEntries } from './pathSecurity';
 
 const execFileAsync = promisify(execFile);
 
@@ -39,6 +40,9 @@ export async function downloadRemoteFile(
     signal: AbortSignal,
     onBytes: (deltaBytes: number, resolvedTotalBytes?: number) => void
 ): Promise<number> {
+    if (!isAllowedRemoteUrl(url)) {
+        throw new Error(`Blocked remote URL outside allowlist: ${url}`);
+    }
     let finalUrl = url;
     let totalBytes = expectedBytes || 0;
     let supportsRange = false;
@@ -69,6 +73,9 @@ export async function downloadRemoteFile(
                 const end = Math.min(totalBytes - 1, start + chunkSize - 1);
                 if (start <= end) ranges.push({ start, end });
             }
+            if (!isAllowedRemoteUrl(finalUrl)) {
+                throw new Error(`Blocked redirected URL outside allowlist: ${finalUrl}`);
+            }
             await Promise.all(ranges.map(async ({ start, end }) => {
                 const res = await fetch(finalUrl, {
                     headers: { Range: `bytes=${start}-${end}` },
@@ -97,6 +104,9 @@ export async function downloadRemoteFile(
         return downloaded;
     }
 
+    if (!isAllowedRemoteUrl(finalUrl)) {
+        throw new Error(`Blocked redirected URL outside allowlist: ${finalUrl}`);
+    }
     const response = await fetch(finalUrl, { signal, redirect: 'follow' });
     if (!response.ok || !response.body) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -199,10 +209,15 @@ export async function computeDirStats(dirPath: string): Promise<{ bytes: number;
  */
 export async function extractZipStreaming(zipPath: string, destDir: string): Promise<void> {
     await fs.promises.mkdir(destDir, { recursive: true });
+    const execOpts = { maxBuffer: 16 * 1024 * 1024 };
     if (process.platform === 'win32') {
-        await execFileAsync('tar', ['-xf', zipPath, '-C', destDir]);
+        const { stdout } = await execFileAsync('tar', ['-tf', zipPath], execOpts);
+        validateArchiveEntries(stdout.split('\n'), destDir);
+        await execFileAsync('tar', ['-xf', zipPath, '-C', destDir], execOpts);
     } else {
-        await execFileAsync('unzip', ['-oq', zipPath, '-d', destDir]);
+        const { stdout } = await execFileAsync('unzip', ['-Z1', zipPath], execOpts);
+        validateArchiveEntries(stdout.split('\n'), destDir);
+        await execFileAsync('unzip', ['-oq', zipPath, '-d', destDir], execOpts);
     }
 }
 

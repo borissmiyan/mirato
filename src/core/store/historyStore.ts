@@ -30,13 +30,15 @@ interface HistoryState {
     pushSnapshot: (snapshot: Omit<IHistorySnapshot, 'id' | 'timestamp'>) => void;
     /**
      * Pop the most recent snapshot from past and return it so the caller
-     * can restore that state. The popped snapshot is moved to future.
+     * can restore that state. When `currentSlides` is provided, saves the
+     * current state onto `future` so `redo()` restores it accurately.
      */
-    undo: () => IHistorySnapshot | null;
+    undo: (currentSlides?: ISlide[]) => IHistorySnapshot | null;
     /**
-     * Pop from future and return it for restore. Moves it back to past.
+     * Pop from future and return it for restore. When `currentSlides` is
+     * provided, saves the current state back onto `past`.
      */
-    redo: () => IHistorySnapshot | null;
+    redo: (currentSlides?: ISlide[]) => IHistorySnapshot | null;
     clear: () => void;
     // Background history
     recentBackgrounds: Partial<IStyleLayer>[];
@@ -91,7 +93,7 @@ export const useHistoryStore = create<HistoryState>()(
                 });
             },
 
-            undo: () => {
+            undo: (currentSlides) => {
                 const { past, future } = get();
                 if (past.length === 0) return null;
 
@@ -99,24 +101,49 @@ export const useHistoryStore = create<HistoryState>()(
                 const newPast = [...past];
                 const snapshotToRestore = newPast.pop()!;
 
+                const redoEntry: IHistorySnapshot = currentSlides
+                    ? {
+                        id: crypto.randomUUID(),
+                        timestamp: Date.now(),
+                        presentationId: snapshotToRestore.presentationId,
+                        slides: structuredClone(currentSlides),
+                        actionLabel: snapshotToRestore.actionLabel,
+                    }
+                    : snapshotToRestore;
+
                 set({
                     past: newPast,
-                    future: [snapshotToRestore, ...future],
+                    future: [redoEntry, ...future],
                 });
 
                 // Return the snapshot so the caller can restore it
                 return snapshotToRestore;
             },
 
-            redo: () => {
-                const { past, future } = get();
+            redo: (currentSlides) => {
+                const { past, future, limit } = get();
                 if (future.length === 0) return null;
 
                 const newFuture = [...future];
                 const snapshotToRestore = newFuture.shift()!;
 
+                const pastEntry: IHistorySnapshot = currentSlides
+                    ? {
+                        id: crypto.randomUUID(),
+                        timestamp: Date.now(),
+                        presentationId: snapshotToRestore.presentationId,
+                        slides: structuredClone(currentSlides),
+                        actionLabel: snapshotToRestore.actionLabel,
+                    }
+                    : snapshotToRestore;
+
+                const newPast = [...past, pastEntry];
+                if (newPast.length > limit) {
+                    newPast.shift();
+                }
+
                 set({
-                    past: [...past, snapshotToRestore],
+                    past: newPast,
                     future: newFuture,
                 });
 

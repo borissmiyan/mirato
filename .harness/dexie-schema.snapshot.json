@@ -1,0 +1,24 @@
+{
+  "maxVersion": 7,
+  "versionCount": 3,
+  "tables": {
+    "audioScopes": "id, presentationId, startSlideId, endSlideId",
+    "backgrounds": "id",
+    "blocks": "id",
+    "books": "++id, [translationId+bookId], translationId",
+    "error_logs": "id, timestamp, severity",
+    "hymnStableIdMap": "stableId, hymnalId, presentationId",
+    "hymnThemes": "id",
+    "hymnals": "id",
+    "logos": "id",
+    "mediaBins": "id, createdAt",
+    "mediaPool": "id, name, path, type, createdAt, binId",
+    "presentationBins": "id, createdAt",
+    "presentationFiles": "id, updatedAt, workflowId, lastOpened, serviceId, hymnalId, binId, ektpHash",
+    "serviceFiles": "id, lastOpened, updatedAt",
+    "settings": "key",
+    "templates": "id, category",
+    "translations": "id",
+    "verses": "++id, [translationId+bookId+chapter], translationId, *words"
+  }
+}

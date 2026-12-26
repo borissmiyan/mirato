@@ -85,7 +85,7 @@ describe('slideClipboardHelpers (copy, cut, paste with audioScopes & ID regenera
         const updatedSlides = (state.updatePresentationSlides as ReturnType<typeof vi.fn>).mock.calls[0][1] as ICanvasSlide[];
         expect(updatedSlides).toHaveLength(3);
         expect(updatedSlides[1].id).not.toBe('s1');
-        expect(updatedSlides[1].content.canvasItems[0].id).not.toBe('item-s1');
+        expect(updatedSlides[1].content.canvasItems?.[0].id).not.toBe('item-s1');
         expect(state.removeSlides).toHaveBeenCalledWith('p1', ['s1']);
         expect(set).toHaveBeenCalledWith({ clipboard: null });
     });

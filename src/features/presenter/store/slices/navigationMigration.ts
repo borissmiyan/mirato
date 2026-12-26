@@ -17,8 +17,7 @@ export async function migratePresentationAudioScopes(id: string, pres: IPresenta
         if ('audioScopes' in slide && Array.isArray(legacySlide.audioScopes)) {
             allMigratableScopes.push(...legacySlide.audioScopes);
             slidesModified = true;
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { audioScopes, ...cleanSlide } = legacySlide;
+            const { audioScopes: _audioScopes, ...cleanSlide } = legacySlide;
             return cleanSlide as ISlide;
         }
         return slide;

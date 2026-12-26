@@ -69,7 +69,7 @@ describe('slideDuplicationHelpers (single & multi-slide duplication)', () => {
         expect(updatedSlides).toHaveLength(3);
         expect(updatedSlides[0].id).toBe('s1');
         expect(updatedSlides[1].id).not.toBe('s1');
-        expect(updatedSlides[1].content.canvasItems[0].id).not.toBe('item-s1');
+        expect(updatedSlides[1].content.canvasItems?.[0].id).not.toBe('item-s1');
         expect(updatedSlides[2].id).toBe('s2');
         expect(updatedSlides.map((s) => s.order)).toEqual([0, 1, 2]);
         expect(mockDb.audioScopes.add).toHaveBeenCalledTimes(1);

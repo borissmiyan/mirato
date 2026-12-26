@@ -42,7 +42,10 @@ const hymns = {
     remove_warning_count: 'Этот сборник используется в {{services}} служениях ({{slides}} слайдов).',
     remove_warning_unlinked: 'При удалении эти гимны будут автоматически откреплены от служений.',
     retry_check: 'Повторить проверку',
-    delete_hymnal_btn: 'Удалить сборник'
+    delete_hymnal_btn: 'Удалить сборник',
+    import_error: "Ошибка при импорте сборника",
+    import_success: "Сборник успешно загружен",
+    no_hymnals: "Нет доступных сборников"
 };
 
 export default hymns;

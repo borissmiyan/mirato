@@ -261,9 +261,10 @@ export function useGlobalShortcuts({
                 const storeState = usePresentationStore.getState();
                 const pres = storeState.selectedPresentation || storeState.activePresentation;
                 const slide = pres?.slides?.find(s => s.id === previewSlideId) as ICanvasSlide | undefined;
-                if (slide?.content?.canvasItems) {
+                const canvasItems = slide?.content?.canvasItems;
+                if (canvasItems) {
                     const updates = targetIds.map(id => {
-                        const it = slide.content.canvasItems.find(i => i.id === id);
+                        const it = canvasItems.find(i => i.id === id);
                         if (!it) return null;
                         return {
                             id,
@@ -386,7 +387,7 @@ export function useGlobalShortcuts({
         }
 
         if (appMode === 'presentation') {
-            const handled = await executePresentationHotkeys(e, isMod, isPreviewHovered, selectedCanvasItemIds, isTimelineHovered);
+            const handled = await executePresentationHotkeys(e, Boolean(isMod), Boolean(isPreviewHovered), selectedCanvasItemIds, Boolean(isTimelineHovered));
             if (handled) return;
         }
 

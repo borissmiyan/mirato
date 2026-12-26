@@ -42,7 +42,7 @@ describe('ProjectorView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (window.electron.ipcRenderer.on as any).mockImplementation((channel: string, handler: any) => {
+    (window.electron!.ipcRenderer.on as any).mockImplementation((channel: string, handler: any) => {
       if (channel === 'projector-command') {
         ipcHandler = handler;
       }
@@ -53,7 +53,7 @@ describe('ProjectorView', () => {
   it('should render projector view and report ratio', () => {
     render(<ProjectorView />);
     expect(screen.getByTestId('slide-display')).toBeDefined();
-    expect(window.electron.ipcRenderer.send).toHaveBeenCalledWith('projector-ready', expect.any(Object));
+    expect(window.electron!.ipcRenderer.send).toHaveBeenCalledWith('projector-ready', expect.any(Object));
   });
 
   it('should handle show-verse command', async () => {

@@ -54,7 +54,7 @@ function buildHymnPresentationRecord(
         presentation.slides = [];
     }
     for (const s of presentation.slides) {
-        if (!s.type) s.type = 'normal';
+        if (!s.type) (s as { type?: string }).type = 'normal';
     }
     if (!Array.isArray(presentation.slideIndex)) {
         presentation.slideIndex = presentation.slides.map((s, i) => ({

@@ -2,6 +2,7 @@ import { dialog, ipcMain, BrowserWindow } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { isMrtaContainer, decryptMrtaToZip } from './mrtaCrypto';
+import { assertPathInside, isAllowedRemoteUrl } from './pathSecurity';
 import { DOWNLOADED_HYMNALS_DIR } from './hymnDirectories';
 import { extractBibleFilesFromDir, installStarterPackHymnals, sanitizeLanguage, swapDirAtomically } from './mrtaStarterPackHelper';
 import {
@@ -302,6 +303,9 @@ export function registerHymnalPackHandlers(getMainWindow: () => BrowserWindow | 
         _event,
         params: { url: string; etag?: string }
     ): Promise<{ ok: boolean; status: number; notModified?: boolean; data?: unknown; etag?: string; error?: string }> => {
+        if (!isAllowedRemoteUrl(params.url)) {
+            return { ok: false, status: 400, error: 'Blocked remote URL outside allowlist' };
+        }
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
         try {
@@ -473,10 +477,9 @@ export function registerHymnalPackHandlers(getMainWindow: () => BrowserWindow | 
         try {
             const safeId = sanitizeId(hymnalId);
             if (!safeId) return { success: false };
-            const baseResolved = path.resolve(DOWNLOADED_HYMNALS_DIR) + path.sep;
             if (language) {
-                const target = path.resolve(DOWNLOADED_HYMNALS_DIR, sanitizeLanguage(language), safeId);
-                if (target.startsWith(baseResolved) && fs.existsSync(target)) {
+                const target = assertPathInside(path.join(DOWNLOADED_HYMNALS_DIR, sanitizeLanguage(language), safeId), [DOWNLOADED_HYMNALS_DIR]);
+                if (fs.existsSync(target)) {
                     await fs.promises.rm(target, { recursive: true, force: true });
                     return { success: true };
                 }
@@ -486,8 +489,8 @@ export function registerHymnalPackHandlers(getMainWindow: () => BrowserWindow | 
                 const langs = await fs.promises.readdir(DOWNLOADED_HYMNALS_DIR, { withFileTypes: true });
                 for (const l of langs) {
                     if (!l.isDirectory()) continue;
-                    const candidate = path.resolve(DOWNLOADED_HYMNALS_DIR, l.name, safeId);
-                    if (candidate.startsWith(baseResolved) && fs.existsSync(candidate)) {
+                    const candidate = assertPathInside(path.join(DOWNLOADED_HYMNALS_DIR, l.name, safeId), [DOWNLOADED_HYMNALS_DIR]);
+                    if (fs.existsSync(candidate)) {
                         await fs.promises.rm(candidate, { recursive: true, force: true });
                         return { success: true };
                     }

@@ -18,6 +18,7 @@ import {
   exportServiceFile,
   importServiceFile,
 } from './servicePickerActions';
+import { deleteAudioScopesForPresentation } from '@/features/presenter/services/presentationCloneService';
 import { ServicePickerItem } from './ServicePickerItem';
 
 interface ServicePickerProps {
@@ -101,10 +102,15 @@ const ServicePicker: React.FC<ServicePickerProps> = ({
         if (confirmed) {
           const service = await db.serviceFiles.get(id);
           if (service) {
-            for (const presId of service.presentationIds) {
-              await db.presentationFiles.delete(presId);
-            }
-            await db.serviceFiles.delete(id);
+            const presIds = new Set<string>(service.presentationIds || []);
+            if (service.masterPresentationId) presIds.add(service.masterPresentationId);
+            await db.transaction('rw', [db.serviceFiles, db.presentationFiles, db.audioScopes], async () => {
+              for (const presId of presIds) {
+                await deleteAudioScopesForPresentation(presId);
+                await db.presentationFiles.delete(presId);
+              }
+              await db.serviceFiles.delete(id);
+            });
           }
           toast.success(t('service_deleted', 'Service deleted'));
         }

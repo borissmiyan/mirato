@@ -7,7 +7,7 @@ import { useModalStore, ModalType } from '@/core/store/modalStore';
 import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
 import { getUniquePresentationName } from '@/core/utils/nameUtils';
 import { GraceLibExportService } from '@/features/presenter/services/GraceLibExportService';
-import { clonePresentationWithAudio } from '@/features/presenter/services/presentationCloneService';
+import { clonePresentationWithAudio, deleteAudioScopesForPresentation } from '@/features/presenter/services/presentationCloneService';
 
 export interface PresentationContextMenuState {
     x: number;
@@ -91,9 +91,10 @@ export const PresentationPickerContextMenu: React.FC<PresentationPickerContextMe
                         title: t('confirm_delete', 'Confirm Delete'),
                         message: t('confirm_remove_presentation', 'Remove this presentation from library?'),
                         variant: 'danger',
-                        onSelection: (confirmed: boolean) => {
+                        onSelection: async (confirmed: boolean) => {
                             if (confirmed) {
-                                db.presentationFiles.delete(contextMenu.presentation.id);
+                                await deleteAudioScopesForPresentation(contextMenu.presentation.id);
+                                await db.presentationFiles.delete(contextMenu.presentation.id);
                                 if (selectedPresentationId === contextMenu.presentation.id) {
                                     onClearSelection();
                                 }

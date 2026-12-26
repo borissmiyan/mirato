@@ -71,7 +71,7 @@ export const WirelessRelayModal: React.FC<WirelessRelayModalProps> = React.memo(
     role: 'transmitter',
     speakerName: 'Спикер на сцене',
     onSignal: (signal) => {
-      webRtcSenderRef.current?.handleSignal(signal);
+      webRtcSenderRef.current?.handleSignal(signal as Parameters<WebRtcRelayService['handleSignal']>[0]);
     },
     onPrivacyChange: (active) => {
       setPrivacyMode(active);
@@ -158,7 +158,7 @@ export const WirelessRelayModal: React.FC<WirelessRelayModalProps> = React.memo(
       if (window.electron?.ipcRenderer?.remote) {
         try {
           const info = await window.electron.ipcRenderer.remote.start();
-          if (info?.success) {
+          if (info?.success && info.pin) {
             startReceiver(info.pin, info.ip, info.port);
             return;
           }

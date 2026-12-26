@@ -154,7 +154,7 @@ export const liveSyncService = {
         ipcService.send('projector-command', 'timer-command', { slideId, command });
     },
 
-    sendTimerAction(action: 'next_slide' | 'prev_slide' | 'navigate_to' | 'override', payload?: unknown) {
+    sendTimerAction(action: 'next_slide' | 'prev_slide' | 'navigate_to' | 'override' | 'change_bg', payload?: unknown) {
         ipcService.send('projector-command', 'timer-action', { action, payload });
     },
 
@@ -219,10 +219,10 @@ export const liveSyncService = {
         });
     },
 
-    onTimerAction(callback: (data: { action: 'next_slide' | 'prev_slide' | 'navigate_to' | 'override'; payload?: unknown }) => void) {
+    onTimerAction(callback: (data: { action: 'next_slide' | 'prev_slide' | 'navigate_to' | 'override' | 'change_bg'; payload?: unknown }) => void) {
         return ipcService.on('projector-command', (command: unknown, payload: unknown) => {
             if (command === 'timer-action') {
-                callback(payload as { action: 'next_slide' | 'prev_slide' | 'navigate_to' | 'override'; payload?: unknown });
+                callback(payload as { action: 'next_slide' | 'prev_slide' | 'navigate_to' | 'override' | 'change_bg'; payload?: unknown });
             }
         });
     }

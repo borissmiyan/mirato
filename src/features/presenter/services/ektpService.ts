@@ -28,7 +28,17 @@ export const EktpService = {
      * @param presentationId ID of the local presentation to pack
      * @param parentHashSet Tracks SHA256 hashes already bundled by parent archives to deduplicate at the ZIP level
      */
-    async pack(presentationId: string, parentHashSet: Set<string> = new Set()): Promise<{ blob: Blob; manifest: MediaManifest }> {
+    async pack(
+        presentationId: string,
+        parentHashSet: Set<string> = new Set(),
+        visitedIds: Set<string> = new Set()
+    ): Promise<{ blob: Blob; manifest: MediaManifest }> {
+        if (visitedIds.has(presentationId)) {
+            throw new Error(`Circular nested presentation detected: ${presentationId}`);
+        }
+        const nextVisited = new Set(visitedIds);
+        nextVisited.add(presentationId);
+
         const presentation = await db.presentationFiles.get(presentationId);
         if (!presentation) throw new Error(`Presentation ${presentationId} not found`);
 
@@ -113,9 +123,12 @@ export const EktpService = {
             const nestedId = slide.type === 'nested' ? ns.presentationId : (ns.masterPresentationId || ns.linkedPresentationId || ns.localNestedPresentationId);
             
             if (nestedId) {
+                if (nextVisited.has(nestedId)) {
+                    console.warn(`[EktpService] Skipping circular nested presentation ${nestedId} on slide ${slide.id}`);
+                    continue;
+                }
                 try {
-                    // Recursive call passing our shared parentHashSet to allow global media deduplication
-                    const { blob: nestedBlob, manifest: nestedManifest } = await this.pack(nestedId, parentHashSet);
+                    const { blob: nestedBlob, manifest: nestedManifest } = await this.pack(nestedId, parentHashSet, nextVisited);
                     const nestedHash = await sha256(nestedBlob);
 
                     ns.ektpHash = nestedHash; // Replace link ID with self-verifying hash
@@ -147,11 +160,13 @@ export const EktpService = {
 
         if (cleanPresentation.slideStorageMode === 'split') {
             const slidesFolder = zip.folder('slides')!;
-            // Write each slide cleanly bypassing memory spikes on large parses later
-            for (const slide of cleanPresentation.slides) {
-                slidesFolder.file(`slide-${slide.order}.json`, JSON.stringify(slide, null, 2));
+            for (let idx = 0; idx < cleanPresentation.slides.length; idx++) {
+                const slide = cleanPresentation.slides[idx];
+                const fileName = `slide-${idx}.json`;
+                slidesFolder.file(fileName, JSON.stringify(slide, null, 2));
+                const indexEntry = cleanPresentation.slideIndex?.[idx];
+                if (indexEntry) indexEntry.file = fileName;
             }
-            // Strip monolith payload
             cleanPresentation.slides = [];
         }
 
@@ -301,7 +316,8 @@ export const EktpService = {
         if (presentation.slideStorageMode === 'split' && presentation.slideIndex) {
             presentation.slides = [];
             for (const sMeta of presentation.slideIndex) {
-                const slideFile = zip.file(`slides/slide-${sMeta.order}.json`);
+                const slideFile = (sMeta.file ? zip.file(`slides/${sMeta.file}`) : null)
+                    || zip.file(`slides/slide-${sMeta.order}.json`);
                 if (slideFile) {
                     const slideData = JSON.parse(await slideFile.async('string'));
                     presentation.slides.push(slideData);
@@ -367,7 +383,7 @@ export const EktpService = {
 
         // Re-normalize legacy slides just in case they were dumped back directly
         presentation.slides.forEach(s => {
-            if (!s.type) s.type = 'normal';
+            if (!s.type) (s as { type?: string }).type = 'normal';
         });
 
         // Unpack pre-baked slide thumbnails for sub-50ms opening

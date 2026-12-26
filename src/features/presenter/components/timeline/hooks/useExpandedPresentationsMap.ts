@@ -93,7 +93,7 @@ export function useExpandedPresentationsMap(
     );
 
     const liveHymnThemes = useLiveQuery(
-        () => (hasExpandedHymn && typeof db.hymnThemes?.toArray === 'function' ? db.hymnThemes.toArray() : Promise.resolve([])),
+        async () => (hasExpandedHymn && typeof db.hymnThemes?.toArray === 'function' ? db.hymnThemes.toArray() : []),
         [hasExpandedHymn]
     );
 

@@ -35,6 +35,7 @@ class AudioService {
     // Timer management for delayed tracks
     private pendingDelays: Map<string, NodeJS.Timeout> = new Map();
     private syncingScopeId: string | null = null;
+    private syncEpoch = 0;
 
     private constructor() { }
 
@@ -91,6 +92,7 @@ class AudioService {
 
         if (!liveSlideId) {
             this.targetScopeId = null;
+            this.syncEpoch++;
             this.stopAll(0.5);
             return;
         }
@@ -105,6 +107,7 @@ class AudioService {
 
         if (!activeScope) {
             this.targetScopeId = null;
+            this.syncEpoch++;
             this.clearPendingDelays();
             this.stopAll(1.0);
             return;
@@ -113,7 +116,11 @@ class AudioService {
         const currentTrack = this.activeTracks.get(activeScope.id);
         const hasPendingDelay = this.pendingDelays.has(activeScope.id);
 
+        if (this.targetScopeId !== activeScope.id) {
+            this.syncEpoch++;
+        }
         this.targetScopeId = activeScope.id;
+        const expectedEpoch = this.syncEpoch;
 
         // If we switched to a NEW scope (or no scope), clear all other delays
         this.clearPendingDelays(activeScope.id);
@@ -150,7 +157,7 @@ class AudioService {
             this.syncingScopeId = activeScope.id;
 
             if (strategy === 'manual') {
-                await this.playScope(activeScope, { startPaused: true });
+                await this.playScope(activeScope, { startPaused: true, expectedScopeId: activeScope.id, syncEpoch: expectedEpoch });
             } else if (strategy === 'delay') {
                 if (hasPendingDelay) return; // Already waiting
 
@@ -158,13 +165,13 @@ class AudioService {
 
                 const timer = setTimeout(() => {
                     this.pendingDelays.delete(activeScope.id);
-                    this.playScope(activeScope);
+                    void this.playScope(activeScope, { expectedScopeId: activeScope.id, syncEpoch: expectedEpoch });
                 }, delaySec * 1000);
 
                 this.pendingDelays.set(activeScope.id, timer);
             } else {
                 // Default: Auto-play
-                await this.playScope(activeScope);
+                await this.playScope(activeScope, { expectedScopeId: activeScope.id, syncEpoch: expectedEpoch });
             }
         } finally {
             if (this.syncingScopeId === activeScope.id) {
@@ -187,12 +194,23 @@ class AudioService {
         }
     }
 
-    public async playScope(scope: IAudioScope, options?: { startPaused?: boolean }): Promise<{ duration: number; startTime: number } | null> {
+    public async playScope(
+        scope: IAudioScope,
+        options?: { startPaused?: boolean; expectedScopeId?: string; syncEpoch?: number }
+    ): Promise<{ duration: number; startTime: number } | null> {
         if (!scope?.fileId) return null;
 
+        const isStale = () =>
+            options?.expectedScopeId !== undefined &&
+            (this.targetScopeId !== options.expectedScopeId ||
+                this.targetScopeId !== scope.id ||
+                this.syncEpoch !== options.syncEpoch);
+
         const ctx = await this.ensureContext();
+        if (isStale()) return null;
+
         const resolvedUrl = await this.loader.resolveEffectiveUrl(scope.fileId);
-        if (!resolvedUrl) return null;
+        if (!resolvedUrl || isStale()) return null;
 
         // Check duration FIRST with a metadata probe to avoid fetching whole file if streaming
         const cachedBuffer = this.loader.bufferCache.get(resolvedUrl);
@@ -201,6 +219,7 @@ class AudioService {
 
         if (!cachedBuffer) {
             duration = await this.loader.getDuration(scope.fileId);
+            if (isStale()) return null;
             if (duration > 300) {
                 isLongFile = true;
             }
@@ -225,11 +244,13 @@ class AudioService {
             audio.crossOrigin = 'anonymous';
         } else {
             buffer = await this.loader.loadAudio(scope.fileId, ctx);
+            if (isStale()) return null;
             if (!buffer) {
                 audio = new Audio(resolvedUrl);
                 audio.crossOrigin = 'anonymous';
                 if (duration === 0) {
                     duration = await this.loader.getDuration(scope.fileId);
+                    if (isStale()) return null;
                 }
             } else {
                 duration = buffer.duration;
@@ -314,52 +335,35 @@ class AudioService {
             const currentTrack = this.activeTracks.get(scope.id);
             if (currentTrack?.suppressEndedCleanup) return;
             if (scope.onEnded) scope.onEnded();
-            if (currentTrack?.source === source) {
-                this.activeTracks.delete(scope.id);
-            }
-            if (audio) {
-                cleanupMediaElement(audio);
-            }
+            if (currentTrack?.source === source) this.activeTracks.delete(scope.id);
+            if (audio) cleanupMediaElement(audio);
         };
-
-        if (source instanceof AudioBufferSourceNode) {
-            source.onended = onEnded;
-        } else if (audio) {
-            audio.onended = onEnded;
-        }
+        if (source instanceof AudioBufferSourceNode) source.onended = onEnded;
+        else if (audio) audio.onended = onEnded;
 
         const finalDuration = (scope.trimEnd && scope.trimEnd > offset) ? (scope.trimEnd - offset) : duration - offset;
         this.activeTracks.set(scope.id, {
-            source,
-            gain: gainNode,
-            scope: { ...scope, speed: initialSpeed },
-            mediaElement: audio,
-            startTime: now,
-            startOffset: offset,
-            isPaused: options?.startPaused || false
+            source, gain: gainNode, scope: { ...scope, speed: initialSpeed },
+            mediaElement: audio, startTime: now, startOffset: offset, isPaused: options?.startPaused || false
         });
-
         return { duration: finalDuration, startTime: now };
     }
 
     public stopScope(scopeId: string, fadeDuration: number) {
         const track = this.activeTracks.get(scopeId);
         if (!track || !this.audioContext) return;
-
         this.activeTracks.delete(scopeId);
         fadeOutTrack(track, this.audioContext.currentTime, fadeDuration);
     }
 
     public stopAll(fadeDuration: number) {
+        this.syncEpoch++;
         if (!this.audioContext) return;
         const now = this.audioContext.currentTime;
         const tracksToStop = Array.from(this.activeTracks.values());
         this.activeTracks.clear();
         this.clearPendingDelays();
-
-        tracksToStop.forEach(track => {
-            fadeOutTrack(track, now, fadeDuration);
-        });
+        tracksToStop.forEach(track => fadeOutTrack(track, now, fadeDuration));
     }
 
     public getTrackProgress(scopeId: string): { currentTime: number; duration: number; isPlaying: boolean } | null {
@@ -469,7 +473,8 @@ class AudioService {
     public setDucking(isDucked: boolean) {
         this.activeTracks.forEach(track => {
             if (track.gain && this.audioContext) {
-                const baseVolume = track.scope.volume ?? 1;
+                const effectiveMuted = Boolean(track.scope.isMuted || this.globalMuted);
+                const baseVolume = effectiveMuted ? 0 : (track.scope.volume ?? 1) * this.globalVolume;
                 const targetVolume = isDucked ? baseVolume * 0.15 : baseVolume;
                 rampGain(track.gain, targetVolume, this.audioContext.currentTime, 0.4);
             }

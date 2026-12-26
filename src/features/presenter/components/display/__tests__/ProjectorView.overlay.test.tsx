@@ -43,7 +43,7 @@ describe('ProjectorView smooth overlay transitions', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
-    (window.electron.ipcRenderer.on as ReturnType<typeof vi.fn>).mockImplementation(
+    (window.electron!.ipcRenderer.on as ReturnType<typeof vi.fn>).mockImplementation(
       (channel: string, handler: typeof ipcHandler) => {
         if (channel === 'projector-command') {
           ipcHandler = handler;

@@ -1,15 +1,36 @@
+import crypto from 'crypto';
+
 export interface AuthResult {
     success: boolean;
     error?: string;
 }
 
+const MAX_FAILURE_RECORDS = 200;
+
 export class RemoteAuthManager {
     public currentPin = '0000';
     private authFailures: Map<string, { attempts: number; lockUntil: number }> = new Map();
+    private activeTokens: Set<string> = new Set();
 
     public generateNewPin(): string {
-        this.currentPin = Math.floor(1000 + Math.random() * 9000).toString();
+        this.currentPin = crypto.randomInt(1000, 10000).toString();
+        this.activeTokens.clear();
         return this.currentPin;
+    }
+
+    public issueToken(): string {
+        const token = crypto.randomUUID();
+        this.activeTokens.add(token);
+        return token;
+    }
+
+    public isValidToken(token: string | undefined | null): boolean {
+        if (!token) return false;
+        return this.activeTokens.has(token);
+    }
+
+    public revokeAllTokens(): void {
+        this.activeTokens.clear();
     }
 
     public validateAttempt(clientIp: string, pin: string): AuthResult {
@@ -29,6 +50,18 @@ export class RemoteAuthManager {
             return { success: true };
         }
 
+        if (this.authFailures.size >= MAX_FAILURE_RECORDS) {
+            for (const [ip, rec] of this.authFailures.entries()) {
+                if (rec.lockUntil > 0 && rec.lockUntil <= now) {
+                    this.authFailures.delete(ip);
+                }
+            }
+            if (this.authFailures.size >= MAX_FAILURE_RECORDS) {
+                const oldestKey = this.authFailures.keys().next().value;
+                if (oldestKey) this.authFailures.delete(oldestKey);
+            }
+        }
+
         const attempts = (record ? record.attempts : 0) + 1;
         const lockUntil = attempts >= 5 ? now + 2 * 60 * 1000 : 0;
         this.authFailures.set(clientIp, { attempts, lockUntil });
@@ -41,6 +74,6 @@ export class RemoteAuthManager {
 
     public clear(): void {
         this.authFailures.clear();
+        this.activeTokens.clear();
     }
 }
-

@@ -212,33 +212,36 @@ export const CanvasCornerRadiusHandles: React.FC<CanvasCornerRadiusHandlesProps>
           }
         } else if (h.target === 'polygon') {
           const sides = item.shape?.polygonSides ?? 3;
+          const shapeType = item.shape?.shapeType ?? 'polygon';
           if (wasAlt) {
             const radii = item.shape?.polygonCornerRadii ? [...item.shape.polygonCornerRadii] : Array(sides).fill(item.shape?.polygonCornerRadius ?? 0);
             radii[h.index] = finalR;
             usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-              shape: { ...item.shape, polygonSides: sides, polygonCornerRadii: radii },
+              shape: { ...item.shape, shapeType, polygonSides: sides, polygonCornerRadii: radii },
             });
           } else {
             usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-              shape: { ...item.shape, polygonSides: sides, polygonCornerRadius: finalR, polygonCornerRadii: undefined },
+              shape: { ...item.shape, shapeType, polygonSides: sides, polygonCornerRadius: finalR, polygonCornerRadii: undefined },
             });
           }
         } else if (h.target === 'star-outer') {
           const points = item.shape?.starPoints ?? 5;
+          const shapeType = item.shape?.shapeType ?? 'star';
           if (wasAlt) {
             const radii = item.shape?.starOuterRadii ? [...item.shape.starOuterRadii] : Array(points).fill(item.shape?.starOuterRadius ?? 0);
             radii[h.index] = finalR;
             usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-              shape: { ...item.shape, starOuterRadii: radii },
+              shape: { ...item.shape, shapeType, starOuterRadii: radii },
             });
           } else {
             usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-              shape: { ...item.shape, starOuterRadius: finalR, starOuterRadii: undefined },
+              shape: { ...item.shape, shapeType, starOuterRadius: finalR, starOuterRadii: undefined },
             });
           }
         } else if (h.target === 'star-inner') {
+          const shapeType = item.shape?.shapeType ?? 'star';
           usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-            shape: { ...item.shape, starInnerRadius: finalR },
+            shape: { ...item.shape, shapeType, starInnerRadius: finalR },
           });
         }
         usePresentationStore.getState().takeSnapshot(slideId).catch(console.error);
@@ -270,15 +273,15 @@ export const CanvasCornerRadiusHandles: React.FC<CanvasCornerRadiusHandlesProps>
       });
     } else if (handle.target === 'polygon') {
       usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-        shape: { ...item.shape, polygonCornerRadius: nextR, polygonCornerRadii: undefined },
+        shape: { ...item.shape, shapeType: item.shape?.shapeType ?? 'polygon', polygonCornerRadius: nextR, polygonCornerRadii: undefined },
       });
     } else if (handle.target === 'star-outer') {
       usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-        shape: { ...item.shape, starOuterRadius: nextR, starOuterRadii: undefined },
+        shape: { ...item.shape, shapeType: item.shape?.shapeType ?? 'star', starOuterRadius: nextR, starOuterRadii: undefined },
       });
     } else if (handle.target === 'star-inner') {
       usePresentationStore.getState().updateCanvasItem(slideId, item.id, {
-        shape: { ...item.shape, starInnerRadius: nextR },
+        shape: { ...item.shape, shapeType: item.shape?.shapeType ?? 'star', starInnerRadius: nextR },
       });
     }
     usePresentationStore.getState().takeSnapshot(slideId).catch(console.error);

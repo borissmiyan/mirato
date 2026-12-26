@@ -43,7 +43,12 @@ if (!hasElectron) {
 console.log('⚡ [Electron Smoke Gate] Верификация артефактов и целостности сборки Electron...');
 
 const distElectronDir = path.join(ROOT_DIR, 'dist-electron');
+const requireDist = process.argv.includes('--require-dist');
 if (!fs.existsSync(distElectronDir)) {
+    if (requireDist) {
+        console.error('❌ [Electron Smoke Gate] dist-electron не собран (--require-dist).');
+        process.exit(1);
+    }
     console.log('⚠️ [Electron Smoke Gate] dist-electron еще не собран. Пропуск проверки артефактов.');
     process.exit(0);
 }

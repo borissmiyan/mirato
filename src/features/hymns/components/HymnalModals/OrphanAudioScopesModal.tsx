@@ -75,7 +75,7 @@ export const OrphanAudioScopesModal: React.FC = () => {
                     </div>
                     <IconButton
                         icon={X}
-                        label={t('common.close', 'Закрыть')}
+                        label={t('close', 'Закрыть')}
                         variant="ghost"
                         size="xs"
                         onClick={handleClose}

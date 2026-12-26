@@ -10,11 +10,9 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 
 const App = lazy(() => import('./app/App'));
 
-if (import.meta.env.DEV) {
-  window.addEventListener('unhandledrejection', (event) => {
-    console.error('UNHANDLED RENDERER REJECTION:', event.reason);
-  });
-}
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('UNHANDLED RENDERER REJECTION:', event.reason);
+});
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

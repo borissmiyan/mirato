@@ -112,9 +112,6 @@ const StageView: React.FC = () => {
           const rootId = (payload.rootPresentationId as string) || null;
           setCurrentPresId(presId);
           setCurrentRootPresId(rootId);
-          if (presId) {
-            usePresentationStore.getState().setActivePresentation(presId);
-          }
           break;
         }
         case 'set-app-mode':
@@ -168,7 +165,7 @@ const StageView: React.FC = () => {
 
     if (window.electron?.ipcRenderer?.remote) {
       window.electron.ipcRenderer.remote.getInfo().then((info) => {
-        if (info?.success) {
+        if (info?.success && info.ip && info.port !== undefined && info.pin) {
           setServerInfo({ ip: info.ip, port: info.port, pin: info.pin });
         }
       });

@@ -68,6 +68,21 @@ function resolveTextColor(item: ICanvasItem): string {
     return normalizeHexColor(item.text?.color, '#FFFFFF');
 }
 
+export function stripHtmlToPlainText(html: string): string {
+    if (!html) return '';
+    return html
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(?:div|p|li|h[1-6])>/gi, '\n')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/&amp;/gi, '&')
+        .replace(/\n+$/g, '');
+}
+
 function toTopLeftBox(item: ICanvasItem): { x: number; y: number; width: number; height: number } {
     const width = Math.max(4, Math.min(100, item.width || 80));
     const height = Math.max(4, Math.min(100, item.height || 20));
@@ -147,7 +162,7 @@ async function convertConcreteSlide(slide: ISlide): Promise<FlattenedExportSlide
         for (const item of canvasItems) {
             const box = toTopLeftBox(item);
             if (item.type === 'text' && item.text?.content) {
-                const rawText = item.text.content;
+                const rawText = stripHtmlToPlainText(item.text.content);
                 const casedText = item.text.textCase === 'uppercase'
                     ? rawText.toUpperCase()
                     : item.text.textCase === 'lowercase'

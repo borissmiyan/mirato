@@ -83,7 +83,7 @@ const SlideDisplay: React.FC<SlideDisplayProps> = (props) => {
       multiVerses={multiVerses}
       activeVerse={activeVerse}
       parallelVerse={parallelVerse}
-      selectedSlide={selectedSlide}
+      selectedSlide={selectedSlide ?? null}
       hasActiveService={!!presentationStore.activeServiceId}
       hasActivePresentation={!!presentation && (!presentation.hymnalId || !!presentation.serviceId || !!presentationStore.navigationParentSlideId) && !!presentationStore.activeServiceId}
       hasSlides={!!presentation && (!presentation.hymnalId || !!presentation.serviceId || !!presentationStore.navigationParentSlideId) && !!presentationStore.activeServiceId && (presentation.slides?.length ?? 0) > 0}

@@ -3,6 +3,7 @@ import { execFile } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import { assertPathInside, getAllowedMediaRoots, registerAuthorizedRoot, sanitizeFilename } from './pathSecurity';
 
 const BACKUP_FILENAME_RE = /^(?:mirato|deck-ce)-backup-[\w-]+\.json$/;
 
@@ -27,6 +28,9 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
             });
             
             if (result.canceled) return null;
+            for (const fp of result.filePaths) {
+                registerAuthorizedRoot(fp);
+            }
             return result.filePaths;
         } catch (error) {
             console.error('IPC: select-file error:', error);
@@ -40,6 +44,9 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
             const result = await dialog.showOpenDialog(mainWindow!, {
                 properties: ['openDirectory']
             });
+            if (result.filePaths[0]) {
+                registerAuthorizedRoot(result.filePaths[0]);
+            }
             return result.filePaths[0];
         } catch (error) {
             console.error('IPC: select-folder error:', error);
@@ -49,8 +56,9 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
 
     ipcMain.handle('shell:show-item-in-folder', async (_event, fullPath: string) => {
         try {
-            if (fullPath && fs.existsSync(fullPath)) {
-                shell.showItemInFolder(fullPath);
+            const safePath = assertPathInside(fullPath, getAllowedMediaRoots());
+            if (fs.existsSync(safePath)) {
+                shell.showItemInFolder(safePath);
                 return true;
             }
             return false;
@@ -61,6 +69,7 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
     });
 
     ipcMain.handle('read-directory-recursive', async (_event, dirPath, customExtensions?: string[]) => {
+        const safeRootDir = assertPathInside(dirPath, getAllowedMediaRoots());
         const IGNORED_DIRS = new Set([
             '.git', 'node_modules', '.Spotlight-V100', '.Trashes', '.fseventsd',
             '.DocumentRevisions-V100', '.TemporaryItems', 'Library', '$RECYCLE.BIN',
@@ -96,7 +105,7 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
         }
 
         try {
-            await walk(dirPath, 0);
+            await walk(safeRootDir, 0);
             return results.map(f => ({
                 id: crypto.randomUUID(),
                 name: path.basename(f),
@@ -182,8 +191,10 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
 
     ipcMain.handle('export:save-collection', async (_event, { folderPath, files }) => {
         try {
+            const safeFolder = assertPathInside(folderPath, getAllowedMediaRoots());
             for (const file of files) {
-                const filePath = path.join(folderPath, file.filename);
+                const safeName = sanitizeFilename(file.filename);
+                const filePath = assertPathInside(path.join(safeFolder, safeName), [safeFolder]);
                 await fs.promises.writeFile(filePath, Buffer.from(file.data));
             }
             return true;
@@ -195,7 +206,8 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
 
     ipcMain.handle('get-file-stats', async (_event, filePath: string) => {
         try {
-            const stats = await fs.promises.stat(filePath);
+            const safePath = assertPathInside(filePath, getAllowedMediaRoots());
+            const stats = await fs.promises.stat(safePath);
             return {
                 size: stats.size,
                 mtime: stats.mtimeMs
@@ -211,8 +223,8 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
             if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
 
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-            const filename = `mirato-backup-${timestamp}.json`;
-            const filePath = path.join(backupDir, filename);
+            const filename = sanitizeFilename(`mirato-backup-${timestamp}.json`);
+            const filePath = assertPathInside(path.join(backupDir, filename), [backupDir]);
             await fs.promises.writeFile(filePath, data, 'utf8');
 
             const files = await fs.promises.readdir(backupDir);
@@ -289,7 +301,8 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
                 return { success: false, error: 'Invalid backup filename' };
             }
             const backupDir = path.join(app.getPath('userData'), 'backups');
-            const fullPath = path.join(backupDir, filename);
+            const safeName = sanitizeFilename(filename);
+            const fullPath = assertPathInside(path.join(backupDir, safeName), [backupDir]);
             if (!fs.existsSync(fullPath)) {
                 return { success: false, error: 'Backup file not found' };
             }
@@ -354,6 +367,7 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
         }
     });
 
+    // @harness-ignore: darwin-silent-copy (backup:share-snapshot uses dialog.showSaveDialog on Windows/Linux, not media compression)
     ipcMain.handle('backup:share-snapshot', async (_event, filename: string) => {
         try {
             if (typeof filename !== 'string' || !isBackupFilename(filename)) {
@@ -390,7 +404,9 @@ export function registerFileSystemHandlers(getMainWindow: () => BrowserWindow | 
             if (typeof filename !== 'string' || !isBackupFilename(filename)) {
                 return { success: false, error: 'Invalid backup filename' };
             }
-            const srcPath = path.join(app.getPath('userData'), 'backups', filename);
+            const backupDir = path.join(app.getPath('userData'), 'backups');
+            const safeName = sanitizeFilename(filename);
+            const srcPath = assertPathInside(path.join(backupDir, safeName), [backupDir]);
             if (!fs.existsSync(srcPath)) {
                 return { success: false, error: 'Backup file not found' };
             }

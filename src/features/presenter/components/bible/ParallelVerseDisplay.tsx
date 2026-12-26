@@ -205,7 +205,7 @@ export const ParallelVerseDisplay: React.FC<ParallelVerseDisplayProps> = ({
                             fontWeight: settings.font.weight,
                             color: settings.font.color,
                             textShadow: settings.font.shadow
-                                ? `${settings.font.shadowOffsetX * shadowScale}px ${settings.font.shadowOffsetY * shadowScale}px ${settings.font.shadowBlur * shadowScale}px ${settings.font.shadowColor}`
+                                ? `${(settings.font.shadowOffsetX ?? 0) * shadowScale}px ${(settings.font.shadowOffsetY ?? 0) * shadowScale}px ${(settings.font.shadowBlur ?? 0) * shadowScale}px ${settings.font.shadowColor}`
                                 : 'none',
                         }}
                     >

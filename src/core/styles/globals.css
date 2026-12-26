@@ -341,3 +341,41 @@ body.projector-mode {
     padding: 0 !important;
     cursor: none;
 }
+
+
+/* Scoped rich-text rules for SlideCanvas TextRenderer (prevents global ul/ol style leaks) */
+.mirato-text-renderer ul,
+.mirato-text-renderer ol {
+  margin-top: 0.5em !important;
+  margin-bottom: 0.5em !important;
+  padding-left: 1.5em !important;
+  list-style-position: outside !important;
+  display: block !important;
+}
+.mirato-text-renderer ul {
+  list-style-type: var(--list-style, disc) !important;
+}
+.mirato-text-renderer ol {
+  list-style-type: var(--list-style, decimal) !important;
+}
+.mirato-text-renderer li {
+  margin-bottom: 0.2em !important;
+  display: list-item !important;
+}
+.mirato-text-renderer li::marker {
+  color: var(--marker-color, inherit) !important;
+  -webkit-text-fill-color: var(--marker-color, inherit) !important;
+}
+.mirato-text-renderer.rich-media-text-fill * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+.stroke-layer-content * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-decoration: none !important;
+}
+.stroke-layer-content *::marker {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}

@@ -71,6 +71,7 @@ export default defineConfig(({ command, mode }) => {
     appType: 'mpa',
     optimizeDeps: {
       entries: ['index.html', 'projector.html', 'remote.html', 'stage.html'],
+      exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
     },
     server: {
       port: 3210,
@@ -91,7 +92,7 @@ export default defineConfig(({ command, mode }) => {
             build: {
               ...(electronWatch ? { watch: electronWatch } : {}),
               rollupOptions: {
-                external: ['bufferutil', 'utf-8-validate']
+                external: ['bufferutil', 'utf-8-validate', 'electron-updater']
               }
             }
           }
@@ -166,10 +167,6 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-    },
-    define: {
-      'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
     },
     resolve: {
       alias: {

@@ -30,7 +30,7 @@ export const SlideThumbnail = React.memo(({ slide, label, hasAudio, settings }: 
                                     slide={slide}
                                     isPreview={true}
                                     isRemote={true}
-                                    settings={settings}
+                                    settings={settings ?? undefined}
                                 />
                             </PreviewScaler>
                         </div>

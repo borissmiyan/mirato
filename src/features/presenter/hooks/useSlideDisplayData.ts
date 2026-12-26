@@ -139,8 +139,8 @@ export function useSlideDisplayData(options: SlideDisplayProps): UseSlideDisplay
   const { blocksMap, templatesMap } = useMetadata();
 
   return {
-    appMode, settings, activeVerse, isMultiVerseMode, multiVerses, parallelVerse,
-    presentation, selectedSlide, bibleVerses, bibleSecondVerse, blocksMap,
+    appMode, settings, activeVerse: activeVerse ?? null, isMultiVerseMode, multiVerses: multiVerses ?? [], parallelVerse: parallelVerse ?? null,
+    presentation, selectedSlide, bibleVerses: bibleVerses ?? null, bibleSecondVerse, blocksMap,
     templatesMap, previewFontSize, showRef, activeOverride, presentationStore
   };
 }

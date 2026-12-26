@@ -85,10 +85,10 @@ export const TimerTabContent: React.FC<ITimerTabContentProps> = ({
 
                 const batchItems = audioFiles.map(file => ({
                     file,
-                    path: (file as File & { path?: string }).path || null,
+                    path: (file as File & { path?: string }).path || undefined,
                     type: 'audio' as const
                 }));
-                const newIds = await MediaPersistenceService.importMediaBatch(batchItems);
+                const newIds = (await MediaPersistenceService.importMediaBatch(batchItems)).filter((id): id is string => Boolean(id));
                 if (newIds.length > 0) {
                     updateTimerSettings(selectedSlide.id, { playlist: [...(ts?.playlist || []), ...newIds] });
                 }

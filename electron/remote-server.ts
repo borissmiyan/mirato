@@ -70,12 +70,40 @@ export class RemoteServer {
         return this.getInfo();
     }
 
+    private isLocalOrLanOrigin(origin: string | undefined): boolean {
+        if (!origin) return false;
+        try {
+            const url = new URL(origin);
+            const host = url.hostname;
+            if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+            if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+            if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+            if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+            return false;
+        } catch {
+            return false;
+        }
+    }
+
+    private isLoopbackRequest(req: express.Request): boolean {
+        const ip = req.socket?.remoteAddress || req.ip || '';
+        return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+    }
+
     private setupExpress(): void {
         this.app.use(express.json());
-        this.app.use((_req, res, next) => {
-            res.header('Access-Control-Allow-Origin', '*');
+        this.app.use((req, res, next) => {
+            const origin = req.headers.origin;
+            if (this.isLocalOrLanOrigin(origin) && origin) {
+                res.header('Access-Control-Allow-Origin', origin);
+                res.header('Vary', 'Origin');
+            }
             res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
-            res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+            res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+            if (req.method === 'OPTIONS') {
+                res.sendStatus(204);
+                return;
+            }
             next();
         });
         this.app.get('/airdeck/health', (_req, res) => {
@@ -88,6 +116,16 @@ export class RemoteServer {
         });
 
         this.app.get('/media/:id', (req, res) => {
+            if (!this.isLoopbackRequest(req)) {
+                const queryToken = typeof req.query.token === 'string' ? req.query.token : undefined;
+                const authHeader = req.headers.authorization;
+                const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
+                const token = queryToken || bearerToken;
+                if (!this.authManager.isValidToken(token)) {
+                    res.status(401).send('Unauthorized');
+                    return;
+                }
+            }
             this.mediaProxy.handleRoute(req, res);
         });
 

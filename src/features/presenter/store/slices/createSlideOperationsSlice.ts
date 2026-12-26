@@ -16,6 +16,49 @@ interface PendingUpdateBatch {
 }
 
 const pendingDbUpdates = new Map<string, PendingUpdateBatch>();
+let flushListenersBound = false;
+
+export async function flushPendingDbUpdates(presentationId?: string): Promise<void> {
+    const targetIds = presentationId
+        ? (pendingDbUpdates.has(presentationId) ? [presentationId] : [])
+        : Array.from(pendingDbUpdates.keys());
+
+    if (targetIds.length === 0) return;
+
+    await Promise.all(targetIds.map(async (id) => {
+        const batch = pendingDbUpdates.get(id);
+        if (!batch) return;
+        clearTimeout(batch.timeout);
+        pendingDbUpdates.delete(id);
+        try {
+            await db.presentationFiles.update(id, {
+                slides: batch.slides,
+                updatedAt: batch.date
+            });
+            batch.deferreds.forEach(d => d.resolve());
+        } catch (err) {
+            console.error('[SlideOperations] Flush save failed:', err);
+            batch.deferreds.forEach(d => d.reject(err));
+        }
+    }));
+}
+
+function ensureFlushListeners() {
+    if (flushListenersBound || typeof window === 'undefined') return;
+    flushListenersBound = true;
+    const triggerFlush = () => {
+        void flushPendingDbUpdates().catch((err) => {
+            console.error('[SlideOperations] Lifecycle flush failed:', err);
+        });
+    };
+    window.addEventListener('beforeunload', triggerFlush);
+    window.addEventListener('pagehide', triggerFlush);
+    if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') triggerFlush();
+        });
+    }
+}
 
 async function debouncedDbUpdate(presentationId: string, slides: ISlide[], date: Date): Promise<void> {
     const isTest = import.meta.env?.MODE === 'test';
@@ -23,6 +66,8 @@ async function debouncedDbUpdate(presentationId: string, slides: ISlide[], date:
         await db.presentationFiles.update(presentationId, { slides, updatedAt: date });
         return;
     }
+
+    ensureFlushListeners();
 
     return new Promise<void>((resolve, reject) => {
         const existing = pendingDbUpdates.get(presentationId);
@@ -54,7 +99,7 @@ async function debouncedDbUpdate(presentationId: string, slides: ISlide[], date:
     });
 }
 
-const resolveLatestPresentation = async (
+export const resolveLatestPresentation = async (
     get: () => PresentationState,
     presentationId: string
 ): Promise<IPresentationFile | undefined> => {
@@ -76,7 +121,7 @@ export const createSlideOperationsSlice: PresentationSliceCreator = (set, get) =
     updatePresentationSlides: async (presentationId, slides) => {
         if (await isBuiltInHymnPresentation(presentationId)) return;
         const now = new Date();
-        const { activePresentationId, activePresentation, selectedPresentationId, selectedPresentation } = get();
+        const { activePresentationId, activePresentation, selectedPresentationId, selectedPresentation, nestedPresentationsCache } = get();
         const updates: Partial<PresentationState> = {};
 
         if (activePresentationId === presentationId) {
@@ -87,6 +132,17 @@ export const createSlideOperationsSlice: PresentationSliceCreator = (set, get) =
         if (selectedPresentationId === presentationId) {
             const basePres = selectedPresentation || { id: presentationId, name: '', slides: [], updatedAt: now, createdAt: now, type: 'presentation' } as IPresentationFile;
             updates.selectedPresentation = { ...basePres, slides, updatedAt: now };
+        }
+
+        if (nestedPresentationsCache && nestedPresentationsCache[presentationId]) {
+            updates.nestedPresentationsCache = {
+                ...nestedPresentationsCache,
+                [presentationId]: {
+                    ...nestedPresentationsCache[presentationId],
+                    slides,
+                    updatedAt: now,
+                },
+            };
         }
 
         if (Object.keys(updates).length > 0) {

@@ -5,7 +5,7 @@ import { getUniquePresentationName } from '@/core/utils/nameUtils';
 import ContextMenu, { ContextMenuItem } from '@/shared/ui/ContextMenu';
 import { ModalType } from '@/core/store/modalStore';
 import { GraceLibExportService } from '@/features/presenter/services/GraceLibExportService';
-import { clonePresentationWithAudio } from '@/features/presenter/services/presentationCloneService';
+import { clonePresentationWithAudio, deleteAudioScopesForPresentation } from '@/features/presenter/services/presentationCloneService';
 import { db } from '@/core/db';
 import { ITemplateNav } from './LibraryTemplatesSection';
 import { ITemplate, ITemplateSlide, IPresentationBin, IPresentationFile } from '@/core/types';
@@ -204,9 +204,10 @@ export const LibraryContextMenu: React.FC<LibraryContextMenuProps> = ({
                                 title: t('confirm_delete', 'Confirm Delete'),
                                 message: t('confirm_remove_presentation', 'Remove this presentation from library?'),
                                 variant: 'danger',
-                                onSelection: (confirmed: boolean) => {
+                                onSelection: async (confirmed: boolean) => {
                                     if (confirmed) {
-                                        db.presentationFiles.delete(itemId);
+                                        await deleteAudioScopesForPresentation(itemId);
+                                        await db.presentationFiles.delete(itemId);
                                     }
                                 }
                             });

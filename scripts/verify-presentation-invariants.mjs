@@ -93,11 +93,14 @@ for (const fullPath of srcFiles) {
         rawWriteViolations.push(relPath);
     }
 
-    // Invariant 2: UI components reading .audioScopes must also read relational db.audioScopes
+    // Invariant 2: Any file (components, utils, services) reading .audioScopes/.audioScope must also read relational db.audioScopes
     if (
         relPath.startsWith('src/features/') &&
-        relPath.includes('/components/') &&
-        LEGACY_SCOPE_ACCESS_RE.test(content) &&
+        !relPath.includes('navigationMigration.ts') &&
+        !relPath.includes('presentationCloneService.ts') &&
+        !relPath.includes('ektpService.ts') &&
+        !relPath.includes('ektService.ts') &&
+        (/\.\s*audioScopes?\b/.test(content)) &&
         !RELATIONAL_SCOPE_READ_RE.test(content) &&
         !content.includes('@harness-ignore: legacy-audio-scopes')
     ) {
@@ -198,6 +201,68 @@ if (fs.existsSync(backupTestPath)) {
     pass('Тест autoBackupRecovery.test.ts присутствует');
 } else {
     fail('Отсутствует обязательный тест src/core/services/autoBackupRecovery.test.ts');
+}
+
+console.log('\n6. Проверка каскадного удаления в Dexie (audioScopes и файлы шаблонов):');
+const unsafeCascadeDeletes = [];
+for (const fullPath of srcFiles) {
+    const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+    const content = fs.readFileSync(fullPath, 'utf8');
+
+    const deletesPresOrService = /\bdb\.(?:presentationFiles|serviceFiles)\.(?:delete|bulkDelete)\s*\(/.test(content);
+    if (deletesPresOrService && !/db\.audioScopes|deleteAudioScopesForPresentation/i.test(content) && !content.includes('@harness-ignore: cascade-delete-audio')) {
+        unsafeCascadeDeletes.push(`${relPath}: удаление presentationFiles/serviceFiles без очистки db.audioScopes`);
+    }
+
+    const deletesTemplate = /\bdb\.templates\.delete\s*\(/.test(content);
+    if (deletesTemplate && !/deleteFromFilesystem/i.test(content) && !content.includes('@harness-ignore: cascade-delete-template')) {
+        unsafeCascadeDeletes.push(`${relPath}: удаление db.templates без удаления файла шаблона с диска (deleteFromFilesystem)`);
+    }
+
+    if (relPath === 'src/features/presenter/store/slices/createTemplateSlice.ts') {
+        const removeBinIdx = content.indexOf('removePresentationBin:');
+        if (removeBinIdx !== -1) {
+            const removeBinBlock = content.slice(removeBinIdx, removeBinIdx + 900);
+            if (!/parentId/.test(removeBinBlock)) {
+                unsafeCascadeDeletes.push(`${relPath}: removePresentationBin не обновляет дочерние db.presentationBins с битым parentId`);
+            }
+        }
+        const addMediaBinIdx = content.indexOf('addMediaBin:');
+        if (addMediaBinIdx !== -1) {
+            const addMediaBinBlock = content.slice(addMediaBinIdx, addMediaBinIdx + 500);
+            if (!/\bdb\.|localStorage/.test(addMediaBinBlock)) {
+                unsafeCascadeDeletes.push(`${relPath}: addMediaBin мутирует только эфемерный graceLibMediaBins в памяти (пропадает при перезапуске)`);
+            }
+        }
+    }
+}
+if (unsafeCascadeDeletes.length === 0) {
+    pass('Все удаления презентаций, сервисов и шаблонов выполняют каскадную очистку');
+} else {
+    for (const msg of unsafeCascadeDeletes) fail(msg);
+}
+
+console.log('\n7. Проверка полноты схемы в сервисах очистки/оптимизации медиа:');
+const cleanerViolations = [];
+for (const fullPath of srcFiles) {
+    const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+    if (!/(?:MediaCleaner|StorageOptimization)/i.test(relPath)) continue;
+    const content = fs.readFileSync(fullPath, 'utf8');
+
+    if (/\bbackgroundLayer\b|\btimerActions\b|\b\.audioScope\b/.test(content)) {
+        cleanerViolations.push(`${relPath}: обращается к устаревшим/несуществующим полям схемы (backgroundLayer/timerActions/audioScope).`);
+    }
+    if (/\bdb\.templates\b/.test(content) && !/\btemplateSlides\b/.test(content)) {
+        cleanerViolations.push(`${relPath}: сканирует db.templates, но игнорирует tmpl.templateSlides — риск удаления рабочих фонов шаблонов.`);
+    }
+    if (!/\bdb\.audioScopes\b/.test(content) && /MediaCleaner/i.test(relPath)) {
+        cleanerViolations.push(`${relPath}: не читает реляционную таблицу db.audioScopes — риск удаления рабочих аудиотреков.`);
+    }
+}
+if (cleanerViolations.length === 0) {
+    pass('Сервисы очистки и оптимизации медиа соответствуют актуальной схеме БД');
+} else {
+    for (const msg of cleanerViolations) fail(msg);
 }
 
 console.log('\n====================================================================');

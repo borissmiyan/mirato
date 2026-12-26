@@ -66,8 +66,8 @@ describe('nested timeline operations (rapid move, themed hymn delete, collapse)'
         );
 
         // Press move-forth twice rapidly without Dexie catching up
-        await slice.moveSlide('root-pres', 'nested-1', 'forth');
-        await slice.moveSlide('root-pres', 'nested-1', 'forth');
+        await slice.moveSlide!('root-pres', 'nested-1', 'forth');
+        await slice.moveSlide!('root-pres', 'nested-1', 'forth');
 
         expect(state.activePresentation!.slides.map(s => s.id)).toEqual(['s1', 's2', 's3', 'nested-1']);
     });
@@ -123,7 +123,7 @@ describe('nested timeline operations (rapid move, themed hymn delete, collapse)'
             {} as never
         );
 
-        await slice.removeSlide('root-pres', 'hymn-parent');
+        await slice.removeSlide!('root-pres', 'hymn-parent');
 
         expect(state.navigationParentSlideId).toBeNull();
         expect(state.presentationStack).toEqual([]);
@@ -173,7 +173,7 @@ describe('nested timeline operations (rapid move, themed hymn delete, collapse)'
             {} as never
         );
 
-        await slice.toggleSlideExpansion('nested-parent');
+        await slice.toggleSlideExpansion!('nested-parent');
 
         expect(state.activePresentation!.slides[0].isExpanded).toBe(false);
         expect(state.navigationParentSlideId).toBeNull();

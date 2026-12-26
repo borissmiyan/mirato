@@ -1,7 +1,16 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
+import ffmpegCoreUrl from '@ffmpeg/core?url';
+import ffmpegWasmUrl from '@ffmpeg/core/wasm?url';
 import { db } from '../db';
 import { IpcService } from './ipcService';
+
+function resolveOfflineAssetUrl(assetUrl: string): string {
+    if (assetUrl.startsWith('file://') && IpcService.isElectron()) {
+        return assetUrl.replace(/^file:\/\//, 'local-resource://localhost');
+    }
+    return assetUrl;
+}
 
 class FFmpegService {
     private ffmpeg: FFmpeg | null = null;
@@ -16,15 +25,16 @@ class FFmpegService {
         this.loadPromise = (async () => {
             try {
                 this.ffmpeg = new FFmpeg();
-                
-                const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+                const coreSrc = resolveOfflineAssetUrl(ffmpegCoreUrl);
+                const wasmSrc = resolveOfflineAssetUrl(ffmpegWasmUrl);
                 await this.ffmpeg.load({
-                    coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-                    wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+                    coreURL: await toBlobURL(coreSrc, 'text/javascript'),
+                    wasmURL: await toBlobURL(wasmSrc, 'application/wasm'),
                 });
                 this.isLoaded = true;
             } catch (error) {
                 console.error('[FFmpegService] Failed to load FFmpeg.wasm:', error);
+                this.loadPromise = null;
                 this.isSupported = false;
                 throw error;
             }

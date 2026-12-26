@@ -2,6 +2,7 @@ import { dialog, ipcMain, BrowserWindow } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { isMrtaContainer, decryptMrtaToZip } from './mrtaCrypto';
+import { assertPathInside } from './pathSecurity';
 import {
     HymnalAudioVariant,
     DownloadPartSpec,
@@ -405,7 +406,8 @@ export function registerHymnalAudioPackHandlers(getMainWindow: () => BrowserWind
             const safeId = sanitizeId(hymnalId);
             if (!safeId) return { success: false };
             const packKey = resolvePackKey(safeId, normalizeVariant(variant));
-            const dirPath = path.join(getAudioRootDir(), packKey);
+            const audioRoot = getAudioRootDir();
+            const dirPath = assertPathInside(path.join(audioRoot, packKey), [audioRoot]);
             if (fs.existsSync(dirPath)) {
                 await fs.promises.rm(dirPath, { recursive: true, force: true });
             }

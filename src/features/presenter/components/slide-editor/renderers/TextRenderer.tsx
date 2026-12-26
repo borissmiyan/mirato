@@ -173,40 +173,14 @@ const TextRendererContent: React.FC<TextRendererContentProps> = ({
 
         {/* Main Text Layer */}
         <div
-          className={cn(isAutoWidthText ? '' : 'w-full', 'relative z-10', isRichTextFill ? 'rich-media-text-fill' : '')}
-          style={computedTextStyles}
+          className={cn(isAutoWidthText ? '' : 'w-full', 'relative z-10 mirato-text-renderer', isRichTextFill ? 'rich-media-text-fill' : '')}
+          style={{
+            ...computedTextStyles,
+            ['--marker-color' as string]: isRichTextFill ? 'white' : 'inherit',
+          }}
           // audit-ignore: sanitized with DOMPurify
           dangerouslySetInnerHTML={{ __html: sanitizedContent }}
         />
-
-        {/* Strict override to force all dangerouslySet innerHTML spans to respect standard webkit transparency rendering */}
-        {/* audit-ignore: Static CSS styling rule */}
-        <style dangerouslySetInnerHTML={{ __html: `
-          .stroke-layer-content * { 
-            color: transparent !important; 
-            -webkit-text-fill-color: transparent !important; 
-            text-decoration: none !important; /* Hide underlines on stroke layers to prevent duplicate wavy lines */
-          }
-          .stroke-layer-content *::marker {
-            color: transparent !important; /* Hide markers on stroke layers to prevent duplicate bullets */
-          }
-          ${isRichTextFill ? '.rich-media-text-fill * { color: transparent !important; -webkit-text-fill-color: transparent !important; }' : ''}
-          ul, ol { 
-            margin-top: 0.5em !important; 
-            margin-bottom: 0.5em !important; 
-            padding-left: 1.5em !important; 
-            list-style-position: outside !important;
-            display: block !important;
-          }
-          ul { list-style-type: var(--list-style, disc) !important; }
-          ol { list-style-type: var(--list-style, decimal) !important; }
-          li { margin-bottom: 0.2em !important; display: list-item !important; }
-          li::marker { 
-            /* Ensure list markers are visible even when using background-clip: text */
-            color: ${isRichTextFill ? 'white' : 'inherit'} !important; 
-            -webkit-text-fill-color: ${isRichTextFill ? 'white' : 'inherit'} !important;
-          }
-        ` }} />
       </div>
     </div>
   );

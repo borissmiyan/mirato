@@ -41,7 +41,7 @@ const RemoteSettings: React.FC = () => {
         try {
             if (window.electron?.ipcRenderer?.remote) {
                 const info = await window.electron.ipcRenderer.remote.start();
-                if (info.success) {
+                if (info.success && info.ip && info.port !== undefined && info.pin) {
                     setServerInfo({ ip: info.ip, port: info.port, pin: info.pin, availableIps: info.availableIps });
                 } else {
                     setError(info.error || 'Failed to start server.');
@@ -65,7 +65,7 @@ const RemoteSettings: React.FC = () => {
                 const info = typeof remoteBridge.refresh === 'function'
                     ? await remoteBridge.refresh()
                     : await remoteBridge.getInfo();
-                if (info?.success) {
+                if (info?.success && info.ip && info.port !== undefined && info.pin) {
                     setServerInfo({ ip: info.ip, port: info.port, pin: info.pin, availableIps: info.availableIps });
                     setError(null);
                     toast.success(t('remote_link_refreshed'));
@@ -84,7 +84,7 @@ const RemoteSettings: React.FC = () => {
         if (!window.electron?.ipcRenderer?.remote?.selectIp) return;
         try {
             const info = await window.electron.ipcRenderer.remote.selectIp(ip);
-            if (info?.success) {
+            if (info?.success && info.ip && info.port !== undefined && info.pin) {
                 setServerInfo({ ip: info.ip, port: info.port, pin: info.pin, availableIps: info.availableIps });
                 toast.success(t('remote_link_refreshed'));
             }

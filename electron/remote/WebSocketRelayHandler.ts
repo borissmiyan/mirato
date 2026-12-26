@@ -1,9 +1,10 @@
 import { WebSocketServer, WebSocket, RawData } from 'ws';
 import * as http from 'http';
 import { BrowserWindow } from 'electron';
-import crypto from 'crypto';
 import { RemoteAuthManager } from './RemoteAuthManager';
 import { MediaProxyHandler } from './MediaProxyHandler';
+
+const MAX_WS_PAYLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export class WebSocketRelayHandler {
     private wss: WebSocketServer | null = null;
@@ -20,8 +21,17 @@ export class WebSocketRelayHandler {
         return this.clients.size;
     }
 
+    private sendProjectorCommandToVisibleWindows(command: unknown, payload?: unknown): void {
+        BrowserWindow.getAllWindows().forEach(win => {
+            if (!win || win.isDestroyed()) return;
+            if (typeof win.isVisible !== 'function' || win.isVisible()) {
+                win.webContents.send('projector-command', command, payload);
+            }
+        });
+    }
+
     public setup(server: http.Server): void {
-        this.wss = new WebSocketServer({ server, maxPayload: 1024 * 1024 * 1024 });
+        this.wss = new WebSocketServer({ server, maxPayload: MAX_WS_PAYLOAD_BYTES });
 
         this.wss.on('connection', (ws: WebSocket, req: http.IncomingMessage) => {
             let isAuthenticated = false;
@@ -29,6 +39,47 @@ export class WebSocketRelayHandler {
 
             ws.on('message', (message: RawData, isBinary: boolean) => {
                 try {
+                    if (!isAuthenticated) {
+                        if (isBinary) {
+                            ws.send(JSON.stringify({ type: 'AUTH_ERROR', message: 'Not authenticated' }));
+                            return;
+                        }
+                        const data = JSON.parse(message.toString());
+                        if (data.type === 'PING') {
+                            ws.send(JSON.stringify({ type: 'PONG', timestamp: Date.now() }));
+                            return;
+                        }
+                        if (data.type === 'AUTH') {
+                            const clientIp = req.socket.remoteAddress || 'unknown';
+                            const authRes = this.authManager.validateAttempt(clientIp, data.pin);
+                            if (authRes.success) {
+                                isAuthenticated = true;
+                                this.clients.add(ws);
+                                const token = this.authManager.issueToken();
+                                ws.send(JSON.stringify({ type: 'AUTH_SUCCESS', token, role: data.role || 'remote' }));
+                                const mainWindow = this.getMainWindow();
+                                if (data.role === 'transmitter' && mainWindow && !mainWindow.isDestroyed()) {
+                                    mainWindow.webContents.send('remote:speaker-connected', {
+                                        name: data.speakerName || 'Спикер',
+                                        ip: req.socket.remoteAddress,
+                                        connectedAt: Date.now()
+                                    });
+                                }
+                                const lastState = this.getLastState();
+                                if (lastState) {
+                                    ws.send(JSON.stringify({ type: 'STATE_UPDATE', payload: lastState }));
+                                }
+                            } else {
+                                ws.send(JSON.stringify({ type: 'AUTH_ERROR', message: authRes.error }));
+                                ws.close();
+                            }
+                            return;
+                        }
+                        ws.send(JSON.stringify({ type: 'AUTH_ERROR', message: 'Not authenticated' }));
+                        return;
+                    }
+
+                    // Authenticated messages only below this point
                     if (isBinary) {
                         const buf = Buffer.isBuffer(message) ? message : Buffer.from(message as ArrayBuffer);
                         if (currentMediaMeta) {
@@ -39,41 +90,12 @@ export class WebSocketRelayHandler {
                     }
 
                     const data = JSON.parse(message.toString());
-                    if (data.type === 'MEDIA_META') {
-                        currentMediaMeta = { requestId: data.requestId, mimeType: data.mimeType };
-                        return;
-                    }
                     if (data.type === 'PING') {
                         ws.send(JSON.stringify({ type: 'PONG', timestamp: Date.now() }));
                         return;
                     }
-                    if (data.type === 'AUTH') {
-                        const clientIp = req.socket.remoteAddress || 'unknown';
-                        const authRes = this.authManager.validateAttempt(clientIp, data.pin);
-                        if (authRes.success) {
-                            isAuthenticated = true;
-                            this.clients.add(ws);
-                            ws.send(JSON.stringify({ type: 'AUTH_SUCCESS', token: crypto.randomUUID(), role: data.role || 'remote' }));
-                            const mainWindow = this.getMainWindow();
-                            if (data.role === 'transmitter' && mainWindow && !mainWindow.isDestroyed()) {
-                                mainWindow.webContents.send('remote:speaker-connected', {
-                                    name: data.speakerName || 'Спикер',
-                                    ip: req.socket.remoteAddress,
-                                    connectedAt: Date.now()
-                                });
-                            }
-                            const lastState = this.getLastState();
-                            if (lastState) {
-                                ws.send(JSON.stringify({ type: 'STATE_UPDATE', payload: lastState }));
-                            }
-                        } else {
-                            ws.send(JSON.stringify({ type: 'AUTH_ERROR', message: authRes.error }));
-                            ws.close();
-                        }
-                        return;
-                    }
-                    if (!isAuthenticated) {
-                        ws.send(JSON.stringify({ type: 'AUTH_ERROR', message: 'Not authenticated' }));
+                    if (data.type === 'MEDIA_META') {
+                        currentMediaMeta = { requestId: data.requestId, mimeType: data.mimeType };
                         return;
                     }
                     this.handleAuthenticatedMessage(ws, data);
@@ -88,9 +110,9 @@ export class WebSocketRelayHandler {
                     BrowserWindow.getAllWindows().forEach(win => {
                         if (win && !win.isDestroyed()) {
                             win.webContents.send('remote:client-disconnected');
-                            win.webContents.send('projector-command', 'stop-relay');
                         }
                     });
+                    this.sendProjectorCommandToVisibleWindows('stop-relay');
                 }
             });
         });
@@ -102,28 +124,24 @@ export class WebSocketRelayHandler {
             BrowserWindow.getAllWindows().forEach(win => {
                 if (win && !win.isDestroyed()) {
                     win.webContents.send('remote:relay-signal', data.signal);
-                    win.webContents.send('projector-command', 'relay-signal', data.signal);
                 }
             });
+            this.sendProjectorCommandToVisibleWindows('relay-signal', data.signal);
             this.broadcastExcept(ws, { type: 'RELAY_SIGNAL', signal: data.signal });
         } else if (data.type === 'SET_PRIVACY') {
             const isPrivacy = Boolean(data.active);
             BrowserWindow.getAllWindows().forEach(win => {
                 if (win && !win.isDestroyed()) {
                     win.webContents.send('remote:set-privacy', isPrivacy);
-                    win.webContents.send('projector-command', 'set-privacy', isPrivacy);
                 }
             });
+            this.sendProjectorCommandToVisibleWindows('set-privacy', isPrivacy);
             this.broadcast({ type: 'PRIVACY_UPDATE', active: isPrivacy });
         } else if (data.type === 'PROJECTOR_COMMAND') {
             if (mainWindow && !mainWindow.isDestroyed()) {
                 mainWindow.webContents.send('remote:projector-command', data.command, data.payload);
             }
-            BrowserWindow.getAllWindows().forEach(win => {
-                if (win && !win.isDestroyed()) {
-                    win.webContents.send('projector-command', data.command, data.payload);
-                }
-            });
+            this.sendProjectorCommandToVisibleWindows(data.command, data.payload);
         } else if (data.type === 'MEDIA_DATA') {
             const buf = data.data ? Buffer.from(data.data as string, 'base64') : null;
             this.mediaProxy.handleResponse(data.requestId as string, buf, data.mimeType as string, data.error as string, true);
@@ -162,4 +180,3 @@ export class WebSocketRelayHandler {
         this.clients.clear();
     }
 }
-

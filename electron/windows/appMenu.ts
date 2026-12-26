@@ -4,6 +4,13 @@ import { BrowserWindow, Menu } from 'electron';
  * Builds and registers the native Electron application menu (File -> Export / GraceLib, Edit, View, Window).
  */
 export function buildApplicationMenu(getMainWindow: () => BrowserWindow | null): void {
+    const sendToMain = (channel: string, ...args: unknown[]) => {
+        const win = getMainWindow();
+        if (win && !win.isDestroyed()) {
+            win.webContents.send(channel, ...args);
+        }
+    };
+
     const template: Electron.MenuItemConstructorOptions[] = [
         {
             label: 'File',
@@ -14,25 +21,25 @@ export function buildApplicationMenu(getMainWindow: () => BrowserWindow | null):
                         {
                             label: 'Export MRTP (.mrtp)...',
                             click: () => {
-                                getMainWindow()?.webContents.send('menu:export-presentation', 'mrtp');
+                                sendToMain('menu:export-presentation', 'mrtp');
                             }
                         },
                         {
                             label: 'Export PDF (.pdf)...',
                             click: () => {
-                                getMainWindow()?.webContents.send('menu:export-presentation', 'pdf');
+                                sendToMain('menu:export-presentation', 'pdf');
                             }
                         },
                         {
                             label: 'Export PowerPoint (.pptx)...',
                             click: () => {
-                                getMainWindow()?.webContents.send('menu:export-presentation', 'pptx');
+                                sendToMain('menu:export-presentation', 'pptx');
                             }
                         },
                         {
                             label: 'Export OpenDocument (.odp)...',
                             click: () => {
-                                getMainWindow()?.webContents.send('menu:export-presentation', 'odp');
+                                sendToMain('menu:export-presentation', 'odp');
                             }
                         },
                     ]
@@ -44,19 +51,19 @@ export function buildApplicationMenu(getMainWindow: () => BrowserWindow | null):
                         {
                             label: 'Export GraceLib...',
                             click: () => {
-                                getMainWindow()?.webContents.send('menu:export-gracelib');
+                                sendToMain('menu:export-gracelib');
                             }
                         },
                         {
                             label: 'Export GraceLib Presentations...',
                             click: () => {
-                                getMainWindow()?.webContents.send('menu:export-presentations');
+                                sendToMain('menu:export-presentations');
                             }
                         },
                         {
                             label: 'Export GraceLib Templates...',
                             click: () => {
-                                getMainWindow()?.webContents.send('menu:export-templates');
+                                sendToMain('menu:export-templates');
                             }
                         },
                     ]

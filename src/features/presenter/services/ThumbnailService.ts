@@ -343,7 +343,7 @@ export class ThumbnailService {
                     isObjectUrl = true;
                 } else if ('path' in entry && entry.path) {
                     const { getLocalResourceUrl } = await import('@/core/hooks/useMediaUrl');
-                    url = getLocalResourceUrl(entry.path);
+                    url = getLocalResourceUrl(entry.path) ?? '';
                 }
 
                 if (!url) return resolve([]);

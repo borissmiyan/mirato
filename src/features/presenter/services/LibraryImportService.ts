@@ -241,7 +241,9 @@ export class LibraryImportService {
      * Converts a local file path to a File object for processing.
      */
     private static async pathToLocalFile(path: string, fileName: string, type: string): Promise<File> {
-        const response = await fetch(getLocalResourceUrl(path));
+        const resourceUrl = getLocalResourceUrl(path);
+        if (!resourceUrl) throw new Error(`Invalid local resource path: ${path}`);
+        const response = await fetch(resourceUrl);
         const blob = await response.blob();
         return new File([blob], fileName, { type });
     }

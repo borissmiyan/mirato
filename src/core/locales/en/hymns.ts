@@ -41,7 +41,11 @@ const hymns = {
     remove_warning_count: 'This hymnal is used in {{services}} services ({{slides}} slides).',
     remove_warning_unlinked: 'Upon deletion, these hymns will be unlinked from services automatically.',
     retry_check: 'Retry check',
-    delete_hymnal_btn: 'Delete Hymnal'
+    delete_hymnal_btn: 'Delete Hymnal',
+    return_to_hymnal: 'Return to Hymnal',
+    import_error: "Error importing hymnal",
+    import_success: "Hymnal imported successfully",
+    no_hymnals: "No hymnals available"
 };
 
 export default hymns;

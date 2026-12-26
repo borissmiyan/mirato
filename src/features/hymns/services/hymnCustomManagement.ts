@@ -104,6 +104,9 @@ export const hymnCustomManagement = {
 
         // Clean up database
         const presentationsToDelete = await db.presentationFiles.where('hymnalId').equals(hymnal.id).primaryKeys();
+        if (presentationsToDelete.length > 0 && db.audioScopes && typeof db.audioScopes.where === 'function') {
+            await db.audioScopes.where('presentationId').anyOf(presentationsToDelete as string[]).delete();
+        }
         await db.presentationFiles.bulkDelete(presentationsToDelete);
         
         const mapEntriesToDelete = await db.hymnStableIdMap.where('hymnalId').equals(hymnal.id).primaryKeys();

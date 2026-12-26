@@ -41,5 +41,7 @@ export default {
     "clear_search": "Suche löschen",
     "bible_search_error": "Suche fehlgeschlagen. Verbindung zum PC prüfen.",
     "bible_search_empty": "Nichts gefunden",
-    "bible_search_hint": "Z. B. „Joh 3,16“, „Röm 8:28-39“, „Ps 23, Ps 90“ oder Textwörter"
+    "bible_search_hint": "Z. B. „Joh 3,16“, „Röm 8:28-39“, „Ps 23, Ps 90“ oder Textwörter",
+    "slide_number": "Folie {{number}}",
+    "all_slides": "Alle Folien"
 };

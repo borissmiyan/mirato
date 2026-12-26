@@ -200,7 +200,7 @@ export const HymnalInfoModal: React.FC<HymnalInfoModalProps> = ({
                             {view === 'thematic' && (
                                 <IconButton
                                     icon={ChevronLeft}
-                                    label={t('common.back', 'Назад')}
+                                    label={t('back', 'Назад')}
                                     variant="ghost"
                                     size="xs"
                                     onClick={() => setView('info')}
@@ -215,7 +215,7 @@ export const HymnalInfoModal: React.FC<HymnalInfoModalProps> = ({
                         </div>
                         <IconButton
                             icon={X}
-                            label={t('common.close', 'Закрыть')}
+                            label={t('close', 'Закрыть')}
                             variant="ghost"
                             size="xs"
                             onClick={onClose}

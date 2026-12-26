@@ -355,5 +355,10 @@ export default {
     "onboarding_back": "Zurück",
     "onboarding_installing_title": "Inhalte werden installiert",
     "onboarding_install_finished": "Installation abgeschlossen",
-    "onboarding_downloading_item": "Wird heruntergeladen…"
+    "onboarding_downloading_item": "Wird heruntergeladen…",
+    "credits_intro_desc": "Mirato vereint Bibeltexte, Liederbücher und Begleitspuren dank jahrelanger Arbeit von Verlagen, Musikern, Chören und Freiwilligen. Unten finden Sie direkte Links zu jeder Website, jedem Kanal, jeder Playlist und jedem Titel.",
+    "restore_backup_summary": "{{presentations}} Präsentationen und {{services}} Gottesdienste wiederhergestellt.",
+    "restore_backup_confirm": "Es werden {{presentations}} Präsentationen und {{services}} Gottesdienste aus der Sicherung vom {{date}} wiederhergestellt.",
+    "delete_backup_confirm": "Die Sicherung vom {{date}} ({{size}}) wird unwiderruflich von der Festplatte gelöscht.",
+    "auto_backups_desc": "Alle lokalen Schnappschüsse von Gottesdiensten, Präsentationen und Audiospuren. Sie können sie wiederherstellen, löschen, im Ordner anzeigen oder eine Kopie für einen anderen Computer exportieren."
 };

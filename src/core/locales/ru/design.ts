@@ -423,5 +423,6 @@ export default {
     "toggle_grid": "Показать / скрыть сетку",
     "zoom_100": "Масштаб 100%",
     "quick_actions_placeholder": "Поиск действия, инструмента или команды…",
-    "no_commands_found": "Команды не найдены"
+    "no_commands_found": "Команды не найдены",
+    "custom_transition": "Пользовательский переход"
 };

@@ -217,7 +217,7 @@ const AudioTrack: React.FC<AudioTrackProps> = ({ visualTimeline, readOnly = fals
             const name = mediaPoolName || mediaPoolItemId.split(/[/\\]/).pop() || 'Audio Track';
 
             // Check for overlaps (assume 1 slide span for new drop)
-            const overlaps = findOverlappingScopes(targetSlotIdx, targetSlotIdx, visualTimeline, slideToIndexMap);
+            const overlaps = findOverlappingScopes(targetSlotIdx, targetSlotIdx, visualTimeline, slideToIndexMap, dbScopes);
 
             if (overlaps.length > 0) {
                 openModal(ModalType.AUDIO_CONFLICT, {
@@ -230,7 +230,7 @@ const AudioTrack: React.FC<AudioTrackProps> = ({ visualTimeline, readOnly = fals
                 await addAudioScope(targetSlideId, mediaPoolItemId, name);
             }
         }
-    }, [visualTimeline, addAudioScope, slideToIndexMap, openModal]);
+    }, [visualTimeline, addAudioScope, slideToIndexMap, openModal, dbScopes]);
 
     // Calculate total width based on the visual model
     const totalWidth = useMemo(() => {

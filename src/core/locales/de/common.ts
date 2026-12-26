@@ -168,7 +168,8 @@ export default {
             "ranges": "Tippe „Röm 8:28-39“ für einen Textabschnitt",
             "batch": "Kommas verwenden: „Ps 23, Ps 91“ für mehrere Ergebnisse",
             "discovery": "Wörter in anderen Übersetzungen finden funktioniert automatisch!"
-        }
+        },
+        "show_more": "Mehr anzeigen"
     },
     "file_missing": "Datei fehlt",
     "font_preview_char": "A",
@@ -234,5 +235,23 @@ export default {
     "autolayout_hug": "An Inhalt anpassen",
     "autolayout_wrap": "Umbruch",
     "autolayout_space_between": "Gleichmäßig verteilen",
-    "autolayout_individual_padding": "Abstände für jede Seite einzeln einstellen"
+    "autolayout_individual_padding": "Abstände für jede Seite einzeln einstellen",
+    "blocks_count": "Blöcke",
+    "create": "Erstellen",
+    "create_first_workflow": "Ersten Ablauf erstellen",
+    "edit_hymn_theme": "Liedthema bearbeiten",
+    "enter_workflow_name": "Ablaufnamen eingeben:",
+    "hymn_missing_desc": "Dieses Lied gehört zu einem Liederbuch, das derzeit nicht auf diesem Gerät installiert ist. Bitte installieren Sie das erforderliche Liederbuch.",
+    "hymn_not_available": "Lied nicht verfügbar",
+    "library_column2_hint": "Hier erscheinen Vorlagen und vorbereitete Dateien.",
+    "new": "Neu",
+    "new_workflow": "Ablauf",
+    "no_active_workflow": "Kein aktiver Ablauf",
+    "search_results": "Suchergebnisse",
+    "search_workflows": "Abläufe suchen...",
+    "select_workflow": "Ablauf auswählen",
+    "service_name": "Dienstname...",
+    "templates_and_files": "Vorlagen & Dateien",
+    "workflows": "Abläufe",
+    "logout": "Trennen"
 };

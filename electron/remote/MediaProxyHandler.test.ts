@@ -88,7 +88,7 @@ describe('MediaProxyHandler (Electron remote media proxy)', () => {
         expect(broadcast).toHaveBeenCalledWith(expect.objectContaining({ type: 'REQUEST_MEDIA', id: mediaId }));
     });
 
-    it('streams full media buffer, caches it to disk, and serves cached file on second request', () => {
+    it('streams full media buffer, caches it to disk, and serves cached file on second request', async () => {
         const mediaId = `cached_img_${Date.now()}.png`;
         createdIds.push(mediaId);
         let capturedRequestId = '';
@@ -113,10 +113,17 @@ describe('MediaProxyHandler (Electron remote media proxy)', () => {
         expect(res1.headers['Content-Length']).toBe(8);
         expect(Buffer.isBuffer(res1.body) && (res1.body as Buffer).equals(payloadBuf)).toBe(true);
 
+        // Wait for asynchronous disk cache write to complete before hitting cache
+        vi.useRealTimers();
+        const expectedCacheFile = path.join(cacheDir, mediaId);
+        for (let i = 0; i < 40 && !fs.existsSync(expectedCacheFile); i++) {
+            await new Promise((r) => setTimeout(r, 10));
+        }
+
         // Second request hits disk cache directly
         const res2 = createMockRes(mediaId);
         handler.handleRoute({ params: { id: mediaId }, headers: {} } as unknown as express.Request, res2 as unknown as express.Response);
-        expect(res2.sentFile).toBe(path.join(cacheDir, mediaId));
+        expect(res2.sentFile).toBe(expectedCacheFile);
     });
 
     it('supports HTTP 206 Partial Content byte-range responses for video/audio scrubbing', () => {

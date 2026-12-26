@@ -21,6 +21,9 @@
       ]
     },
     "allowImportingTsExtensions": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "noFallthroughCasesInSwitch": true,
     "noEmit": true,
     "types": ["vitest/globals", "@testing-library/jest-dom/vitest"]
   },

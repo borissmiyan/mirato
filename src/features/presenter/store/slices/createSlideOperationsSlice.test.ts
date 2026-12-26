@@ -63,7 +63,7 @@ describe('createSlideOperationsSlice', () => {
         const slice = createSlideOperationsSlice(mockSet, mockGet as any, {} as any);
 
         // Test moving slide-2 and slide-3 forward ('forth')
-        await slice.moveSlides('pres-1', ['slide-2', 'slide-3'], 'forth');
+        await slice.moveSlides!('pres-1', ['slide-2', 'slide-3'], 'forth');
         
         expect(mockTakeSnapshot).toHaveBeenCalledWith('pres-1');
         expect(mockUpdateSlides).toHaveBeenCalledWith('pres-1', [
@@ -77,7 +77,7 @@ describe('createSlideOperationsSlice', () => {
 
         // Test moving slide-2 and slide-3 backward ('back')
         mockPresentation.slides = [...mockSlides];
-        await slice.moveSlides('pres-1', ['slide-2', 'slide-3'], 'back');
+        await slice.moveSlides!('pres-1', ['slide-2', 'slide-3'], 'back');
         expect(mockUpdateSlides).toHaveBeenCalledWith('pres-1', [
             { id: 'slide-2', order: 0 },
             { id: 'slide-3', order: 1 },
@@ -89,7 +89,7 @@ describe('createSlideOperationsSlice', () => {
 
         // Test moving slide-2 and slide-3 to start
         mockPresentation.slides = [...mockSlides];
-        await slice.moveSlides('pres-1', ['slide-2', 'slide-3'], 'start');
+        await slice.moveSlides!('pres-1', ['slide-2', 'slide-3'], 'start');
         expect(mockUpdateSlides).toHaveBeenCalledWith('pres-1', [
             { id: 'slide-2', order: 0 },
             { id: 'slide-3', order: 1 },
@@ -103,7 +103,7 @@ describe('createSlideOperationsSlice', () => {
 
         // Test moving slide-2 and slide-3 to end
         mockPresentation.slides = [...mockSlides];
-        await slice.moveSlides('pres-1', ['slide-2', 'slide-3'], 'end');
+        await slice.moveSlides!('pres-1', ['slide-2', 'slide-3'], 'end');
         expect(mockUpdateSlides).toHaveBeenCalledWith('pres-1', [
             { id: 'slide-1', order: 0 },
             { id: 'slide-4', order: 1 },
@@ -143,7 +143,7 @@ describe('createSlideOperationsSlice', () => {
 
         const slice = createSlideOperationsSlice(mockSet, mockGet as any, {} as any);
 
-        const res = await slice.detachHymnSlide('pres-1', 's1');
+        const res = await slice.detachHymnSlide!('pres-1', 's1');
         expect(res.requiresAudioConfirmation).toBe(false);
         expect(mockTakeSnapshot).toHaveBeenCalledWith('pres-1');
         expect(mockUpdateSlides).toHaveBeenCalledWith('pres-1', [
@@ -201,7 +201,7 @@ describe('createSlideOperationsSlice', () => {
         }));
 
         const slice = createSlideOperationsSlice(mockSet, mockGet as any, {} as any);
-        await slice.addHymnToActivePresentation('hymn-pres-40', 'default', 1);
+        await slice.addHymnToActivePresentation!('hymn-pres-40', 'default', 1);
 
         expect(mockTakeSnapshot).toHaveBeenCalledWith('active-pres-1');
         expect(mockCreatePres).toHaveBeenCalledWith('40 - Воспою любовь Христа', expect.objectContaining({
@@ -249,7 +249,7 @@ describe('createSlideOperationsSlice', () => {
 
         const mockSet = vi.fn();
         const slice = createSlideOperationsSlice(mockSet, mockGet as any, {} as any);
-        await slice.duplicateSlide('p1', 's1');
+        await slice.duplicateSlide!('p1', 's1');
 
         expect(mockTakeSnapshot).toHaveBeenCalledWith('p1');
         expect(mockUpdateSlides).toHaveBeenCalled();
@@ -290,7 +290,7 @@ describe('createSlideOperationsSlice', () => {
 
         const mockSet = vi.fn();
         const slice = createSlideOperationsSlice(mockSet, mockGet as any, {} as any);
-        await slice.duplicateSlides('p1', ['s1', 's2']);
+        await slice.duplicateSlides!('p1', ['s1', 's2']);
 
         expect(mockTakeSnapshot).toHaveBeenCalledWith('p1');
         expect(mockUpdateSlides).toHaveBeenCalled();

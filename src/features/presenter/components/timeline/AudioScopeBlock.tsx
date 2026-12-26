@@ -157,12 +157,14 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
 
     // ─── Handlers ───────────────────────────────────────────────────────────
     const adjustFade = useCallback((type: 'in' | 'out', delta: number) => {
-        const current = type === 'in' ? (scope.crossfadeSettings?.fadeInDuration || 0) : (scope.crossfadeSettings?.fadeOutDuration || 0);
+        const fadeInDuration = scope.crossfadeSettings?.fadeInDuration ?? 0;
+        const fadeOutDuration = scope.crossfadeSettings?.fadeOutDuration ?? 0;
+        const current = type === 'in' ? fadeInDuration : fadeOutDuration;
         const newValue = Math.max(0, current + delta);
         updateAudioScope(scope.id, {
             crossfadeSettings: {
-                ...scope.crossfadeSettings,
-                [type === 'in' ? 'fadeInDuration' : 'fadeOutDuration']: newValue
+                fadeInDuration: type === 'in' ? newValue : fadeInDuration,
+                fadeOutDuration: type === 'out' ? newValue : fadeOutDuration,
             }
         });
     }, [scope.id, scope.crossfadeSettings, updateAudioScope]);
@@ -170,15 +172,17 @@ const AudioScopeBlock: React.FC<AudioScopeBlockProps> = ({
     const onFadeInToggle = useCallback((e: React.PointerEvent) => {
         e.stopPropagation();
         const defaultFade = settings.audio?.defaultFadeDuration || 1.0;
-        const current = scope.crossfadeSettings?.fadeInDuration || 0;
-        updateAudioScope(scope.id, { crossfadeSettings: { ...scope.crossfadeSettings, fadeInDuration: current > 0 ? 0 : defaultFade } });
+        const current = scope.crossfadeSettings?.fadeInDuration ?? 0;
+        const fadeOutDuration = scope.crossfadeSettings?.fadeOutDuration ?? 0;
+        updateAudioScope(scope.id, { crossfadeSettings: { fadeInDuration: current > 0 ? 0 : defaultFade, fadeOutDuration } });
     }, [scope.id, scope.crossfadeSettings, updateAudioScope, settings.audio?.defaultFadeDuration]);
 
     const onFadeOutToggle = useCallback((e: React.PointerEvent) => {
         e.stopPropagation();
         const defaultFade = settings.audio?.defaultFadeDuration || 1.0;
-        const current = scope.crossfadeSettings?.fadeOutDuration || 0;
-        updateAudioScope(scope.id, { crossfadeSettings: { ...scope.crossfadeSettings, fadeOutDuration: current > 0 ? 0 : defaultFade } });
+        const fadeInDuration = scope.crossfadeSettings?.fadeInDuration ?? 0;
+        const current = scope.crossfadeSettings?.fadeOutDuration ?? 0;
+        updateAudioScope(scope.id, { crossfadeSettings: { fadeInDuration, fadeOutDuration: current > 0 ? 0 : defaultFade } });
     }, [scope.id, scope.crossfadeSettings, updateAudioScope, settings.audio?.defaultFadeDuration]);
 
     const onVolumeBadgeDown = useCallback((e: React.PointerEvent) => {

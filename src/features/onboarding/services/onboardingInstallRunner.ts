@@ -154,7 +154,7 @@ export async function executeOnlineInstallPipeline(params: {
 }
 
 export async function executeOfflineArchiveInstall(
-    packsApi: NonNullable<Window['electron']>['ipcRenderer']['hymnalPacks'],
+    packsApi: NonNullable<NonNullable<Window['electron']>['ipcRenderer']['hymnalPacks']>,
     itemId: string,
     updateQueueItem: (id: string, patch: Partial<InstallQueueItem>) => void
 ): Promise<'canceled' | 'error' | 'done'> {

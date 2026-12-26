@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs';
 import { DOWNLOADED_BIBLES_DIR, DOWNLOADED_HYMNALS_DIR } from './hymnDirectories';
 import { sanitizeId } from './hymnalAudioPackUtils';
+import { copyDirSafe } from './pathSecurity';
 
 function sanitizeFileName(name: string): string {
     return path.basename(name).replace(/[^a-zA-Z0-9._+-]/g, '_');
@@ -25,7 +26,7 @@ async function renameWithWindowsRetry(src: string, dest: string): Promise<void> 
             const code = (err as NodeJS.ErrnoException)?.code;
             if (code === 'EXDEV') {
                 // Cross-drive move (e.g. USB D:\ -> C:\ on Windows)
-                await fs.promises.cp(src, dest, { recursive: true, force: true });
+                await copyDirSafe(src, dest);
                 await fs.promises.rm(src, { recursive: true, force: true }).catch(() => {});
                 return;
             }

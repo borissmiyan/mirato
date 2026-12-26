@@ -51,6 +51,51 @@ function mapTransitionXml(transitionType?: string): string {
     }
 }
 
+function normalizeHex6(color: string | undefined, fallback = 'FFFFFF'): string {
+    if (!color) return fallback;
+    const trimmed = color.trim();
+    const hexMatch = trimmed.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
+    if (hexMatch) {
+        const raw = hexMatch[1];
+        if (raw.length === 3) {
+            return `${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}`.toUpperCase();
+        }
+        return raw.slice(0, 6).toUpperCase();
+    }
+    const rgbMatch = trimmed.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i);
+    if (rgbMatch) {
+        const toHex = (n: string) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+        return `${toHex(rgbMatch[1])}${toHex(rgbMatch[2])}${toHex(rgbMatch[3])}`.toUpperCase();
+    }
+    return fallback;
+}
+
+async function convertWebpDataUrlToPngBytes(dataUrl: string): Promise<Uint8Array | null> {
+    if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth || img.width || 1;
+                canvas.height = img.naturalHeight || img.height || 1;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(null);
+                    return;
+                }
+                ctx.drawImage(img, 0, 0);
+                const pngDataUrl = canvas.toDataURL('image/png');
+                resolve(pngDataUrl.startsWith('data:image/png') ? dataUrlToBytes(pngDataUrl) : null);
+            } catch {
+                resolve(null);
+            }
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+    });
+}
+
 function buildSlideXml(
     slide: FlattenedExportSlide,
     bgRelId: string | null,
@@ -58,7 +103,7 @@ function buildSlideXml(
 ): string {
     const bgXml = bgRelId
         ? `<p:bg><p:bgPr><a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="${bgRelId}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg>`
-        : `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${(slide.solidBgColor || '#000000').replace('#', '')}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`;
+        : `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${normalizeHex6(slide.solidBgColor, '000000')}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`;
 
     let shapeId = 2;
     const elementsXml: string[] = [];
@@ -71,10 +116,10 @@ function buildSlideXml(
         const rot = Math.round((sh.rotation || 0) * 60000);
         const prst = sh.shapeType === 'ellipse' ? 'ellipse' : (sh.shapeType === 'roundRect' ? 'roundRect' : 'rect');
         const fillXml = sh.fillColor
-            ? `<a:solidFill><a:srgbClr val="${sh.fillColor.replace('#', '')}"/></a:solidFill>`
+            ? `<a:solidFill><a:srgbClr val="${normalizeHex6(sh.fillColor, 'FFFFFF')}"/></a:solidFill>`
             : '<a:noFill/>';
         const lineXml = sh.strokeColor
-            ? `<a:ln w="${Math.round((sh.strokeWidth || 2) * 12700)}"><a:solidFill><a:srgbClr val="${sh.strokeColor.replace('#', '')}"/></a:solidFill></a:ln>`
+            ? `<a:ln w="${Math.round((sh.strokeWidth || 2) * 12700)}"><a:solidFill><a:srgbClr val="${normalizeHex6(sh.strokeColor, '000000')}"/></a:solidFill></a:ln>`
             : '<a:ln><a:noFill/></a:ln>';
 
         elementsXml.push(
@@ -111,7 +156,7 @@ function buildSlideXml(
         const rot = Math.round((tb.rotation || 0) * 60000);
         // Scale 1920x1080 logical px to PowerPoint points (1080px = 540pt => factor 0.5) * 100
         const fontSz = Math.max(800, Math.round(tb.fontSize * 50));
-        const colorHex = tb.color.replace('#', '');
+        const colorHex = normalizeHex6(tb.color, 'FFFFFF');
         const algn = mapHorizontalAlign(tb.alignHorizontal);
         const anchor = mapVerticalAlign(tb.alignVertical);
         const fontName = escapeXml(tb.fontFamily || 'Inter');
@@ -190,9 +235,18 @@ export const PptxExportService = {
             const imageRelIds = new Map<number, string>();
             for (let imgIdx = 0; imgIdx < slide.images.length; imgIdx++) {
                 const img = slide.images[imgIdx];
-                const ext = img.mimeType.includes('jpeg') || img.mimeType.includes('jpg') ? 'jpg' : 'png';
+                const isWebp = img.mimeType.toLowerCase().includes('webp') || img.dataUrl.startsWith('data:image/webp');
+                let ext = img.mimeType.includes('jpeg') || img.mimeType.includes('jpg') ? 'jpg' : 'png';
+                let bytes: Uint8Array | null;
+                if (isWebp) {
+                    ext = 'png';
+                    bytes = await convertWebpDataUrlToPngBytes(img.dataUrl);
+                    if (!bytes) continue;
+                } else {
+                    bytes = dataUrlToBytes(img.dataUrl);
+                }
                 const mediaName = `media${mediaCounter++}.${ext}`;
-                zip.file(`ppt/media/${mediaName}`, dataUrlToBytes(img.dataUrl));
+                zip.file(`ppt/media/${mediaName}`, bytes);
                 const relId = `rId${nextRelNum++}`;
                 imageRelIds.set(imgIdx, relId);
                 slideRels.push(

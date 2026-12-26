@@ -34,7 +34,7 @@ export async function duplicateTemplateInDb(template: ITemplate, isDev: boolean)
     ...template,
     id: (isDev ? 'prebuilt-' : 'custom-') + Date.now().toString(),
     name: `${template.name} (Copy)`,
-    nameRu: template.nameRu ? `${template.nameRu} (Копия)` : undefined,
+    nameRu: template.nameRu ? `${template.nameRu} (Копия)` : '',
     isUserCreated: !isDev,
     templateSlides: template.templateSlides?.map((ts: ITemplateSlide) => ({ ...ts, id: crypto.randomUUID() }))
   };

@@ -143,7 +143,10 @@ export class AutoBackupService {
                 db.hymnStableIdMap.toArray(),
             ]);
 
-            const mediaPool: MediaPoolBackupItem[] = rawMediaPool.map(({ data: _blob, ...meta }) => meta);
+            const mediaPool: MediaPoolBackupItem[] = rawMediaPool.map((item: IMediaItem) => {
+                const { data: _blob, ...meta } = item;
+                return meta;
+            });
 
             // Never overwrite rotation with an empty snapshot when DB has zero user data
             if (services.length === 0 && presentations.length === 0) {
@@ -212,6 +215,7 @@ export class AutoBackupService {
         const templates = Array.isArray(tables.templates) ? tables.templates : [];
         const logos = Array.isArray(tables.logos) ? tables.logos : [];
         const hymnThemes = Array.isArray(tables.hymnThemes) ? tables.hymnThemes : [];
+        const hymnStableIdMap = Array.isArray(tables.hymnStableIdMap) ? tables.hymnStableIdMap : [];
 
         if (services.length > 0 && typeof db.serviceFiles.bulkPut === 'function') {
             await db.serviceFiles.bulkPut(services);
@@ -245,6 +249,9 @@ export class AutoBackupService {
         }
         if (hymnThemes.length > 0 && typeof db.hymnThemes?.bulkPut === 'function') {
             await db.hymnThemes.bulkPut(hymnThemes);
+        }
+        if (hymnStableIdMap.length > 0 && typeof db.hymnStableIdMap?.bulkPut === 'function') {
+            await db.hymnStableIdMap.bulkPut(hymnStableIdMap as never[]);
         }
 
         if (typeof db.settings?.put === 'function') {

@@ -56,8 +56,15 @@ export function syncInitialProjectorState({
     if (!targetSlideId && presStore.activePresentationId) {
         db.presentationFiles.get(presStore.activePresentationId).then(dbPres => {
             if (dbPres?.slides?.length) {
+                const firstSlide = dbPres.slides[0];
+                usePresentationStore.getState().setLiveSlide(
+                    firstSlide.id,
+                    dbPres.id,
+                    presStore.activePresentationId || undefined,
+                    presStore.liveNavigationParentSlideId || null
+                );
                 LiveSyncService.showSlide(
-                    dbPres.slides[0],
+                    firstSlide,
                     dbPres.id,
                     presStore.activePresentationId || undefined,
                     presStore.liveNavigationParentSlideId || null
@@ -118,10 +125,15 @@ export function syncInitialProjectorState({
         }
     }
 
+    const resolvedRootId = presStore.liveRootPresentationId || presStore.activePresentationId || undefined;
+    if (!presStore.liveSlideId) {
+        usePresentationStore.getState().setLiveSlide(slide.id, resolvedPresId, resolvedRootId, resolvedParentId);
+    }
+
     LiveSyncService.showSlide(
         slide,
         resolvedPresId,
-        presStore.liveRootPresentationId || presStore.activePresentationId || undefined,
+        resolvedRootId,
         resolvedParentId
     );
 }

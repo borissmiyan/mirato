@@ -148,7 +148,9 @@ const LayerRenderer: React.FC<{ layer: IStyleLayer; zIndex: number; isPreview?: 
         } else if (isRemote && mediaId) {
             const port = 3211;
             const host = window.location.hostname ? `${window.location.protocol}//${window.location.hostname}:${port}` : `http://127.0.0.1:${port}`;
-            displayUrl = `${host}/media/${mediaId}`;
+            const remoteToken = typeof localStorage !== 'undefined' ? localStorage.getItem('remote_token') : null;
+            const tokenQuery = remoteToken ? `?token=${encodeURIComponent(remoteToken)}` : '';
+            displayUrl = `${host}/media/${mediaId}${tokenQuery}`;
         }
         
         switch (layer.type) {

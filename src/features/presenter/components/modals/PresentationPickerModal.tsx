@@ -64,8 +64,8 @@ const PresentationPickerModal: React.FC = () => {
     }, [allPresentations, searchQuery, activeServiceId]);
 
     const liveSelectedPresentation = useLiveQuery(
-        () => {
-            if (!isOpen || !selectedPresentationId) return null;
+        async () => {
+            if (!isOpen || !selectedPresentationId) return undefined;
             return db.presentationFiles.get(selectedPresentationId);
         },
         [isOpen, selectedPresentationId]

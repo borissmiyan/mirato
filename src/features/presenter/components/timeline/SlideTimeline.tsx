@@ -120,7 +120,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
         handleAddVideo,
         handleAddMediaSlides,
     } = useTimelineOperations({
-        activePresentationId, presentation, slides: presentationSlides, previewSlideId,
+        activePresentationId, presentation: presentation ?? null, slides: presentationSlides, previewSlideId,
         templatesMap, blocksMap, templates, t,
         updatePresentationSlides, setPreviewSlide, updateSlideBackground, openModal
     });
@@ -241,7 +241,7 @@ const SlideTimeline: React.FC<SlideTimelineProps> = ({ openProjector, isOpen = t
                         setNativeDropIndex={setNativeDropIndex}
                         trackRef={trackRef}
                         onUserScroll={() => setAutoFollow(false)}
-                        activePresentationId={activePresentationId}
+                        activePresentationId={activePresentationId ?? ''}
                         previewSlideId={previewSlideId}
                         liveSlideId={liveSlideId}
                         selectedSlideIds={selectedSlideIds}

@@ -62,6 +62,8 @@ interface BibleStoreState {
   setLastClickedVerseId: (id: number | null) => void;
 }
 
+let navRequestSeq = 0;
+
 export const useBibleStore = create<BibleStoreState>()(
   persist(
     (set, get) => ({
@@ -79,23 +81,30 @@ export const useBibleStore = create<BibleStoreState>()(
       setTranslation: (translationId) => set({ currentTranslationId: translationId }),
       setSecondTranslation: (translationId) => set({ secondTranslationId: translationId }),
 
-      setBook: (bookId) => set({
-        currentBookId: bookId,
-        currentChapter: 1,
-        selectedVerses: [],
-        isMultiVerseMode: false,
-        lastClickedVerseId: null,
-      }),
+      setBook: (bookId) => {
+        ++navRequestSeq;
+        set({
+          currentBookId: bookId,
+          currentChapter: 1,
+          selectedVerses: [],
+          isMultiVerseMode: false,
+          lastClickedVerseId: null,
+        });
+      },
 
-      setChapter: (chapter) => set({
-        currentChapter: chapter,
-        selectedVerses: [],
-        isMultiVerseMode: false,
-        lastClickedVerseId: null,
-      }),
+      setChapter: (chapter) => {
+        ++navRequestSeq;
+        set({
+          currentChapter: chapter,
+          selectedVerses: [],
+          isMultiVerseMode: false,
+          lastClickedVerseId: null,
+        });
+      },
 
       // Single-verse click
       clickVerse: (verse: Verse) => {
+        ++navRequestSeq;
         const { projectorIsLive, isMultiVerseMode, secondTranslationId } = get();
         const liveMode = getDefaultStore().get(liveBroadcastModeAtom);
 
@@ -136,6 +145,7 @@ export const useBibleStore = create<BibleStoreState>()(
       // Direct select — history panel, verse previews, external callers.
       // Respects Variant B: never overrides an active presentation/hymns broadcast or closed projector without explicit Enter.
       setActiveVerse: (verse: Verse, emitIpc = true) => {
+        ++navRequestSeq;
         const liveMode = getDefaultStore().get(liveBroadcastModeAtom);
         const shouldEmitLive = emitIpc && get().projectorIsLive && liveMode !== 'presentation' && liveMode !== 'hymns';
 
@@ -157,12 +167,14 @@ export const useBibleStore = create<BibleStoreState>()(
       },
 
       navigateNext: async (detached = false, preferLiveAnchor = false) => {
+        const reqId = ++navRequestSeq;
         const { activeVerse, liveVerse, secondTranslationId } = get();
         // Remote uses liveVerse anchor, PC uses activeVerse anchor
         const anchor = (preferLiveAnchor && liveVerse) ? liveVerse : activeVerse;
         if (!anchor) return;
 
         const nextVerse = await BibleService.getNextVerse(anchor);
+        if (reqId !== navRequestSeq) return;
 
         if (nextVerse) {
           if (preferLiveAnchor) {
@@ -196,12 +208,14 @@ export const useBibleStore = create<BibleStoreState>()(
       },
 
       navigatePrev: async (detached = false, preferLiveAnchor = false) => {
+        const reqId = ++navRequestSeq;
         const { activeVerse, liveVerse, secondTranslationId } = get();
         // Remote uses liveVerse anchor, PC uses activeVerse anchor
         const anchor = (preferLiveAnchor && liveVerse) ? liveVerse : activeVerse;
         if (!anchor) return;
 
         const prevVerse = await BibleService.getPrevVerse(anchor);
+        if (reqId !== navRequestSeq) return;
 
         if (prevVerse) {
           if (preferLiveAnchor) {

@@ -6,7 +6,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 export function useVerticalResize(storageKey: string, defaultPercent: number, minPercent: number, maxPercent: number): {
   percent: number;
   handleMouseDown: (e: React.MouseEvent) => void;
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
 } {
   const [percent, setPercent] = useState(() => {
     const saved = localStorage.getItem(storageKey);

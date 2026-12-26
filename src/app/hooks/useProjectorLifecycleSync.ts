@@ -5,7 +5,7 @@ import { LiveSyncService } from '@/core/services/liveSyncService';
 import { useBibleStore } from '@/features/bible-browser/store/bibleStore';
 import { usePresentationStore } from '@/features/presenter/store/presentationStore';
 import { toast } from '@/core/utils/toast';
-import { ILogo } from '@/core/types';
+import { ILogo, IStyleLayer } from '@/core/types';
 import { liveBroadcastModeAtom, OverrideType } from '@/core/store/uiAtoms';
 import { TFunction } from 'i18next';
 import { handleRemoteMediaRequest, syncInitialProjectorState } from './projectorLifecycleHelpers';
@@ -89,6 +89,11 @@ export function useProjectorLifecycleSync({
                 setLiveSlide((payload as { slideId: string }).slideId);
             } else if (action === 'override') {
                 toggleOverride(payload as OverrideType);
+            } else if (action === 'change_bg') {
+                const bgPayload = payload as { slideId?: string; background?: IStyleLayer[] } | undefined;
+                if (bgPayload?.slideId && Array.isArray(bgPayload.background)) {
+                    void usePresentationStore.getState().updateSlideBackground(bgPayload.slideId, bgPayload.background);
+                }
             }
         });
         return () => unsub();

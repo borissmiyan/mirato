@@ -24,7 +24,7 @@ export function applyBlockStyle(item: ICanvasItem, updates: Partial<ICanvasItem[
     };
 
     if (newContent) {
-        for (const [key] of Object.entries(updates)) {
+        for (const [key] of Object.entries(updates ?? {})) {
             const cssProp = mapping[key];
             if (cssProp) {
                 newContent = stripInlineStyleProp(newContent, cssProp);

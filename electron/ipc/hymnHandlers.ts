@@ -19,6 +19,17 @@ import {
     readHymnalCover,
     scanHymnals
 } from './hymnManifestHelper';
+import { assertPathInside, getAllowedMediaRoots, sanitizeFilename } from './pathSecurity';
+
+function getAllowedHymnRoots(): string[] {
+    return [
+        HYMNALS_DIR,
+        CUSTOM_HYMNALS_DIR,
+        DOWNLOADED_HYMNALS_DIR,
+        BUNDLED_HYMNALS_DIR,
+        ...getAllowedMediaRoots(),
+    ];
+}
 
 export {
     TEMPLATES_DIR,
@@ -261,16 +272,20 @@ export function registerHymnHandlers(getMainWindow: () => BrowserWindow | null):
     });
 
     ipcMain.handle('hymns:read-cover', async (_event, hymnalDirPath: string) => {
-        return await readHymnalCover(hymnalDirPath);
+        const safeDir = assertPathInside(hymnalDirPath, getAllowedHymnRoots());
+        return await readHymnalCover(safeDir);
     });
 
     ipcMain.handle('hymns:read-manifest', async (_event, hymnalDirPath: string) => {
-        return await readHymnalManifest(hymnalDirPath);
+        const safeDir = assertPathInside(hymnalDirPath, getAllowedHymnRoots());
+        return await readHymnalManifest(safeDir);
     });
 
     ipcMain.handle('hymns:read-ektp', async (_event, hymnalDirPath: string, filename: string) => {
         try {
-            const filePath = path.join(hymnalDirPath, filename);
+            const safeDir = assertPathInside(hymnalDirPath, getAllowedHymnRoots());
+            const safeName = sanitizeFilename(filename);
+            const filePath = assertPathInside(path.join(safeDir, safeName), [safeDir]);
             return await fs.promises.readFile(filePath);
         } catch (e) {
             console.error('IPC: hymns:read-ektp error:', e);
@@ -286,6 +301,7 @@ export function registerHymnHandlers(getMainWindow: () => BrowserWindow | null):
      * return `{ filename, needsFullUnpack: true }` for fallback to EktpService.unpack.
      */
     ipcMain.handle('hymns:read-mrtp-batch', async (_event, hymnalDirPath: string, filenames: string[]) => {
+        const safeDir = assertPathInside(hymnalDirPath, getAllowedHymnRoots());
         const results: Array<{
             filename: string;
             hash?: string;
@@ -296,7 +312,8 @@ export function registerHymnHandlers(getMainWindow: () => BrowserWindow | null):
 
         for (const filename of filenames) {
             try {
-                const filePath = path.join(hymnalDirPath, filename);
+                const safeName = sanitizeFilename(filename);
+                const filePath = assertPathInside(path.join(safeDir, safeName), [safeDir]);
                 const buf = await fs.promises.readFile(filePath);
                 const hash = crypto.createHash('sha256').update(buf).digest('hex');
                 const zip = await JSZip.loadAsync(buf);

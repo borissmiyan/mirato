@@ -85,7 +85,7 @@ const HymnPickerModal: React.FC = () => {
     }, [filteredHymns, selectedHymnPresId]);
 
     const activeHymnPres = useLiveQuery(
-        () => (isOpen && selectedHymnPresId) ? db.presentationFiles.get(selectedHymnPresId) : Promise.resolve(undefined),
+        async () => ((isOpen && selectedHymnPresId) ? db.presentationFiles.get(selectedHymnPresId) : undefined),
         [isOpen, selectedHymnPresId]
     ) ?? null;
 

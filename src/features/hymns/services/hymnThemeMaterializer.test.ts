@@ -110,7 +110,7 @@ describe('hymnThemeMaterializer', () => {
         const s0 = materialized.slides[0] as ICanvasSlide;
         const s1 = materialized.slides[1] as ICanvasSlide;
         expect(s0.backgroundOverride?.[0].color).toBe('#1a1205');
-        expect(s0.content.canvasItems[0].text?.fontWeight).toBe('700');
-        expect(s1.content.canvasItems[0].text?.fontWeight).toBe('400');
+        expect(s0.content.canvasItems?.[0].text?.fontWeight).toBe('700');
+        expect(s1.content.canvasItems?.[0].text?.fontWeight).toBe('400');
     });
 });

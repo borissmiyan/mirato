@@ -110,13 +110,11 @@ export const MediaQuickLookModal: React.FC<MediaQuickLookModalProps> = ({
   }, [displayItem?.type]);
 
   const toggleMute = useCallback(() => {
-    setIsMuted(prev => {
-      const next = !prev;
-      if (videoRef.current) videoRef.current.muted = next;
-      if (audioRef.current) audioRef.current.muted = next;
-      return next;
-    });
-  }, []);
+    const next = !isMuted;
+    setIsMuted(next);
+    if (videoRef.current) videoRef.current.muted = next;
+    if (audioRef.current) audioRef.current.muted = next;
+  }, [isMuted]);
 
   const handleSeek = (time: number) => {
     setCurrentTime(time);

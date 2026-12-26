@@ -8,9 +8,7 @@ export default [
       'dist/**/*',
       'dist-electron/**/*',
       'node_modules/**/*',
-      'release/**/*',
-      'src/features/presenter/store/presenterStore.ts',
-      'src/features/presenter/store/slices/**/*.ts'
+      'release/**/*'
     ],
   },
   {
@@ -28,7 +26,7 @@ export default [
     },
     rules: {
       'no-restricted-imports': 'off', // Default off
-      'react-hooks/rules-of-hooks': 'warn', // TODO: escalate to 'error' once legacy violations in rules-of-hooks are fixed (~34 files)
+      'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
     },
   },

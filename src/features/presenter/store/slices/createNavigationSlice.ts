@@ -6,7 +6,24 @@ import { buildAncestorStack, performNavigateNext, performNavigatePrev } from './
 import { migratePresentationAudioScopes } from './navigationMigration';
 import { handleToggleSlideSelection } from './navigationSelection';
 
-export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
+function loadPersistedMediaBins(): Array<{ id: string; name: string; mediaIds: string[] }> {
+    try {
+        if (typeof localStorage === 'undefined') return [];
+        const raw = localStorage.getItem('mirato-grace-lib-media-bins');
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+export const createNavigationSlice: PresentationSliceCreator = (set, get) => {
+    let serviceNavigationSeq = 0;
+    let presNavigationSeq = 0;
+    let previewSeq = 0;
+
+    return {
     activeServiceId: null,
     activePresentationId: null,
     selectedPresentationId: null,
@@ -17,7 +34,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
     activeBlockId: null,
     selectedAudioScopeId: null,
     graceLibSection: null,
-    graceLibMediaBins: [],
+    graceLibMediaBins: loadPersistedMediaBins(),
     templateNavPath: [{ id: 'root', type: 'root', name: 'Templates' }],
     presentationBinNavPath: [],
     selectedSlideIds: [],
@@ -37,12 +54,14 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
     navigationDirection: 'forward',
 
     setActiveService: async (id, preferredPresentationId) => {
+        const reqId = ++serviceNavigationSeq;
         if (!id) {
             set({ activeServiceId: null, activeService: null, activePresentationId: null, activePresentation: null });
             return;
         }
 
         const service = await db.serviceFiles.get(id);
+        if (reqId !== serviceNavigationSeq) return;
         if (!service) {
             set({ activeServiceId: null, activeService: null });
             return;
@@ -50,6 +69,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
 
         const now = new Date();
         await db.serviceFiles.update(id, { lastOpened: now });
+        if (reqId !== serviceNavigationSeq) return;
         set({ activeServiceId: id, activeService: { ...service, lastOpened: now } });
 
         const isPreferredInService = Boolean(
@@ -60,12 +80,16 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
         );
         const targetPresId = isPreferredInService ? preferredPresentationId! : service.masterPresentationId;
         await get().setActivePresentation(targetPresId);
+        if (reqId !== serviceNavigationSeq) return;
         await get().loadRecents();
     },
 
     setActivePresentation: async (id) => {
         const { activePresentationId, activePresentation, activeServiceId } = get();
         if (id === activePresentationId && activePresentation) return;
+
+        const reqId = ++presNavigationSeq;
+        ++previewSeq;
 
         if (activePresentation) {
             set((s) => ({
@@ -90,13 +114,16 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
         }
 
         const pres = await db.presentationFiles.get(id);
+        if (reqId !== presNavigationSeq) return;
         if (pres) {
             const now = new Date();
             const isHymnItem = Boolean(pres.hymnalId || pres.metadata?.isHymnLibraryItem);
             if (!isHymnItem) {
                 await db.presentationFiles.update(id, { lastOpened: now });
+                if (reqId !== presNavigationSeq) return;
             }
             await migratePresentationAudioScopes(id, pres);
+            if (reqId !== presNavigationSeq) return;
 
             // If opening a library hymn directly in Hymns mode, materialize it with the active hymn theme
             let resolvedPres = { ...pres, lastOpened: now };
@@ -108,7 +135,9 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
                 } catch { /* ignore */ }
                 if (storedThemeId && storedThemeId !== 'source') {
                     const dbThemes = typeof db.hymnThemes?.toArray === 'function' ? await db.hymnThemes.toArray() : [];
+                    if (reqId !== presNavigationSeq) return;
                     const { BUILT_IN_HYMN_THEMES } = await import('@/features/hymns/services/hymnThemeConstants');
+                    if (reqId !== presNavigationSeq) return;
                     const themes = dbThemes.length > 0 ? dbThemes : BUILT_IN_HYMN_THEMES;
                     const theme = resolveHymnThemeFromList(storedThemeId, themes);
                     resolvedPres = { ...materializeHymnPresentation(pres, theme), lastOpened: now };
@@ -120,6 +149,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
             if (resolvedPres.serviceId) {
                 if (resolvedPres.serviceId !== activeServiceId) {
                     const service = await db.serviceFiles.get(resolvedPres.serviceId);
+                    if (reqId !== presNavigationSeq) return;
                     if (service) {
                         serviceUpdate = {
                             activeServiceId: resolvedPres.serviceId,
@@ -130,6 +160,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
             } else if (!isHymnItem) {
                 // Keep active service if this presentation is referenced by it (master or presentationIds)
                 const currentService = get().activeService || (activeServiceId ? await db.serviceFiles.get(activeServiceId) : null);
+                if (reqId !== presNavigationSeq) return;
                 const belongsToActiveService = Boolean(
                     currentService && (
                         currentService.masterPresentationId === id ||
@@ -143,6 +174,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
                 }
             }
 
+            if (reqId !== presNavigationSeq) return;
             set({
                 ...serviceUpdate,
                 activePresentationId: id,
@@ -172,6 +204,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
     },
 
     setPreviewSlide: async (id, presentationId, rootPresentationId, navigationParentSlideId, navigationParentPresentationId, preventAutoEnter) => {
+        const reqId = ++previewSeq;
         const { activePresentationId: currentRootId } = get();
         const targetPresId = presentationId || currentRootId;
 
@@ -200,6 +233,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
 
         if (!currentPres && targetPresId) {
             currentPres = (await db.presentationFiles.get(targetPresId)) || null;
+            if (reqId !== previewSeq) return;
         }
 
         if (!preventAutoEnter && currentPres && id) {
@@ -221,6 +255,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
 
                 const rawNestedPres = get().nestedPresentationsCache[walkSlideId]
                     || await db.presentationFiles.get(childId);
+                if (reqId !== previewSeq) return;
                 if (!rawNestedPres || rawNestedPres.slides.length === 0) break;
 
                 let nestedPres = rawNestedPres;
@@ -229,6 +264,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
                         ? String((slide as ICanvasSlide).content?.variables?.hymnThemeId || 'default')
                         : 'default';
                     const themes = typeof db.hymnThemes?.toArray === 'function' ? await db.hymnThemes.toArray() : [];
+                    if (reqId !== previewSeq) return;
                     nestedPres = materializeHymnPresentation(rawNestedPres, resolveHymnThemeFromList(themeId, themes));
                 }
 
@@ -244,6 +280,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
             }
 
             if (enteredAny) {
+                if (reqId !== previewSeq) return;
                 set((state) => ({
                     presentationStack: walkStack,
                     nestedPresentationsCache: { ...state.nestedPresentationsCache, ...cacheUpdates },
@@ -292,6 +329,7 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
 
         if (targetPresId && targetPresId !== selectedPresentationId) {
             const pres = currentPres || await db.presentationFiles.get(targetPresId);
+            if (reqId !== previewSeq) return;
             if (pres) {
                 set({
                     previewSlideId: id,
@@ -440,4 +478,5 @@ export const createNavigationSlice: PresentationSliceCreator = (set, get) => ({
         handleToggleSlideSelection(get, set, id, multi, range, deselect, slidesList);
     },
     clearSelection: () => set({ selectedSlideIds: [], previewSlideId: null }),
-});
+    };
+};

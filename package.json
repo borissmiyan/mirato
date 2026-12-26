@@ -34,6 +34,16 @@
     "check:smoke": "node scripts/verify-electron-smoke.mjs",
     "check:canvas": "node scripts/verify-canvas-interactions.mjs",
     "check:presentations": "node scripts/verify-presentation-invariants.mjs",
+    "check:electron-security": "node scripts/verify-electron-security.mjs",
+    "check:lan": "node scripts/verify-lan-server-hygiene.mjs",
+    "check:offline": "node scripts/verify-offline-and-packaging.mjs",
+    "check:multiwindow": "node scripts/verify-multiwindow-and-react-state.mjs",
+    "check:desktop-licensing": "node scripts/verify-desktop-licensing.mjs",
+    "check:presenter-contracts": "node scripts/verify-presenter-contracts.mjs",
+    "check:ipc": "node scripts/verify-ipc-contracts.mjs",
+    "check:data": "node scripts/verify-mirato-data-hygiene.mjs",
+    "check:locales": "node scripts/verify-ts-locales.mjs",
+    "test:harness": "vitest run --config vitest.harness.config.mjs",
     "check:memo": "node scripts/verify-memoization.mjs",
     "check:design": "node scripts/verify-design-system.mjs",
     "check:security:antipatterns": "node scripts/verify-security-antipatterns.mjs",
@@ -72,12 +82,15 @@
       "dist-electron/**/*",
       "!node_modules/vite",
       "!node_modules/esbuild",
-      "!node_modules/@esbuild"
+      "!node_modules/@esbuild",
+      "!node_modules/@ffmpeg/core"
     ],
     "mac": {
       "category": "public.app-category.education",
-      "hardenedRuntime": false,
+      "hardenedRuntime": true,
       "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
       "target": [
         {
           "target": "dmg",
@@ -165,6 +178,13 @@
       "ru",
       "de",
       "uk"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "borissmiyan",
+        "repo": "mirato"
+      }
     ]
   },
   "dependencies": {
@@ -196,38 +216,29 @@
     "@fontsource/raleway": "^5.2.8",
     "@fontsource/roboto": "^5.2.9",
     "@fontsource/ubuntu": "^5.2.8",
-    "@hookform/resolvers": "^5.2.2",
     "@tanstack/react-virtual": "^3.13.14",
     "clsx": "^2.1.1",
-    "cors": "^2.8.6",
-    "date-fns": "^4.1.0",
     "dexie": "^4.3.0",
     "dexie-react-hooks": "^4.2.0",
     "dompurify": "^3.2.4",
+    "electron-updater": "^6.8.11",
     "express": "^5.2.1",
     "i18next": "^25.8.0",
     "i18next-browser-languagedetector": "^8.2.0",
-    "i18next-http-backend": "^3.0.2",
     "jotai": "^2.17.0",
-    "jsonwebtoken": "^9.0.3",
     "jszip": "^3.10.1",
     "lucide-react": "^0.563.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.4",
-    "react-colorful": "^5.7.0",
     "react-dom": "^19.2.4",
-    "react-hook-form": "^7.71.1",
     "react-i18next": "^16.5.4",
     "react-markdown": "^10.1.0",
-    "react-resizable-panels": "^4.5.6",
     "react-router-dom": "^7.13.0",
-    "react-scan": "^0.5.3",
     "react-world-flags": "^1.6.0",
     "sonner": "^2.0.7",
     "sql.js": "^1.13.0",
     "tailwind-merge": "^3.4.1",
     "ws": "^8.20.0",
-    "zod": "^4.3.6",
     "zustand": "^5.0.10"
   },
   "devDependencies": {

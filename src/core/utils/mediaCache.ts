@@ -65,7 +65,9 @@ class MediaCache {
         const isRemote = !window.electron?.ipcRenderer;
         if (isRemote) {
             const mediaProxyHost = `${window.location.protocol}//${window.location.hostname}:3211`;
-            return `${mediaProxyHost}/media/${mediaId}`;
+            const remoteToken = typeof localStorage !== 'undefined' ? localStorage.getItem('remote_token') : null;
+            const tokenQuery = remoteToken ? `?token=${encodeURIComponent(remoteToken)}` : '';
+            return `${mediaProxyHost}/media/${mediaId}${tokenQuery}`;
         }
 
         try {

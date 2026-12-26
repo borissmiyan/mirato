@@ -51,6 +51,7 @@ function detectStack(rootDir) {
     return {
         react: Boolean(deps.react),
         vite: Boolean(deps.vite),
+        electron: Boolean(deps.electron) || fs.existsSync(path.join(rootDir, 'electron')),
         nextjs: Boolean(deps.next),
         supabase: Boolean(deps['@supabase/supabase-js']) || fs.existsSync(path.join(rootDir, 'supabase')),
         edgeFunctions: fs.existsSync(path.join(rootDir, 'supabase', 'functions')),

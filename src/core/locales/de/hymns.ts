@@ -30,7 +30,22 @@ const hymns = {
     remove_warning_count: 'Dieses Liederbuch wird in {{services}} Gottesdiensten ({{slides}} Folien) verwendet.',
     remove_warning_unlinked: 'Beim Löschen werden diese Hymnen automatisch von den Gottesdiensten getrennt.',
     retry_check: 'Erneut prüfen',
-    delete_hymnal_btn: 'Liederbuch löschen'
+    delete_hymnal_btn: 'Liederbuch löschen',
+    edit_hymn_theme: 'Liedthema bearbeiten',
+    hymn_missing_desc: 'Dieses Lied gehört zu einem Liederbuch, das derzeit nicht auf diesem Gerät installiert ist.',
+    hymn_not_available: 'Lied nicht verfügbar',
+    live_btn: 'Live',
+    preview_btn: 'Vorschau',
+    return_to_hymnal: 'Zurück zum Inhaltsverzeichnis',
+    sync: {
+        orphan_badge: 'Audiofehler',
+        orphan_scopes_description: 'Nach der Aktualisierung des Liederbuchs konnten die Grenzen einiger Audioclips nicht automatisch zugeordnet werden. Bitte finden Sie diese in der Zeitleiste und löschen oder konfigurieren Sie sie manuell neu.',
+        orphan_scopes_warning: '{{count}} Audiobereich(e) erfordern eine manuelle Prüfung',
+        view_orphans_btn: 'Ansehen',
+    },
+    import_error: "Fehler beim Importieren des Liederbuchs",
+    import_success: "Liederbuch erfolgreich importiert",
+    no_hymnals: "Keine Liederbücher verfügbar"
 };
 
 export default hymns;

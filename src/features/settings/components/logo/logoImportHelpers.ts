@@ -31,7 +31,7 @@ export async function importSingleLogoFile(
     return {
         id: logoId,
         name: fileName,
-        url: getLocalResourceUrl(filePath),
+        url: getLocalResourceUrl(filePath) ?? '',
         isFromDb: true,
         groupId: groupId || undefined,
     };

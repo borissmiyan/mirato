@@ -1,5 +1,7 @@
 import { db } from '@/core/db';
+import { isBuiltInHymnPresentation } from '@/features/hymns/services/hymnReadOnlyGuard';
 import { PresentationSliceCreator } from '../types';
+import { resolveLatestPresentation } from './createSlideOperationsSlice';
 
 export const createSlideDesignSlice: PresentationSliceCreator = (set, get) => ({
     lastTransitionTrigger: 0,
@@ -94,8 +96,9 @@ export const createSlideDesignSlice: PresentationSliceCreator = (set, get) => ({
     applyBackgroundToAll: async (background) => {
         const { selectedPresentationId } = get();
         if (!selectedPresentationId) return;
+        if (await isBuiltInHymnPresentation(selectedPresentationId)) return;
 
-        const pres = await db.presentationFiles.get(selectedPresentationId);
+        const pres = await resolveLatestPresentation(get, selectedPresentationId);
         if (!pres) return;
 
         await get().takeSnapshot(selectedPresentationId);

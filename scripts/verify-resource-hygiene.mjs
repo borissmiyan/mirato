@@ -94,6 +94,58 @@ function verifyResourceHygiene() {
                 });
             }
         }
+
+        // 4. Проверка ResizeObserver / IntersectionObserver / MutationObserver без disconnect()
+        const observerMatch = /\bnew\s+(ResizeObserver|IntersectionObserver|MutationObserver)\s*\(/.exec(content);
+        if (observerMatch) {
+            const hasDisconnect = content.includes('.disconnect(');
+            const hasIgnore = content.includes('@resource-hygiene-ignore');
+            if (!hasDisconnect && !hasIgnore) {
+                const lineIdx = lines.findIndex(l => l.includes(observerMatch[1]));
+                violations.push({
+                    file: relativePath,
+                    line: lineIdx + 1,
+                    type: `${observerMatch[1]} without disconnect()`,
+                    message: `Создан ${observerMatch[1]}, но отсутствует вызов .disconnect() при размонтировании. Риск утечки DOM-ссылок.`
+                });
+            }
+        }
+
+        // 5. Проверка AudioContext без close()
+        const audioCtxMatch = /\bnew\s+(?:window\.)?(AudioContext|webkitAudioContext)\s*\(/.exec(content);
+        if (audioCtxMatch) {
+            const hasClose = content.includes('.close(');
+            const hasIgnore = content.includes('@resource-hygiene-ignore');
+            if (!hasClose && !hasIgnore) {
+                const lineIdx = lines.findIndex(l => l.includes(audioCtxMatch[1]));
+                violations.push({
+                    file: relativePath,
+                    line: lineIdx + 1,
+                    type: `${audioCtxMatch[1]} without close()`,
+                    message: `Создан ${audioCtxMatch[1]}, но отсутствует .close() для освобождения аудио-ресурсов.`
+                });
+            }
+        }
+
+        // 6. Проверка IPC-подписок (IpcService.on / ipcRenderer.on) в файле с useEffect без cleanup
+        const ipcOnMatch = /\b(?:IpcService|ipcRenderer)\.on\s*\(/.exec(content);
+        if (ipcOnMatch && content.includes('useEffect(')) {
+            const hasCleanup =
+                /\breturn\s*\(\s*\)\s*=>/.test(content) ||
+                /\breturn\s+[a-zA-Z0-9_$.]+\s*;/.test(content) ||
+                content.includes('removeListener(') ||
+                content.includes('unsubscribe');
+            const hasIgnore = content.includes('@resource-hygiene-ignore');
+            if (!hasCleanup && !hasIgnore) {
+                const lineIdx = lines.findIndex(l => /\b(?:IpcService|ipcRenderer)\.on\s*\(/.test(l));
+                violations.push({
+                    file: relativePath,
+                    line: lineIdx + 1,
+                    type: 'IPC listener in useEffect without unsubscribe',
+                    message: 'Подписка IpcService.on() / ipcRenderer.on() используется в компоненте с useEffect без возврата функции отписки.'
+                });
+            }
+        }
     }
 
     if (violations.length > 0) {

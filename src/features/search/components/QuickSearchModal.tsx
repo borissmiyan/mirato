@@ -45,16 +45,22 @@ const QuickSearchModal: React.FC<QuickSearchModalProps> = ({ isOpen, onClose }) 
 
     // Accordion state persisted in localStorage
     const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
-        const saved = localStorage.getItem('search_expanded_sections');
-        return saved ? JSON.parse(saved) : { references: true, topics: true, keywords: true };
+        try {
+            const saved = localStorage.getItem('search_expanded_sections');
+            return saved ? JSON.parse(saved) : { references: true, topics: true, keywords: true };
+        } catch {
+            return { references: true, topics: true, keywords: true };
+        }
     });
 
+    useEffect(() => {
+        try {
+            localStorage.setItem('search_expanded_sections', JSON.stringify(expandedSections));
+        } catch { /* ignore storage quota errors */ }
+    }, [expandedSections]);
+
     const toggleSection = useCallback((id: string) => {
-        setExpandedSections(prev => {
-            const next = { ...prev, [id]: !prev[id] };
-            localStorage.setItem('search_expanded_sections', JSON.stringify(next));
-            return next;
-        });
+        setExpandedSections(prev => ({ ...prev, [id]: !prev[id] }));
     }, []);
 
     const inputRef = useRef<HTMLInputElement>(null);

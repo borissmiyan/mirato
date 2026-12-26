@@ -109,23 +109,53 @@ export class StorageOptimizationService {
             }
         }
 
-        // 2. Templates
+        // 2. Templates (background, top-level canvasItems, and nested templateSlides)
+        const extractFromCanvasItems = (items: unknown[] | undefined) => {
+            if (!Array.isArray(items)) return;
+            for (const rawItem of items) {
+                if (!rawItem || typeof rawItem !== 'object') continue;
+                const item = rawItem as {
+                    fills?: unknown[];
+                    strokes?: unknown[];
+                    image?: { id?: string; url?: string };
+                    video?: { id?: string; url?: string };
+                    text?: { textFills?: unknown[]; textStrokes?: unknown[] };
+                };
+                StorageOptimizationService.extractFromLayers(item.fills, referencedIds);
+                StorageOptimizationService.extractFromLayers(item.strokes, referencedIds);
+                if (item.image?.id) referencedIds.add(item.image.id);
+                if (item.image?.url && !item.image.url.startsWith('data:') && !item.image.url.startsWith('blob:') && !item.image.url.startsWith('http')) {
+                    referencedIds.add(item.image.url);
+                }
+                if (item.video?.id) referencedIds.add(item.video.id);
+                if (item.video?.url && !item.video.url.startsWith('data:') && !item.video.url.startsWith('blob:') && !item.video.url.startsWith('http')) {
+                    referencedIds.add(item.video.url);
+                }
+                StorageOptimizationService.extractFromLayers(item.text?.textFills, referencedIds);
+                StorageOptimizationService.extractFromLayers(item.text?.textStrokes, referencedIds);
+            }
+        };
+
         const templates = await db.templates.toArray();
         for (const tmpl of templates) {
             if (tmpl.background) {
                 this.extractFromLayers(tmpl.background, referencedIds);
             }
-            const tmplRecord = tmpl as (ITemplate & {
-                items?: Array<{ fills?: unknown[]; strokes?: unknown[] }>;
-                content?: { canvasItems?: Array<{ fills?: unknown[]; strokes?: unknown[] }> };
-            });
-            const tmplItems = tmplRecord.items || tmplRecord.content?.canvasItems;
-            if (Array.isArray(tmplItems)) {
-                for (const item of tmplItems) {
-                    StorageOptimizationService.extractFromLayers(item.fills, referencedIds);
-                    StorageOptimizationService.extractFromLayers(item.strokes, referencedIds);
+            extractFromCanvasItems(tmpl.canvasItems);
+            if (Array.isArray(tmpl.templateSlides)) {
+                for (const sub of tmpl.templateSlides) {
+                    if (sub.backgroundOverride) {
+                        this.extractFromLayers(sub.backgroundOverride, referencedIds);
+                    }
+                    extractFromCanvasItems(sub.canvasItems);
                 }
             }
+            const tmplRecord = tmpl as (ITemplate & {
+                items?: unknown[];
+                content?: { canvasItems?: unknown[] };
+            });
+            extractFromCanvasItems(tmplRecord.items);
+            extractFromCanvasItems(tmplRecord.content?.canvasItems);
         }
 
         // 3. Hymn Themes

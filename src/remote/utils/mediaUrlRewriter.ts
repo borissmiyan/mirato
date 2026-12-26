@@ -7,6 +7,9 @@ export const rewriteMediaUrls = (payload: Record<string, unknown> | null | undef
     // Clone the top level payload
     const newPayload = { ...payload } as Record<string, unknown>;
     const mediaProxyHost = `${window.location.protocol}//${window.location.hostname}:3211`;
+    const remoteToken = typeof localStorage !== 'undefined' ? localStorage.getItem('remote_token') : null;
+    const tokenQuery = remoteToken ? `?token=${encodeURIComponent(remoteToken)}` : '';
+    const buildMediaUrl = (id: unknown) => `${mediaProxyHost}/media/${id}${tokenQuery}`;
 
     // Helper to process a single media-carrying object (image/video metadata)
     const processMediaObject = (mediaObj: Record<string, unknown> | null | undefined): Record<string, unknown> | null | undefined => {
@@ -15,7 +18,7 @@ export const rewriteMediaUrls = (payload: Record<string, unknown> | null | undef
         if (mid && (mediaObj.isFromDb || (mediaObj.url && (String(mediaObj.url).startsWith('blob:') || String(mediaObj.url).startsWith('file:'))))) {
             return {
                 ...mediaObj,
-                url: `${mediaProxyHost}/media/${mid}`,
+                url: buildMediaUrl(mid),
                 isFromDb: false
             };
         }
@@ -67,7 +70,7 @@ export const rewriteMediaUrls = (payload: Record<string, unknown> | null | undef
                         if (newItem.strokes) newItem.strokes = processLayers(newItem.strokes);
                         if (newItem.type === 'image' || newItem.type === 'video') {
                             if (newItem.isFromDb || (newItem.url && (String(newItem.url).startsWith('blob:') || String(newItem.url).startsWith('file:')))) {
-                                newItem.url = `${mediaProxyHost}/media/${newItem.id || newItem.mediaId}`;
+                                newItem.url = buildMediaUrl(newItem.id || newItem.mediaId);
                                 newItem.isFromDb = false;
                             }
                         }
@@ -83,7 +86,7 @@ export const rewriteMediaUrls = (payload: Record<string, unknown> | null | undef
         if (videoSettings?.mediaId) {
             sd.videoSettings = {
                 ...videoSettings,
-                posterUrl: `${mediaProxyHost}/media/${videoSettings.mediaId}`
+                posterUrl: buildMediaUrl(videoSettings.mediaId)
             };
         }
         newPayload.slideData = sd;
@@ -106,7 +109,7 @@ export const rewriteMediaUrls = (payload: Record<string, unknown> | null | undef
                         if (newItem.strokes) newItem.strokes = processLayers(newItem.strokes);
                         if (newItem.type === 'image' || newItem.type === 'video') {
                             if (newItem.isFromDb || (newItem.url && (String(newItem.url).startsWith('blob:') || String(newItem.url).startsWith('file:')))) {
-                                newItem.url = `${mediaProxyHost}/media/${newItem.id || newItem.mediaId}`;
+                                newItem.url = buildMediaUrl(newItem.id || newItem.mediaId);
                                 newItem.isFromDb = false;
                             }
                         }

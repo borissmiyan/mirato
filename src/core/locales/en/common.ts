@@ -171,7 +171,8 @@ export default {
             "ranges": "Type \"Rom 8:28-39\" to select a passage",
             "batch": "Use commas: \"Ps 23, Ps 91\" for multiple results",
             "discovery": "Finding words in other translations works automatically!"
-        }
+        },
+        "show_more": "Show more"
     },
     "file_missing": "File Missing",
     "font_preview_char": "A",
@@ -237,5 +238,20 @@ export default {
     "autolayout_hug": "Hug contents",
     "autolayout_wrap": "Wrap",
     "autolayout_space_between": "Space Between",
-    "autolayout_individual_padding": "Configure padding per side"
+    "autolayout_individual_padding": "Configure padding per side",
+    "blocks_count": "Blocks",
+    "create": "Create",
+    "create_first_workflow": "Create First Workflow",
+    "enter_workflow_name": "Enter Workflow Name:",
+    "library_column2_hint": "Templates and prepared files will appear here.",
+    "new": "New",
+    "new_workflow": "Workflow",
+    "no_active_workflow": "No active workflow",
+    "search_results": "Search Results",
+    "search_workflows": "Search workflows...",
+    "select_workflow": "Select Workflow",
+    "service_name": "Service Name...",
+    "templates_and_files": "Templates & Files",
+    "workflows": "Workflows",
+    "logout": "Disconnect"
 };

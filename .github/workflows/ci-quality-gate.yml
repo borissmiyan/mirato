@@ -82,6 +82,12 @@ jobs:
       - name: 🧹 Verify Resource Hygiene & Memory Leaks
         run: node scripts/verify-resource-hygiene.mjs
 
+      - name: 📦 Verify ESM & Path Hygiene
+        run: npm run check:esm
+
+      - name: 🎨 Verify Canvas & Visual Interaction Invariants
+        run: npm run check:canvas
+
       - name: ⚡ Verify Component Memoization
         run: node scripts/verify-memoization.mjs
 
@@ -103,19 +109,57 @@ jobs:
       - name: 🧠 Verify AI Yak Harness (Profile, Immune Memory, Strict Ratchet)
         run: npm run check:harness
 
+      - name: 🧪 Verify Harness Gate Self-Tests
+        run: npm run test:harness
+
       - name: 🛡️ Run Types & Lint (push fast path; Vitest & Playwright run locally in pre-push)
         if: github.event_name == 'push'
         run: npm run check:types && npx eslint src
 
       - name: 🛡️ Run Unified Quality Check (Types + Lint + Full Vitest on PR/manual)
         if: github.event_name != 'push'
-        run: npm run check
+        run: npm run check && npm run check:electron
 
-      - name: 📦 Production Build Verification
-        run: npm run build
+      - name: 📦 Production Renderer & Electron Bundle Verification
+        run: npm run build:renderer
+
+      - name: ⚡ Verify Electron Main & Preload Smoke Artifacts
+        run: node scripts/verify-electron-smoke.mjs --require-dist
 
       - name: 📏 Verify Production Bundle Size Budget
         run: node scripts/verify-bundle-budget.mjs --require-dist
+
+      - name: 🎭 Run Playwright E2E Smoke (PR & Manual)
+        if: github.event_name != 'push'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e:smoke
+
+  windows-smoke:
+    name: Windows Build & Electron Smoke Gate
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: 🛡️ Verify Electron Types & ESM Hygiene on Windows
+        run: npm run check:electron && npm run check:esm
+
+      - name: 📦 Build Renderer & Electron Main/Preload on Windows
+        run: npm run build:renderer
+
+      - name: ⚡ Verify Electron Main & Preload Smoke Artifacts on Windows
+        run: node scripts/verify-electron-smoke.mjs --require-dist
 
   sql-smoke-harness:
     name: Executable SQL Smoke Gate (PostgreSQL 17)

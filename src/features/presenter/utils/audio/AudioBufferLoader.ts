@@ -32,7 +32,7 @@ export class AudioBufferLoader {
     }
 
     private resolveUrl(fileId: string): string {
-        return getLocalResourceUrl(fileId);
+        return getLocalResourceUrl(fileId) ?? '';
     }
 
     public async resolveEffectiveUrl(fileId: string): Promise<string> {
@@ -238,14 +238,18 @@ export class AudioBufferLoader {
         if (existingPromise) return existingPromise;
 
         const probePromise = (async () => {
-            // Size-based Fast Fail BEFORE media pipeline
-            // If file is > 50MB, assume it's long and avoid probing
-            const stats = await this.getFileStats(url);
-            if (!stats) {
-                return 0; // File is missing, don't even try to probe
-            }
-            if (stats.size > 50 * 1024 * 1024) {
-                return 301; // Fake "long enough" duration to trigger streaming
+            // Size-based Fast Fail BEFORE media pipeline (only for real disk paths in Electron)
+            if (IpcService.isElectron() && resolvedUrl.startsWith('local-resource://')) {
+                const localPath = extractPathFromLocalResource(resolvedUrl);
+                if (localPath) {
+                    const stats = await this.getFileStats(localPath);
+                    if (!stats) {
+                        return 0; // File is missing on disk, don't even try to probe
+                    }
+                    if (stats.size > 50 * 1024 * 1024) {
+                        return 301; // Fake "long enough" duration to trigger streaming
+                    }
+                }
             }
 
             return new Promise<number>((resolve) => {

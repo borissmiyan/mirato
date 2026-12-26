@@ -168,7 +168,7 @@ export const hymnThemeService = {
     async updateThemeReferences(oldThemeId: string, newThemeId: string): Promise<void> {
         await db.transaction('rw', db.presentationFiles, async () => {
             const presentations = await loadUserPresentations();
-            const toUpdate = [];
+            const toUpdate: IPresentationFile[] = [];
 
             for (const p of presentations) {
                 let changed = false;

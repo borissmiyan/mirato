@@ -19,6 +19,8 @@ export const createTemplateSlice: PresentationSliceCreator = (set, get) => ({
         const template = await db.templates.get(templateId);
         if (!template || (!template.isUserCreated && !force)) return;
         await db.templates.delete(templateId);
+        const { EktmpService } = await import('../../services/ektmpService');
+        await EktmpService.deleteFromFilesystem(templateId);
     },
 
     overrideTemplateSlide: async (templateId, layoutSlideId, sourceSlide, force) => {
@@ -95,6 +97,8 @@ export const createTemplateSlice: PresentationSliceCreator = (set, get) => ({
 
     removePresentationBin: async (id) => {
         await db.transaction('rw', [db.presentationBins, db.presentationFiles], async () => {
+            const bin = await db.presentationBins.get(id);
+            await db.presentationBins.filter(b => b.parentId === id).modify({ parentId: bin?.parentId });
             await db.presentationBins.delete(id);
             await db.presentationFiles.where('binId').equals(id).modify({ binId: undefined });
         });
@@ -111,19 +115,33 @@ export const createTemplateSlice: PresentationSliceCreator = (set, get) => ({
 
     addMediaBin: async (name) => {
         const newBin = { id: crypto.randomUUID(), name, mediaIds: [] };
-        set({ graceLibMediaBins: [...get().graceLibMediaBins, newBin] });
+        const nextBins = [...get().graceLibMediaBins, newBin];
+        set({ graceLibMediaBins: nextBins });
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('mirato-grace-lib-media-bins', JSON.stringify(nextBins));
+            }
+        } catch { /* ignore storage quota errors */ }
     },
 
     updateMediaBin: async (binId, updates) => {
-        set({
-            graceLibMediaBins: get().graceLibMediaBins.map(b => b.id === binId ? { ...b, ...updates } : b)
-        });
+        const nextBins = get().graceLibMediaBins.map(b => b.id === binId ? { ...b, ...updates } : b);
+        set({ graceLibMediaBins: nextBins });
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('mirato-grace-lib-media-bins', JSON.stringify(nextBins));
+            }
+        } catch { /* ignore storage quota errors */ }
     },
 
     removeMediaBin: async (binId) => {
-        set({
-            graceLibMediaBins: get().graceLibMediaBins.filter(b => b.id !== binId)
-        });
+        const nextBins = get().graceLibMediaBins.filter(b => b.id !== binId);
+        set({ graceLibMediaBins: nextBins });
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('mirato-grace-lib-media-bins', JSON.stringify(nextBins));
+            }
+        } catch { /* ignore storage quota errors */ }
     },
 
     addPresentationToGraceLib: async (presentationId) => {

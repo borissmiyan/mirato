@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { spawn } from 'child_process';
 import crypto from 'crypto';
+import { assertPathInside, getAllowedMediaRoots, registerAuthorizedRoot, sanitizeFilename } from './pathSecurity';
 
 export const MEDIA_VIDEOS_DIR = path.join(app.getPath('userData'), 'media', 'videos');
 export const MEDIA_AUDIO_DIR = path.join(app.getPath('userData'), 'media', 'audio');
@@ -28,8 +29,9 @@ export function registerMediaHandlers(): void {
             if (!fs.existsSync(MEDIA_VIDEOS_DIR)) {
                 fs.mkdirSync(MEDIA_VIDEOS_DIR, { recursive: true });
             }
-            const cleanExt = (ext || 'mp4').replace(/^\./, '');
-            const targetPath = path.join(MEDIA_VIDEOS_DIR, `${hash}.${cleanExt}`);
+            const cleanExt = (ext || 'mp4').replace(/[^a-zA-Z0-9]/g, '') || 'mp4';
+            const safeName = sanitizeFilename(`${hash}.${cleanExt}`);
+            const targetPath = assertPathInside(path.join(MEDIA_VIDEOS_DIR, safeName), [MEDIA_VIDEOS_DIR]);
             await fs.promises.writeFile(targetPath, Buffer.from(buffer));
             return targetPath;
         } catch (err) {
@@ -40,8 +42,9 @@ export function registerMediaHandlers(): void {
 
     ipcMain.handle('media:delete-video-file', async (_event, filePath: string) => {
         try {
-            if (filePath && filePath.startsWith(MEDIA_VIDEOS_DIR) && fs.existsSync(filePath)) {
-                await fs.promises.unlink(filePath);
+            const safePath = assertPathInside(filePath, [MEDIA_VIDEOS_DIR]);
+            if (fs.existsSync(safePath)) {
+                await fs.promises.unlink(safePath);
                 return true;
             }
             return false;
@@ -53,24 +56,25 @@ export function registerMediaHandlers(): void {
 
     ipcMain.handle('media:compress-video', async (_event, { inputPath, targetResolution = '1080p' }: { inputPath: string; targetResolution?: string }) => {
         try {
-            if (!fs.existsSync(inputPath)) {
-                throw new Error(`Input file does not exist: ${inputPath}`);
+            const safeInput = assertPathInside(inputPath, [...getAllowedMediaRoots(), MEDIA_VIDEOS_DIR]);
+            if (!fs.existsSync(safeInput)) {
+                throw new Error(`Input file does not exist: ${safeInput}`);
             }
 
-            const inputStats = await fs.promises.stat(inputPath);
+            const inputStats = await fs.promises.stat(safeInput);
             const originalSize = inputStats.size;
 
             if (!fs.existsSync(MEDIA_VIDEOS_DIR)) {
                 fs.mkdirSync(MEDIA_VIDEOS_DIR, { recursive: true });
             }
 
-            const parsed = path.parse(inputPath);
-            const outputPath = path.join(MEDIA_VIDEOS_DIR, `${parsed.name}_compressed_${Date.now()}.mp4`);
+            const parsed = path.parse(safeInput);
+            const outputPath = assertPathInside(path.join(MEDIA_VIDEOS_DIR, sanitizeFilename(`${parsed.name}_compressed_${Date.now()}.mp4`)), [MEDIA_VIDEOS_DIR]);
 
             if (process.platform === 'darwin' && fs.existsSync('/usr/bin/avconvert')) {
                 const preset = targetResolution === '720p' ? 'Preset1280x720' : 'Preset1920x1080';
                 await new Promise<void>((resolve, reject) => {
-                    const proc = spawn('/usr/bin/avconvert', ['-p', preset, '-s', inputPath, '-o', outputPath]);
+                    const proc = spawn('/usr/bin/avconvert', ['-p', preset, '-s', safeInput, '-o', outputPath]);
                     let stderr = '';
                     proc.stderr.on('data', (d) => { stderr += d.toString(); });
                     proc.on('close', (code) => {
@@ -83,7 +87,14 @@ export function registerMediaHandlers(): void {
                     proc.on('error', reject);
                 });
             } else {
-                await fs.promises.copyFile(inputPath, outputPath);
+                return {
+                    success: false,
+                    unsupported: true,
+                    outputPath: safeInput,
+                    originalSize,
+                    compressedSize: originalSize,
+                    error: 'Hardware video compression is unavailable on this platform',
+                };
             }
 
             const outputStats = await fs.promises.stat(outputPath);
@@ -110,8 +121,9 @@ export function registerMediaHandlers(): void {
             if (!fs.existsSync(MEDIA_AUDIO_DIR)) {
                 fs.mkdirSync(MEDIA_AUDIO_DIR, { recursive: true });
             }
-            const cleanExt = (ext || 'mp3').replace(/^\./, '');
-            const targetPath = path.join(MEDIA_AUDIO_DIR, `${hash}.${cleanExt}`);
+            const cleanExt = (ext || 'mp3').replace(/[^a-zA-Z0-9]/g, '') || 'mp3';
+            const safeName = sanitizeFilename(`${hash}.${cleanExt}`);
+            const targetPath = assertPathInside(path.join(MEDIA_AUDIO_DIR, safeName), [MEDIA_AUDIO_DIR]);
             await fs.promises.writeFile(targetPath, Buffer.from(buffer));
             return targetPath;
         } catch (err) {
@@ -122,8 +134,9 @@ export function registerMediaHandlers(): void {
 
     ipcMain.handle('media:delete-audio-file', async (_event, filePath: string) => {
         try {
-            if (filePath && filePath.startsWith(MEDIA_AUDIO_DIR) && fs.existsSync(filePath)) {
-                await fs.promises.unlink(filePath);
+            const safePath = assertPathInside(filePath, [MEDIA_AUDIO_DIR]);
+            if (fs.existsSync(safePath)) {
+                await fs.promises.unlink(safePath);
                 return true;
             }
             return false;
@@ -138,8 +151,9 @@ export function registerMediaHandlers(): void {
             if (!fs.existsSync(MEDIA_IMAGES_DIR)) {
                 fs.mkdirSync(MEDIA_IMAGES_DIR, { recursive: true });
             }
-            const cleanExt = (ext || 'webp').replace(/^\./, '').toLowerCase();
-            const targetPath = path.join(MEDIA_IMAGES_DIR, `${hash}.${cleanExt}`);
+            const cleanExt = (ext || 'webp').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'webp';
+            const safeName = sanitizeFilename(`${hash}.${cleanExt}`);
+            const targetPath = assertPathInside(path.join(MEDIA_IMAGES_DIR, safeName), [MEDIA_IMAGES_DIR]);
             await fs.promises.writeFile(targetPath, Buffer.from(buffer));
             return targetPath;
         } catch (err) {
@@ -150,8 +164,9 @@ export function registerMediaHandlers(): void {
 
     ipcMain.handle('media:delete-image-file', async (_event, filePath: string) => {
         try {
-            if (filePath && filePath.startsWith(MEDIA_IMAGES_DIR) && fs.existsSync(filePath)) {
-                await fs.promises.unlink(filePath);
+            const safePath = assertPathInside(filePath, [MEDIA_IMAGES_DIR]);
+            if (fs.existsSync(safePath)) {
+                await fs.promises.unlink(safePath);
                 return true;
             }
             return false;
@@ -279,6 +294,7 @@ export function registerMediaHandlers(): void {
                     try {
                         const st = await fs.promises.stat(full);
                         if (st.isDirectory()) {
+                            registerAuthorizedRoot(full);
                             volumes.push(full);
                         }
                     } catch { }
@@ -293,19 +309,20 @@ export function registerMediaHandlers(): void {
 
     ipcMain.handle('media:compress-audio', async (_event, { inputPath, bitrate = '160000' }: { inputPath: string; bitrate?: string }) => {
         try {
-            if (!fs.existsSync(inputPath)) {
-                throw new Error(`Input file does not exist: ${inputPath}`);
+            const safeInput = assertPathInside(inputPath, [...getAllowedMediaRoots(), MEDIA_AUDIO_DIR]);
+            if (!fs.existsSync(safeInput)) {
+                throw new Error(`Input file does not exist: ${safeInput}`);
             }
 
-            const inputStats = await fs.promises.stat(inputPath);
+            const inputStats = await fs.promises.stat(safeInput);
             const originalSize = inputStats.size;
 
             if (!fs.existsSync(MEDIA_AUDIO_DIR)) {
                 fs.mkdirSync(MEDIA_AUDIO_DIR, { recursive: true });
             }
 
-            const parsed = path.parse(inputPath);
-            const outputPath = path.join(MEDIA_AUDIO_DIR, `${parsed.name}_compressed_${Date.now()}.m4a`);
+            const parsed = path.parse(safeInput);
+            const outputPath = assertPathInside(path.join(MEDIA_AUDIO_DIR, sanitizeFilename(`${parsed.name}_compressed_${Date.now()}.m4a`)), [MEDIA_AUDIO_DIR]);
 
             if (process.platform === 'darwin' && fs.existsSync('/usr/bin/afconvert')) {
                 await new Promise<void>((resolve, reject) => {
@@ -313,7 +330,7 @@ export function registerMediaHandlers(): void {
                         '-f', 'm4af',
                         '-d', 'aac',
                         '-b', String(bitrate),
-                        inputPath,
+                        safeInput,
                         outputPath
                     ]);
                     let stderr = '';
@@ -328,7 +345,14 @@ export function registerMediaHandlers(): void {
                     proc.on('error', reject);
                 });
             } else {
-                await fs.promises.copyFile(inputPath, outputPath);
+                return {
+                    success: false,
+                    unsupported: true,
+                    outputPath: safeInput,
+                    originalSize,
+                    compressedSize: originalSize,
+                    error: 'Hardware audio compression is unavailable on this platform',
+                };
             }
 
             const outputStats = await fs.promises.stat(outputPath);
@@ -380,8 +404,9 @@ export function registerMediaHandlers(): void {
 
     ipcMain.handle('media:trim', async (_event, { inputPath, start, end, type = 'video' }: { inputPath: string; start: number; end: number; type?: 'video' | 'audio' }) => {
         try {
-            if (!fs.existsSync(inputPath)) {
-                throw new Error(`Input file does not exist: ${inputPath}`);
+            const safeInput = assertPathInside(inputPath, [...getAllowedMediaRoots(), MEDIA_AUDIO_DIR, MEDIA_VIDEOS_DIR]);
+            if (!fs.existsSync(safeInput)) {
+                throw new Error(`Input file does not exist: ${safeInput}`);
             }
 
             const duration = Math.max(0.05, end - start);
@@ -391,12 +416,12 @@ export function registerMediaHandlers(): void {
             }
 
             const ext = type === 'audio' ? 'm4a' : 'mp4';
-            const outputPath = path.join(targetDir, `trimmed_${Date.now()}.${ext}`);
+            const outputPath = assertPathInside(path.join(targetDir, `trimmed_${Date.now()}.${ext}`), [targetDir]);
 
             if (process.platform === 'darwin' && fs.existsSync('/usr/bin/avconvert')) {
                 const runConvert = (preset: string) => new Promise<void>((resolve, reject) => {
                     const proc = spawn('/usr/bin/avconvert', [
-                        '-s', inputPath,
+                        '-s', safeInput,
                         '-o', outputPath,
                         '-p', preset,
                         '--start', String(start),
@@ -423,7 +448,11 @@ export function registerMediaHandlers(): void {
                     await runConvert(fallbackPreset);
                 }
             } else {
-                throw new Error('Native trim is currently only supported on macOS');
+                return {
+                    success: false,
+                    unsupported: true,
+                    error: 'Hardware media trim is unavailable on this platform; use FFmpeg fallback',
+                };
             }
 
             const fileBuffer = await fs.promises.readFile(outputPath);
@@ -443,16 +472,17 @@ export function registerMediaHandlers(): void {
 
     ipcMain.handle('media:proxy', async (_event, { inputPath }: { inputPath: string }) => {
         try {
-            if (!fs.existsSync(inputPath)) {
-                throw new Error(`Input file does not exist: ${inputPath}`);
+            const safeInput = assertPathInside(inputPath, [...getAllowedMediaRoots(), MEDIA_VIDEOS_DIR]);
+            if (!fs.existsSync(safeInput)) {
+                throw new Error(`Input file does not exist: ${safeInput}`);
             }
 
             if (!fs.existsSync(MEDIA_VIDEOS_DIR)) {
                 fs.mkdirSync(MEDIA_VIDEOS_DIR, { recursive: true });
             }
 
-            const hash = crypto.createHash('md5').update(inputPath).digest('hex');
-            const outputPath = path.join(MEDIA_VIDEOS_DIR, `proxy_${hash}.mp4`);
+            const hash = crypto.createHash('md5').update(safeInput).digest('hex');
+            const outputPath = assertPathInside(path.join(MEDIA_VIDEOS_DIR, `proxy_${hash}.mp4`), [MEDIA_VIDEOS_DIR]);
 
             if (fs.existsSync(outputPath)) {
                 const fileBuffer = await fs.promises.readFile(outputPath);
@@ -462,7 +492,7 @@ export function registerMediaHandlers(): void {
             if (process.platform === 'darwin' && fs.existsSync('/usr/bin/avconvert')) {
                 await new Promise<void>((resolve, reject) => {
                     const proc = spawn('/usr/bin/avconvert', [
-                        '-s', inputPath,
+                        '-s', safeInput,
                         '-o', outputPath,
                         '-p', 'Preset960x540',
                         '--replace'
@@ -476,7 +506,11 @@ export function registerMediaHandlers(): void {
                     proc.on('error', reject);
                 });
             } else {
-                throw new Error('Native proxy is currently only supported on macOS');
+                return {
+                    success: false,
+                    unsupported: true,
+                    error: 'Hardware proxy generation is unavailable on this platform',
+                };
             }
 
             const fileBuffer = await fs.promises.readFile(outputPath);

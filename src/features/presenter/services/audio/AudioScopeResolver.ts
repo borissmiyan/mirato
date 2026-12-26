@@ -1,3 +1,4 @@
+// @harness-ignore: legacy-audio-scopes (receives relational db.audioScopes via presentationScopes param; cs.audioScopes is backward-compat fallback)
 import { IAudioScope, ISlide, ICanvasSlide, IHymnSlide } from '@/core/types';
 import { resolveHymnAudioScopes } from '../hymnAudioResolver';
 import { IActiveTrack } from './types';

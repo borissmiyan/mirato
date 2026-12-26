@@ -82,8 +82,52 @@ export function useAppInitialization(themeAccent: string) {
                 // Background Hymn Library Sync (non-blocking; Dexie useLiveQuery updates UI as hymnals load)
                 startBackgroundHymnLibrarySync();
             } catch (err) {
-                console.error('Application initialization failed:', err);
+                await recoverFromCorruption(err);
+            } finally {
                 setLoaded(true);
+            }
+        };
+
+        const recoverFromCorruption = async (err: unknown) => {
+            console.error('Application initialization failed:', err);
+            try {
+                const [{ toast }, { default: i18n }, { AutoBackupService }] = await Promise.all([
+                    import('@/core/utils/toast'),
+                    import('@/core/i18n'),
+                    import('@/core/services/autoBackupService'),
+                ]);
+                toast.error(
+                    i18n.t('db_init_error_title', 'Database initialization error'),
+                    i18n.t('db_init_error_desc', 'Attempting to recover from local backup.')
+                );
+
+                if (!db.isOpen()) {
+                    try {
+                        await db.open();
+                    } catch (reopenErr) {
+                        console.error('[DB Recovery] Reopen failed:', reopenErr);
+                    }
+                }
+
+                if (db.isOpen()) {
+                    const recovered = await AutoBackupService.autoRecoverIfEmpty();
+                    if (recovered && (recovered.servicesCount > 0 || recovered.presentationsCount > 0)) {
+                        toast.success(
+                            i18n.t('backup_recovered_title', 'Data restored from backup'),
+                            `${recovered.presentationsCount} / ${recovered.servicesCount}`
+                        );
+                    }
+                } else {
+                    const snapshots = await AutoBackupService.listSnapshots().catch(() => []);
+                    if (snapshots.length > 0) {
+                        toast.info(
+                            i18n.t('backup_available_title', 'Local backups are available'),
+                            i18n.t('backup_available_desc', 'Open Settings -> Backups to restore your data.')
+                        );
+                    }
+                }
+            } catch (recoveryErr) {
+                console.error('[DB Recovery] Recovery handler failed:', recoveryErr);
             }
         };
 

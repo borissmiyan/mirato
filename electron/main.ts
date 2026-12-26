@@ -17,6 +17,8 @@ import { registerScreenCaptureHandlers } from './ipc/screenCaptureHandlers';
 import { registerFontHandlers } from './ipc/fontHandlers';
 import { registerFileSystemHandlers } from './ipc/fileSystemHandlers';
 import { registerMediaHandlers, MEDIA_AUDIO_DIR, MEDIA_VIDEOS_DIR, MEDIA_IMAGES_DIR } from './ipc/mediaHandlers';
+import { isPathAllowed } from './ipc/pathSecurity';
+import { initAutoUpdater } from './updater/autoUpdater';
 import { migrateFromEkklesienterIfNeeded } from './migration/ekklesienterMigration';
 import {
     MAX_AUTO_RELAUNCH_ATTEMPTS,
@@ -82,13 +84,38 @@ app.on('child-process-gone', (_event, details) => {
     }
 });
 
-app.on('render-process-gone', (_event, _webContents, details) => {
+const rendererReloadHistory = new Map<number, number[]>();
+const MAX_RENDERER_RELOADS_PER_MINUTE = 2;
+
+app.on('render-process-gone', (_event, webContents, details) => {
     appendStartupLog(
         startupUserDataDir,
         `[RenderProcessGone] reason=${details.reason} exitCode=${details.exitCode} loaded=${hasMainWindowLoaded}`
     );
-    if (!hasMainWindowLoaded && details.reason !== 'clean-exit') {
+    if (details.reason === 'clean-exit') return;
+
+    if (!hasMainWindowLoaded) {
         triggerGpuSafeModeFallback(`renderer-${details.reason}`, details.exitCode);
+        return;
+    }
+
+    if (webContents && !webContents.isDestroyed()) {
+        const now = Date.now();
+        const recent = (rendererReloadHistory.get(webContents.id) ?? []).filter((ts) => now - ts < 60_000);
+        if (recent.length < MAX_RENDERER_RELOADS_PER_MINUTE) {
+            recent.push(now);
+            rendererReloadHistory.set(webContents.id, recent);
+            appendStartupLog(
+                startupUserDataDir,
+                `[RenderProcessGone] Auto-reloading webContents=${webContents.id} (${recent.length}/${MAX_RENDERER_RELOADS_PER_MINUTE})`
+            );
+            webContents.reload();
+        } else {
+            appendStartupLog(
+                startupUserDataDir,
+                `[RenderProcessGone] Reload rate limit reached for webContents=${webContents.id}; skipping auto-reload`
+            );
+        }
     }
 });
 
@@ -218,13 +245,40 @@ app.whenReady().then(() => {
         `[Startup] App ready (version=${app.getVersion()}, electron=${process.versions.electron}, platform=${process.platform}, arch=${process.arch}, safeGpu=${gpuConfig.safeMode})`
     );
 
-    // Grant local-fonts permission automatically
+    // Strict permission allowlist (deny unknown/dangerous browser permissions)
+    const ALLOWED_PERMISSIONS = new Set(['local-fonts', 'media', 'fullscreen', 'clipboard-sanitized-write']);
     session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
-        if ((permission as string) === 'local-fonts') {
-            callback(true);
+        callback(ALLOWED_PERMISSIONS.has(String(permission)));
+    });
+
+    // Inject Content-Security-Policy on app documents (file://, localhost, 127.0.0.1)
+    const CSP_HEADER = [
+        "default-src 'self' local-resource: data: blob:",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:",
+        "worker-src 'self' blob:",
+        "style-src 'self' 'unsafe-inline' local-resource: data:",
+        "img-src 'self' local-resource: data: blob: https: http://127.0.0.1:* http://localhost:*",
+        "media-src 'self' local-resource: data: blob: https: http://127.0.0.1:* http://localhost:*",
+        "font-src 'self' local-resource: data: blob:",
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+        "connect-src 'self' local-resource: data: blob: https: http: ws: wss:",
+    ].join('; ');
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+        const url = details.url || '';
+        const isAppDocument =
+            url.startsWith('file://') ||
+            url.startsWith('http://localhost') ||
+            url.startsWith('http://127.0.0.1');
+        if (!isAppDocument) {
+            callback({ responseHeaders: details.responseHeaders });
             return;
         }
-        callback(true);
+        callback({
+            responseHeaders: {
+                ...details.responseHeaders,
+                'Content-Security-Policy': [CSP_HEADER],
+            },
+        });
     });
 
     // Register custom protocol for local resources
@@ -298,6 +352,11 @@ app.whenReady().then(() => {
 
             if (!fs.existsSync(filePath)) {
                 return new Response('Not Found', { status: 404 });
+            }
+
+            if (!isPathAllowed(filePath, [MEDIA_AUDIO_DIR, MEDIA_VIDEOS_DIR, MEDIA_IMAGES_DIR])) {
+                console.warn(`[Protocol] Blocked local-resource access outside allowed roots: ${filePath}`);
+                return new Response('Forbidden', { status: 403 });
             }
 
             const stats = await fs.promises.stat(filePath);
@@ -404,6 +463,7 @@ app.whenReady().then(() => {
     registerScreenCaptureHandlers(getMainWindow);
     registerFontHandlers();
     registerMediaHandlers();
+    void initAutoUpdater();
 
     // Headless CI/CD Smoke Test Gate
     if (process.argv.includes('--smoke-test')) {

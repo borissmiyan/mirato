@@ -82,6 +82,7 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
     const { t } = useTranslation();
     const { isSupported, openEyeDropper } = useEyeDropper();
     const [hsv, setHsv] = useState(hexToHsv(color || '#FFFFFF'));
+    const hsvRef = useRef(hsv);
     const [isPickingSaturation, setIsPickingSaturation] = useState(false);
     const [isPickingHue, setIsPickingHue] = useState(false);
 
@@ -91,24 +92,23 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
     // Sync state with prop
     useEffect(() => {
         const newHsv = hexToHsv(color || '#FFFFFF');
-        setHsv(prev => {
-            if (hsvToHex(prev.h, prev.s, prev.v) !== color.toUpperCase()) {
-                return newHsv;
-            }
-            return prev;
-        });
+        const current = hsvRef.current;
+        if (hsvToHex(current.h, current.s, current.v) !== (color || '#FFFFFF').toUpperCase()) {
+            hsvRef.current = newHsv;
+            setHsv(newHsv);
+        }
     }, [color]);
 
     const handleSaturationMove = useCallback((e: React.PointerEvent | MouseEvent) => {
         if (!saturationRef.current) return;
         const rect = saturationRef.current.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
         const s = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
         const v = Math.max(0, Math.min(100, (1 - (e.clientY - rect.top) / rect.height) * 100));
-        setHsv(prev => {
-            const next = { ...prev, s, v };
-            onChange(hsvToHex(next.h, next.s, next.v));
-            return next;
-        });
+        const next = { ...hsvRef.current, s, v };
+        hsvRef.current = next;
+        setHsv(next);
+        onChange(hsvToHex(next.h, next.s, next.v));
     }, [onChange]);
 
     const handleSaturationPointerDown = (e: React.PointerEvent) => {
@@ -120,12 +120,12 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
     const handleHueMove = useCallback((e: PointerEvent | React.PointerEvent) => {
         if (!hueRef.current) return;
         const rect = hueRef.current.getBoundingClientRect();
+        if (rect.width === 0) return;
         const h = Math.max(0, Math.min(360, ((e.clientX - rect.left) / rect.width) * 360));
-        setHsv(prev => {
-            const next = { ...prev, h };
-            onChange(hsvToHex(next.h, next.s, next.v));
-            return next;
-        });
+        const next = { ...hsvRef.current, h };
+        hsvRef.current = next;
+        setHsv(next);
+        onChange(hsvToHex(next.h, next.s, next.v));
     }, [onChange]);
 
     const handleHuePointerDown = (e: React.PointerEvent) => {

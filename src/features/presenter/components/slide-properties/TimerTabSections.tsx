@@ -136,7 +136,7 @@ export const TimerPlaylistSection: React.FC<TimerPlaylistSectionProps> = ({
                                         updateTimerSettings(slideId, { playlist: p });
                                     }}
                                     onReplace={onReplaceAudio}
-                                    t={(key, fallback) => t(key, fallback) as string}
+                                    t={(key, fallback) => (fallback !== undefined ? t(key, fallback) : t(key)) as string}
                                 />
                             ))}
                         </div>

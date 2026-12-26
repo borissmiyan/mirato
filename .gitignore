@@ -61,3 +61,6 @@ bundled-hymnals/
 # Playwright E2E reports
 playwright-report/
 test-results/
+
+# Graphify AST cache (regenerated locally via graphify update .)
+graphify-out/cache/

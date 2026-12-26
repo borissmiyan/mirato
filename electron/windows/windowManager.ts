@@ -51,6 +51,23 @@ export function createMenu(): void {
     buildApplicationMenu(getMainWindow);
 }
 
+function attachNavigationGuards(win: BrowserWindow): void {
+    const wc = win.webContents;
+    if (!wc) return;
+    if (typeof wc.setWindowOpenHandler === 'function') {
+        wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+    }
+    if (typeof wc.on === 'function') {
+        wc.on('will-navigate', (event, targetUrl) => {
+            const isDevAllowed = Boolean(VITE_DEV_SERVER_URL && targetUrl.startsWith(VITE_DEV_SERVER_URL));
+            const isFileAllowed = targetUrl.startsWith('file://');
+            if (!isDevAllowed && !isFileAllowed) {
+                event.preventDefault();
+            }
+        });
+    }
+}
+
 export function createMainWindow(): void {
     mainWindow = new BrowserWindow({
         width: 1280,
@@ -72,10 +89,11 @@ export function createMainWindow(): void {
             preload: getPreloadPath(),
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: false,
+            sandbox: true,
             autoplayPolicy: 'no-user-gesture-required'
         },
     });
+    attachNavigationGuards(mainWindow);
 
     mainWindow.once('ready-to-show', () => {
         if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -238,10 +256,11 @@ export function createProjectorWindow(displaySettings?: ElectronDisplaySettings 
             preload: getPreloadPath(),
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: false,
+            sandbox: true,
             autoplayPolicy: 'no-user-gesture-required'
         },
     });
+    attachNavigationGuards(projectorWindow);
 
     if (!hiddenPrewarm) {
         if (process.platform === 'darwin') {
@@ -363,10 +382,11 @@ export function createStageWindow(displaySettings?: ElectronDisplaySettings | nu
             preload: getPreloadPath(),
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: false,
+            sandbox: true,
             autoplayPolicy: 'no-user-gesture-required'
         },
     });
+    attachNavigationGuards(stageWindow);
 
     stageWindow.setBounds({
         x: display.bounds.x,
@@ -432,9 +452,14 @@ export function setupWindowIpc(): void {
     ipcMain.on('projector-command', (event, command, payload) => {
         const windows = BrowserWindow.getAllWindows();
         windows.forEach(win => {
-            if (win && !win.isDestroyed() && win.webContents !== event.sender) {
-                win.webContents.send('projector-command', command, payload);
-            }
+            if (!win || win.isDestroyed() || win.webContents === event.sender) return;
+            const isHiddenProjector =
+                win === projectorWindow &&
+                command !== 'clear' &&
+                typeof win.isVisible === 'function' &&
+                !win.isVisible();
+            if (isHiddenProjector) return;
+            win.webContents.send('projector-command', command, payload);
         });
     });
 

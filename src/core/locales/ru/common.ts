@@ -184,7 +184,8 @@ export default {
             "ranges": "Диапазоны: \"Рим 8:28-39\" выделит весь отрывок",
             "batch": "Через запятую: \"Пс 23, Пс 90\" найдет оба сразу",
             "discovery": "Поиск по словам ищет во всех переводах автоматически!"
-        }
+        },
+        "show_more": "Показать ещё"
     },
     "file_missing": "Файл отсутствует",
     "font_preview_char": "А",
@@ -250,5 +251,12 @@ export default {
     "autolayout_hug": "Авто-подгонка размера",
     "autolayout_wrap": "Перенос строк",
     "autolayout_space_between": "Равномерное распределение",
-    "autolayout_individual_padding": "Настроить отступы отдельно для каждой стороны"
+    "autolayout_individual_padding": "Настроить отступы отдельно для каждой стороны",
+    "create_first_service": "Создать первое служение",
+    "enter_service_name": "Введите название служения:",
+    "folder_name": "Название папки...",
+    "save_confirm": "Вы уверены?",
+    "save_service": "Сохранить служение",
+    "services_count": "Служения",
+    "logout": "Отключиться"
 };

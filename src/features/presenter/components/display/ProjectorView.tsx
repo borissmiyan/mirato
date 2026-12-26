@@ -7,7 +7,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useLogoUrl } from '@/core/hooks/useLogoUrl';
 import { PresenterService } from '../../services/presenterService';
 import { IpcService } from '@/core/services/ipcService';
-import { usePresentationStore } from '../../store/presentationStore';
 import { WebRtcRelayService, WebRtcSignal } from '@/core/services/WebRtcRelayService';
 import {
   PROJECTOR_RELAY_KEY_CODES,
@@ -139,14 +138,6 @@ const ProjectorView: React.FC = () => {
           setVerse(null);
           setMultiVerses(null);
           setIsMultiVerseMode(false);
-          if (slideObj) {
-            usePresentationStore.getState().setLiveSlide(
-              slideObj.id,
-              payload.presentationId as string | undefined,
-              payload.rootPresentationId as string | undefined,
-              payload.navigationParentSlideId as string | null | undefined
-            );
-          }
           break;
         }
         case 'show-preview-slide':

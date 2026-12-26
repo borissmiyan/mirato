@@ -355,5 +355,10 @@ export default {
     "onboarding_back": "Back",
     "onboarding_installing_title": "Installing content",
     "onboarding_install_finished": "Installation complete",
-    "onboarding_downloading_item": "Downloading…"
+    "onboarding_downloading_item": "Downloading…",
+    "credits_intro_desc": "Mirato brings together Scripture texts, hymnals, and backing tracks made possible by years of work from publishers, musicians, choirs, and volunteers. Below are direct links to each site, channel, playlist, and track.",
+    "restore_backup_summary": "Restored {{presentations}} presentations and {{services}} services.",
+    "restore_backup_confirm": "This will restore {{presentations}} presentations and {{services}} services from the backup dated {{date}}.",
+    "delete_backup_confirm": "The backup from {{date}} ({{size}}) will be permanently deleted from disk.",
+    "auto_backups_desc": "All local snapshots of services, presentations, and audio tracks. You can restore, delete, reveal in folder, or export a copy to transfer to another computer."
 };

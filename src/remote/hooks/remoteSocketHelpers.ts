@@ -138,7 +138,7 @@ export function createRemoteWebSocket({
                 }
                 cleanupHeartbeat();
             } else if (data.type === 'STATE_UPDATE') {
-                setSlideState(rewriteMediaUrls(data.payload));
+                setSlideState((rewriteMediaUrls(data.payload) ?? null) as RemoteSlideState | null);
             } else if (data.type === 'BIBLE_RESULTS') {
                 const entry = pendingRequestsRef.current[data.requestId];
                 if (entry) {

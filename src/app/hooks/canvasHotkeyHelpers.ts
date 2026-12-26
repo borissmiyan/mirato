@@ -108,10 +108,11 @@ export async function pasteCanvasStyleToSelection(slideId: string, targetIds: st
     const storeState = usePresentationStore.getState();
     const pres = storeState.selectedPresentation || storeState.activePresentation;
     const slide = pres?.slides?.find(s => s.id === slideId) as ICanvasSlide | undefined;
-    if (!slide?.content?.canvasItems) return false;
+    const canvasItems = slide?.content?.canvasItems;
+    if (!canvasItems) return false;
 
     const updates = targetIds.map(id => {
-        const it = slide.content.canvasItems.find(i => i.id === id);
+        const it = canvasItems.find(i => i.id === id);
         if (!it) return null;
         return { id, updates: applyCanvasStyle(it, copied) as Partial<ICanvasItem> };
     }).filter((u): u is { id: string; updates: Partial<ICanvasItem> } => u !== null);
@@ -131,9 +132,10 @@ export async function toggleCanvasLock(slideId: string, targetIds: string[]): Pr
     const storeState = usePresentationStore.getState();
     const pres = storeState.selectedPresentation || storeState.activePresentation;
     const slide = pres?.slides?.find(s => s.id === slideId) as ICanvasSlide | undefined;
-    if (!slide?.content?.canvasItems || targetIds.length === 0) return false;
+    const canvasItems = slide?.content?.canvasItems;
+    if (!canvasItems || targetIds.length === 0) return false;
 
-    const anyLocked = targetIds.some(id => slide.content.canvasItems.find(i => i.id === id)?.locked);
+    const anyLocked = targetIds.some(id => canvasItems.find(i => i.id === id)?.locked);
     const updates = targetIds.map(id => ({ id, updates: { locked: !anyLocked } }));
     await storeState.updateCanvasItems(slideId, updates);
     await storeState.takeSnapshot(slideId);
@@ -147,9 +149,10 @@ export async function toggleCanvasVisibility(slideId: string, targetIds: string[
     const storeState = usePresentationStore.getState();
     const pres = storeState.selectedPresentation || storeState.activePresentation;
     const slide = pres?.slides?.find(s => s.id === slideId) as ICanvasSlide | undefined;
-    if (!slide?.content?.canvasItems || targetIds.length === 0) return false;
+    const canvasItems = slide?.content?.canvasItems;
+    if (!canvasItems || targetIds.length === 0) return false;
 
-    const anyHidden = targetIds.some(id => slide.content.canvasItems.find(i => i.id === id)?.visible === false);
+    const anyHidden = targetIds.some(id => canvasItems.find(i => i.id === id)?.visible === false);
     const updates = targetIds.map(id => ({ id, updates: { visible: anyHidden } }));
     await storeState.updateCanvasItems(slideId, updates);
     await storeState.takeSnapshot(slideId);
@@ -352,10 +355,11 @@ export async function flattenSelectedShapes(slideId: string, targetIds: string[]
     const storeState = usePresentationStore.getState();
     const pres = storeState.selectedPresentation || storeState.activePresentation;
     const slide = pres?.slides?.find(s => s.id === slideId) as ICanvasSlide | undefined;
-    if (!slide?.content?.canvasItems || targetIds.length === 0) return false;
+    const canvasItems = slide?.content?.canvasItems;
+    if (!canvasItems || targetIds.length === 0) return false;
 
     const updates = targetIds.map(id => {
-        const it = slide.content.canvasItems.find(i => i.id === id);
+        const it = canvasItems.find(i => i.id === id);
         if (!it || it.type === 'path') return null;
         return { id, updates: flattenShapeToPath(it) };
     }).filter((u): u is { id: string; updates: Partial<ICanvasItem> } => u !== null);
@@ -381,9 +385,10 @@ export async function runCanvasEyeDropper(slideId: string, targetIds: string[]):
             const storeState = usePresentationStore.getState();
             const pres = storeState.selectedPresentation || storeState.activePresentation;
             const slide = pres?.slides?.find(s => s.id === slideId) as ICanvasSlide | undefined;
-            if (slide?.content?.canvasItems) {
+            const canvasItems = slide?.content?.canvasItems;
+            if (canvasItems) {
                 const updates = targetIds.map(id => {
-                    const it = slide.content.canvasItems.find(i => i.id === id);
+                    const it = canvasItems.find(i => i.id === id);
                     if (!it) return null;
                     const fills = [...(it.fills || [])];
                     if (fills.length > 0) {

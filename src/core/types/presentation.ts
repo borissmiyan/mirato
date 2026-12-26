@@ -185,7 +185,7 @@ export interface IPresentationFile {
   tags?: string[];
 
   slideStorageMode?: 'inline' | 'split';
-  slideIndex?: Array<{ id: string; order: number; type?: SlideType }>;
+  slideIndex?: Array<{ id: string; order: number; type?: SlideType; file?: string }>;
   ektpHash?: string; // SHA-256 of the imported .ektp archive, for deduplication
 
   slides: ISlide[];

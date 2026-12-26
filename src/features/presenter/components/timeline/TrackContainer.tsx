@@ -27,12 +27,12 @@ const TrackContainer = forwardRef<TrackContainerHandle, TrackContainerProps>(
                 const container = scrollRef.current;
                 if (!container) return;
                 
-                let el = null;
+                let el: HTMLElement | null = null;
                 if (parentId) {
-                    el = container.querySelector(`[data-parent-id="${parentId}"] [data-slide-id="${slideId}"]`) as HTMLElement;
+                    el = container.querySelector(`[data-parent-id="${parentId}"] [data-slide-id="${slideId}"]`) as HTMLElement | null;
                 }
                 if (!el) {
-                    el = container.querySelector(`[data-slide-id="${slideId}"]`) as HTMLElement;
+                    el = container.querySelector(`[data-slide-id="${slideId}"]`) as HTMLElement | null;
                 }
                 if (el) {
                     const containerRect = container.getBoundingClientRect();

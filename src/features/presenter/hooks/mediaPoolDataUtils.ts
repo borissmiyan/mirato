@@ -25,7 +25,7 @@ export function computeBinPath(activeBin: IMediaBin | null, allBins: IMediaBin[]
   while (cur && !visited.has(cur.id)) {
     visited.add(cur.id);
     path.unshift(cur);
-    const pid = cur.parentId;
+    const pid: string | null | undefined = cur.parentId;
     cur = pid ? (allBins.find(b => b.id === pid) ?? null) : null;
   }
   return path;

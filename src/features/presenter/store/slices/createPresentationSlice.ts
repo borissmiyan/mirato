@@ -3,7 +3,7 @@ import { PresentationSliceCreator } from '../types';
 import { IPresentationFile, IServiceFile, ISlide, INestedSlide, ICanvasSlide } from '@/core/types';
 import { toast } from '@/core/utils/toast';
 import i18n from '@/core/i18n';
-import { cloneAudioScopesForPresentation } from '../../services/presentationCloneService';
+import { cloneAudioScopesForPresentation, deleteAudioScopesForPresentation } from '../../services/presentationCloneService';
 
 export const createPresentationSlice: PresentationSliceCreator = (set, get) => ({
     isSaving: false,
@@ -109,6 +109,7 @@ export const createPresentationSlice: PresentationSliceCreator = (set, get) => (
         if (!pres || pres.isMaster) return;
 
         const now = new Date();
+        await deleteAudioScopesForPresentation(presentationId);
         await db.presentationFiles.delete(presentationId);
 
         if (pres.serviceId) {

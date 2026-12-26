@@ -97,23 +97,15 @@ export function buildWelcomePresentation(lang: 'ru' | 'en' = 'ru'): IPresentatio
         label: isRu ? 'Фото и цитата' : 'Photo & Scripture',
         backgroundOverride: [
             {
-                id: 'bg-photo-fallback',
-                type: 'image',
-                visible: false,
-                opacity: 0,
-                blendMode: 'normal',
-                image: { id: 'welcome-sunrise-artwork', url: WELCOME_SUNRISE_ARTWORK, source: 'local', isFromDb: false },
-            },
-            {
                 id: 'bg-photo-artwork',
                 type: 'image',
                 visible: true,
                 opacity: 1,
                 blendMode: 'normal',
                 image: {
-                    id: 'welcome-unsplash-valley',
-                    url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85',
-                    source: 'unsplash',
+                    id: 'welcome-sunrise-artwork',
+                    url: WELCOME_SUNRISE_ARTWORK,
+                    source: 'local',
                     isFromDb: false,
                 },
                 adjustments: {

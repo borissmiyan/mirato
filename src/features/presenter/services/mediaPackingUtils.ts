@@ -1,4 +1,5 @@
 // @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
+// @harness-ignore: legacy-audio-scopes (receives relational db.audioScopes via presentationAudioScopes param; s.audioScopes is backward-compat fallback)
 import { db } from '@/core/db';
 import { IStyleLayer, ISlide, ICanvasSlide, ITimerSlide, SlideType, IAudioScope, IMediaItem } from '@/core/types';
 import { IpcService } from '@/core/services/ipcService';
@@ -310,25 +311,27 @@ export function patchMediaIds(target: unknown, map: Map<string, string>): void {
             }
         }
     } else {
-        for (const key of Object.keys(target)) {
+        const rec = target as Record<string, unknown>;
+        for (const key of Object.keys(rec)) {
             if (key === 'fileId' || key === 'url') {
-                if (typeof target[key] === 'string') {
+                const val = rec[key];
+                if (typeof val === 'string') {
                     // Try exact match first
-                    let replacement = map.get(target[key]);
+                    let replacement = map.get(val);
                     
                     // Fallback: Try normalized path if it's a local URL
                     if (!replacement) {
-                        const path = extractPathFromLocalResource(target[key]);
+                        const path = extractPathFromLocalResource(val);
                         if (path) replacement = map.get(path);
                     }
 
                     if (replacement) {
-                        if (key === 'url' && target[key].startsWith('blob:')) continue;
-                        target[key] = replacement;
+                        if (key === 'url' && val.startsWith('blob:')) continue;
+                        rec[key] = replacement;
                     }
                 }
             } else if (key === 'image' || key === 'video') {
-                const mediaObj = target[key];
+                const mediaObj = rec[key] as Record<string, unknown> | null | undefined;
                 if (mediaObj && typeof mediaObj === 'object') {
                     // Patch both ID and URL for robust remapping of linked files
                     if (typeof mediaObj.id === 'string') {
@@ -357,11 +360,11 @@ export function patchMediaIds(target: unknown, map: Map<string, string>): void {
                     patchMediaIds(mediaObj, map);
                 }
             } else if (key === 'textFills' || key === 'textStrokes') {
-                if (Array.isArray(target[key])) {
-                    patchMediaIds(target[key], map);
+                if (Array.isArray(rec[key])) {
+                    patchMediaIds(rec[key], map);
                 }
-            } else if (typeof target[key] === 'object') {
-                patchMediaIds(target[key], map);
+            } else if (typeof rec[key] === 'object') {
+                patchMediaIds(rec[key], map);
             }
         }
     }

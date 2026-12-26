@@ -214,10 +214,11 @@ export const hymnLibraryService = {
      */
     async syncFileSystemHymnals(): Promise<{ orphanScopeIds: string[] }> {
         if (activeSyncPromise) return activeSyncPromise;
-        activeSyncPromise = this._performSyncFileSystemHymnals().finally(() => {
+        const promise = this._performSyncFileSystemHymnals().finally(() => {
             activeSyncPromise = null;
         });
-        return activeSyncPromise;
+        activeSyncPromise = promise;
+        return promise;
     },
 
     async _performSyncFileSystemHymnals(): Promise<{ orphanScopeIds: string[] }> {

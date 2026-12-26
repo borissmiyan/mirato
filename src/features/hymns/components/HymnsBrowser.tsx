@@ -69,7 +69,7 @@ export const HymnsBrowser: React.FC<HymnsBrowserProps> = ({ onAddHymn: _onAddHym
     );
 
     const currentHymnPres = useLiveQuery(
-        () => activeHymnId ? db.presentationFiles.get(activeHymnId) : Promise.resolve(undefined),
+        async () => (activeHymnId ? db.presentationFiles.get(activeHymnId) : undefined),
         [activeHymnId]
     ) ?? null;
 

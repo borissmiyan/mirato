@@ -19,8 +19,8 @@ import { TypeSelector } from './BackgroundPicker/TypeSelector';
 import { MediaSourcePanel, MediaSearchResult } from './BackgroundPicker/MediaSourcePanel';
 import { AdjustmentPanel } from './BackgroundPicker/AdjustmentPanel';
 
-const UNSPLASH_ACCESS_KEY = 'i-LgE2hgIfWqxDD17rja_1zoGRncuabMf6a4s0irhX0';
-const PEXELS_API_KEY = 'YLQ6AjT3THV9CnA9JX0FckiITayzUi0V8HTbQ5S0rfso2tmwdTVxswYy';
+const UNSPLASH_ACCESS_KEY = import.meta.env.VITE_UNSPLASH_ACCESS_KEY || '';
+const PEXELS_API_KEY = import.meta.env.VITE_PEXELS_API_KEY || '';
 
 interface BackgroundPickerProps {
     background: IStyleLayer[] | BackgroundSettings | undefined;
@@ -117,6 +117,7 @@ export const BackgroundPicker: React.FC<BackgroundPickerProps> = ({
         setIsLoading(true);
         try {
             if (activeLayer.type === 'image') {
+                if (!UNSPLASH_ACCESS_KEY) { setSearchResults([]); return; }
                 const resp = await fetch(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&client_id=${UNSPLASH_ACCESS_KEY}&per_page=12`);
                 const data = await resp.json();
                 interface UnsplashItem { id: string; urls: { regular: string; small: string }; user: { name: string } }
@@ -124,6 +125,7 @@ export const BackgroundPicker: React.FC<BackgroundPickerProps> = ({
                     id: r.id, url: r.urls.regular, thumb: r.urls.small, author: r.user.name, source: 'unsplash'
                 })));
             } else {
+                if (!PEXELS_API_KEY) { setSearchResults([]); return; }
                 const endpoint = 'videos/search';
                 const resp = await fetch(`https://api.pexels.com/v1/${endpoint}?query=${encodeURIComponent(query)}&per_page=12`, {
                     headers: { Authorization: PEXELS_API_KEY }
@@ -154,8 +156,8 @@ export const BackgroundPicker: React.FC<BackgroundPickerProps> = ({
             const stableId = await MediaPersistenceService.importMediaBlob(file, file.name, type, { forceBackground: true });
 
             const updates: Partial<IStyleLayer> = type === 'image'
-                ? { type: 'image', image: { url: null, source: 'local', id: stableId, isFromDb: true } }
-                : { type: 'video', video: { url: null, source: 'local', id: stableId, isMuted: true, isLooping: true, isFromDb: true } };
+                ? { type: 'image', image: { url: '', source: 'local', id: stableId ?? undefined, isFromDb: true } }
+                : { type: 'video', video: { url: '', source: 'local', id: stableId ?? undefined, isMuted: true, isLooping: true, isFromDb: true } };
 
             updateLayer(activeLayer.id, updates, true);
             addRecentBackground(updates);
@@ -252,12 +254,13 @@ export const BackgroundPicker: React.FC<BackgroundPickerProps> = ({
                                         else if (bg.type === 'gradient') updateLayer(activeLayer.id, { type: 'gradient', gradient: bg.gradient });
                                     }}
                                     onSelectResult={(r) => {
+                                        const source = r.source ?? 'local';
                                         if (activeLayer.type === 'image') {
-                                            const update = { type: 'image' as const, image: { url: r.url, source: r.source } };
+                                            const update = { type: 'image' as const, image: { url: r.url, source } };
                                             updateLayer(activeLayer.id, update);
                                             addRecentBackground(update);
                                         } else {
-                                            const update = { type: 'video' as const, video: { url: r.url, source: r.source, isMuted: true, isLooping: true, thumbnail: r.thumb } };
+                                            const update = { type: 'video' as const, video: { url: r.url, source, isMuted: true, isLooping: true, thumbnail: r.thumb } };
                                             updateLayer(activeLayer.id, update);
                                             addRecentBackground(update);
                                         }

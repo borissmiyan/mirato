@@ -24,6 +24,15 @@ const ALL_GATES = [
     'verify-frontend-isolation',
     'verify-domain-invariants',
     'verify-presentation-invariants',
+    'verify-presenter-contracts',
+    'verify-ipc-contracts',
+    'verify-mirato-data-hygiene',
+    'verify-ts-locales',
+    'verify-electron-security',
+    'verify-lan-server-hygiene',
+    'verify-offline-and-packaging',
+    'verify-multiwindow-and-react-state',
+    'verify-desktop-licensing',
     'verify-edge-contracts',
     'verify-db-schema-queries',
     'verify-sync-and-storage',
@@ -61,6 +70,9 @@ export function selectGatesForChangedFiles(changedFiles) {
         if (f.startsWith('public/locales/') || f.startsWith('locales/')) {
             selected.add('verify-ui-and-i18n-hygiene');
         }
+        if (f.startsWith('src/core/locales/')) {
+            selected.add('verify-ts-locales');
+        }
         if (f.startsWith('supabase/functions/') || f === 'supabase/config.toml') {
             selected.add('verify-backend-auth');
             selected.add('verify-backend-resilience');
@@ -71,10 +83,33 @@ export function selectGatesForChangedFiles(changedFiles) {
             selected.add('verify-domain-invariants');
             selected.add('verify-presentation-invariants');
         }
+        if (/^vite\.config\.(?:ts|js|mjs|cjs)$/.test(f)) {
+            selected.add('verify-offline-and-packaging');
+        }
+        if (/^[^/]+\.html$/.test(f)) {
+            selected.add('verify-electron-security');
+        }
+        if (f.startsWith('electron/')) {
+            selected.add('verify-electron-security');
+            selected.add('verify-ipc-contracts');
+            selected.add('verify-lan-server-hygiene');
+            selected.add('verify-offline-and-packaging');
+            selected.add('verify-multiwindow-and-react-state');
+            selected.add('verify-desktop-licensing');
+            selected.add('verify-presenter-contracts');
+            selected.add('verify-domain-invariants');
+        }
         if (f.startsWith('src/')) {
             selected.add('verify-frontend-isolation');
             selected.add('verify-domain-invariants');
             selected.add('verify-presentation-invariants');
+            selected.add('verify-presenter-contracts');
+            selected.add('verify-ipc-contracts');
+            selected.add('verify-mirato-data-hygiene');
+            selected.add('verify-ts-locales');
+            selected.add('verify-offline-and-packaging');
+            selected.add('verify-multiwindow-and-react-state');
+            selected.add('verify-desktop-licensing');
             selected.add('verify-sync-and-storage');
             selected.add('verify-ui-and-i18n-hygiene');
             selected.add('verify-db-schema-queries');

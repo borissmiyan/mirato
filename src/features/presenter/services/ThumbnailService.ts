@@ -1,8 +1,14 @@
 // @harness-ignore: silent-catch-ui (non-blocking background/best-effort fallback logged to console)
 import { db } from '@/core/db';
-import { IStyleLayer, ISlide, ICanvasSlide } from '@/core/types';
+import { IStyleLayer, ISlide, ICanvasSlide, ITemplate } from '@/core/types';
 import { ensureLayers } from '@/core/utils/styleMigration';
 import { isOpaqueNormalLayer } from '@/core/utils/blendEngine';
+import {
+    CanvasRenderResult,
+    renderThumbnailCanvasItem,
+    resolveThumbnailImageSource,
+    stripThumbnailHtml,
+} from './thumbnailCanvasHelpers';
 
 /**
  * Service for generating lightweight thumbnails for presentations.
@@ -99,13 +105,22 @@ export class ThumbnailService {
 
     /**
      * Generates a lightweight WebP thumbnail for a single slide.
-     * @param slide The slide data to render.
-     * @param width Width of the generated thumbnail (default 256).
-     * @param height Height of the generated thumbnail (default 144).
-     * @returns A Promise resolving to a WebP Blob or null.
+     * Renders template background / backgroundOverride (bottom-to-top), canvas items
+     * (images, shapes, text), and template variables. Returns null if visual assets
+     * are missing or unsupported so SlideTile never replaces a valid slide with a blank box.
      */
-    static async generateForSlide(slide: ISlide, width = 256, height = 144): Promise<Blob | null> {
+    static async generateForSlide(
+        slide: ISlide,
+        width = 256,
+        height = 144,
+        template?: ITemplate
+    ): Promise<Blob | null> {
         try {
+            // Dynamic timer / bible layouts have specialized renderers — keep live DOM
+            if (slide.blockId === 'timer' || slide.blockId === 'bible') {
+                return null;
+            }
+
             const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
@@ -116,42 +131,87 @@ export class ThumbnailService {
             ctx.fillStyle = '#1c1917';
             ctx.fillRect(0, 0, width, height);
 
+            let hasRenderedVisual = false;
+            let hadMissingAsset = false;
+
+            const renderLayersBottomUp = async (rawLayers: IStyleLayer[]) => {
+                const visible = this.getVisibleLayers(rawLayers);
+                for (let i = visible.length - 1; i >= 0; i--) {
+                    const layer = visible[i];
+                    if (layer.visible === false) continue;
+                    const res = await this.renderLayer(ctx, layer, width, height);
+                    if (res.rendered) hasRenderedVisual = true;
+                    if (res.missingAsset) hadMissingAsset = true;
+                }
+            };
+
             if (slide.type === 'video') {
                 const videoSlide = slide as import('@/core/types').IVideoSlide;
                 if (videoSlide.videoSettings?.posterFrame) {
                     const poster = await this.loadImage(videoSlide.videoSettings.posterFrame);
                     if (poster) {
                         this.drawCover(ctx, poster, width, height);
+                        hasRenderedVisual = true;
                     }
                 } else if (videoSlide.backgroundOverride) {
-                    const layers = this.getVisibleLayers(ensureLayers(videoSlide.backgroundOverride));
-                    for (const layer of layers) {
-                        if (layer.visible === false) continue;
-                        await this.renderLayer(ctx, layer, width, height);
-                    }
+                    await renderLayersBottomUp(ensureLayers(videoSlide.backgroundOverride));
                 }
+                // Video slides without a poster frame still produce a valid dark video thumbnail blob
+                hasRenderedVisual = true;
             } else if (slide.type === 'normal') {
                 const canvasSlide = slide as ICanvasSlide;
-                if (canvasSlide.backgroundOverride) {
-                    const layers = this.getVisibleLayers(ensureLayers(canvasSlide.backgroundOverride));
-                    for (const layer of layers) {
-                        if (layer.visible === false) continue;
-                        await this.renderLayer(ctx, layer, width, height);
+                const overrideLayers = ensureLayers(canvasSlide.backgroundOverride);
+                if (overrideLayers.length > 0) {
+                    await renderLayersBottomUp(overrideLayers);
+                } else {
+                    let resolvedTemplate = template;
+                    if (!resolvedTemplate && slide.templateId) {
+                        try {
+                            resolvedTemplate = await db.templates.get(slide.templateId);
+                        } catch {
+                            resolvedTemplate = undefined;
+                        }
+                    }
+                    if (resolvedTemplate?.background) {
+                        await renderLayersBottomUp(ensureLayers(resolvedTemplate.background));
                     }
                 }
-                const title = canvasSlide.content?.variables?.title || canvasSlide.label || canvasSlide.name;
-                if (title) {
-                    this.renderTextOverlay(ctx, String(title), width, height);
+
+                const items = (canvasSlide.content?.canvasItems ?? [])
+                    .filter((item) => item && item.visible !== false)
+                    .slice()
+                    .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
+
+                if (items.length > 0) {
+                    for (const item of items) {
+                        const res = await renderThumbnailCanvasItem(ctx, item, width, height, (s) => this.loadImage(s));
+                        if (res.rendered) hasRenderedVisual = true;
+                        if (res.missingAsset) hadMissingAsset = true;
+                    }
+                } else {
+                    const vars = canvasSlide.content?.variables;
+                    const primaryText = vars?.title || vars?.content || vars?.text || vars?.body || vars?.verse || canvasSlide.label || canvasSlide.name;
+                    if (primaryText) {
+                        this.renderTextOverlay(ctx, stripThumbnailHtml(String(primaryText)), width, height);
+                        hasRenderedVisual = true;
+                    }
                 }
             } else if (slide.type === 'verse') {
                 const verseSlide = slide as import('@/core/types').IVerseSlide;
                 const text = verseSlide.verseRef || verseSlide.label || 'Verse';
                 this.renderTextOverlay(ctx, text, width, height);
+                hasRenderedVisual = true;
             } else {
                 const title = slide.label || slide.name || slide.type;
                 if (title) {
                     this.renderTextOverlay(ctx, String(title), width, height);
+                    hasRenderedVisual = true;
                 }
+            }
+
+            // Zero-Blank-Thumbnail Guard: never replace a slide with an empty dark rectangle
+            if (hadMissingAsset || !hasRenderedVisual) {
+                return null;
             }
 
             return new Promise((resolve) => {
@@ -189,9 +249,16 @@ export class ThumbnailService {
      * Renders a style layer to the canvas context.
      * Supports solid colors, multi-stop/radial/conic gradients, images, and videos.
      */
-    private static async renderLayer(ctx: CanvasRenderingContext2D, layer: IStyleLayer, width: number, height: number) {
+    private static async renderLayer(
+        ctx: CanvasRenderingContext2D,
+        layer: IStyleLayer,
+        width: number,
+        height: number
+    ): Promise<CanvasRenderResult> {
         ctx.save();
         ctx.globalAlpha = layer.opacity ?? 1;
+        let rendered = false;
+        let missingAsset = false;
 
         if (layer.blendMode && layer.blendMode !== 'normal') {
             ctx.globalCompositeOperation = layer.blendMode as GlobalCompositeOperation;
@@ -200,6 +267,7 @@ export class ThumbnailService {
         if (layer.type === 'color' && layer.color) {
             ctx.fillStyle = layer.color;
             ctx.fillRect(0, 0, width, height);
+            rendered = true;
         } else if (layer.type === 'gradient' && layer.gradient) {
             const gDef = layer.gradient;
             const angleRad = ((gDef.angle ?? 0) * Math.PI) / 180;
@@ -232,21 +300,25 @@ export class ThumbnailService {
 
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, width, height);
+            rendered = true;
         } else if (layer.type === 'image') {
-            const mediaId = layer.image?.id;
-            if (mediaId) {
-                const entry = await db.backgrounds.get(mediaId);
-                if (entry) {
-                    const img = await this.loadImage(entry.data);
-                    if (img) {
-                        this.drawCover(ctx, img, width, height);
-                    }
+            const src = await resolveThumbnailImageSource(layer.image?.id, layer.image?.url);
+            if (src) {
+                const img = await this.loadImage(src);
+                if (img) {
+                    this.drawCover(ctx, img, width, height);
+                    rendered = true;
+                } else {
+                    missingAsset = true;
                 }
+            } else {
+                missingAsset = true;
             }
         } else if (layer.type === 'video') {
-            // For video, draw a neutral dark placeholder
+            // For video backgrounds, draw a neutral dark placeholder
             ctx.fillStyle = 'rgba(0,0,0,0.4)';
             ctx.fillRect(0, 0, width, height);
+            missingAsset = true;
         }
 
         // Apply per-layer adjustments (simplified for thumbnails)
@@ -257,6 +329,7 @@ export class ThumbnailService {
         }
 
         ctx.restore();
+        return { rendered, missingAsset };
     }
 
     /**

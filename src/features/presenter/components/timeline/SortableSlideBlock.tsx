@@ -72,8 +72,8 @@ export const SortableSlideBlock = React.memo<SortableSlideBlockProps>(({
 
     const isCurrentDragging = slide.id === dragActiveId;
 
-    const isMaster = slide.blockId === 'master-presentation';
     const masterPresId = slide.type === 'normal' ? (slide as ICanvasSlide).masterPresentationId : (slide.type === 'nested' ? (slide as INestedSlide).presentationId : undefined);
+    const isMaster = slide.blockId === 'master-presentation' || slide.type === 'nested' || Boolean(masterPresId);
     const nestedPres = getNestedPresentationFromMap(presentationsMap, slide.id, masterPresId);
 
     return (

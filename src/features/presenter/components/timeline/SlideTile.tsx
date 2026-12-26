@@ -79,8 +79,8 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     deferLiveRender
 }) => {
     const { t } = useTranslation();
-    const isMaster = slide.blockId === 'master-presentation';
     const masterPresId = slide.type === 'normal' ? (slide as ICanvasSlide).masterPresentationId : (slide.type === 'nested' ? (slide as INestedSlide).presentationId : undefined);
+    const isMaster = slide.blockId === 'master-presentation' || slide.type === 'nested' || Boolean(masterPresId);
     const syncNestedPresentation = usePresentationStore(s => s.syncNestedPresentation);
     const setCachedNestedPresentation = usePresentationStore(s => s.setCachedNestedPresentation);
     const liveNavigationParentSlideId = usePresentationStore(s => s.liveNavigationParentSlideId);
@@ -244,7 +244,14 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
     );
 
     React.useEffect(() => {
-        if (!displaySlide || displaySlide.type !== 'normal' || displaySlide.thumbnailUrl || !isVisible || !slideContentHash) {
+        if (
+            !displaySlide ||
+            displaySlide.type !== 'normal' ||
+            displaySlide.thumbnailUrl ||
+            !isVisible ||
+            !slideContentHash ||
+            (isMaster && !nestedPres)
+        ) {
             return;
         }
         const isContentEdit = prevContentHashRef.current !== '' && prevContentHashRef.current !== slideContentHash;
@@ -261,8 +268,8 @@ export const SlideTile: React.FC<SlideTileProps> = React.memo(({
         const delayMs = isContentEdit ? THUMBNAIL_BAKE_DELAY_MS : INITIAL_THUMBNAIL_BAKE_DELAY_MS;
         return slideThumbnailCache.scheduleBake(displaySlide, slideContentHash, (url) => {
             setBakedThumbUrl(url);
-        }, delayMs, slide.id);
-    }, [slide.id, displaySlide, slideContentHash, isVisible]);
+        }, delayMs, slide.id, displayTemplate);
+    }, [slide.id, displaySlide, displayTemplate, slideContentHash, isVisible, isMaster, nestedPres]);
 
     React.useEffect(() => {
         if (!isVideoSlide || !mediaId) {

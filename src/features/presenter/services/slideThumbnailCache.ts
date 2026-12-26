@@ -1,4 +1,4 @@
-import { ISlide, ICanvasSlide, IVideoSlide } from '@/core/types';
+import { ISlide, ICanvasSlide, IVideoSlide, ITemplate } from '@/core/types';
 import { ThumbnailService } from './ThumbnailService';
 
 export const THUMBNAIL_BAKE_DELAY_MS = 5000;
@@ -108,7 +108,8 @@ class SlideThumbnailCache {
         contentHash: string,
         onReady: (url: string) => void,
         delayMs = THUMBNAIL_BAKE_DELAY_MS,
-        cacheKey: string = slide.id
+        cacheKey: string = slide.id,
+        template?: ITemplate
     ): () => void {
         const cached = this.get(cacheKey, contentHash);
         if (cached) {
@@ -123,7 +124,9 @@ class SlideThumbnailCache {
             this.pendingTimers.delete(cacheKey);
             if (cancelled) return;
             try {
-                const blob = await ThumbnailService.generateForSlide(slide, 256, 144);
+                const blob = template
+                    ? await ThumbnailService.generateForSlide(slide, 256, 144, template)
+                    : await ThumbnailService.generateForSlide(slide, 256, 144);
                 if (cancelled || !blob) return;
                 const url = this.set(cacheKey, contentHash, blob);
                 onReady(url);

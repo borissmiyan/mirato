@@ -205,6 +205,19 @@ export function runLowEndPerfGate(targetRoot = ROOT, options = {}) {
         }
     }
 
+    // 7. THUMBNAIL_ZERO_BLANK_GUARD — ThumbnailService.generateForSlide must render
+    // template backgrounds & guard against replacing slides with blank dark boxes.
+    const thumbService = readRel(targetRoot, 'src/features/presenter/services/ThumbnailService.ts');
+    if (thumbService) {
+        if (!thumbService.includes('hasRenderedVisual') || !thumbService.includes('hadMissingAsset')) {
+            add(
+                'THUMBNAIL_ZERO_BLANK_GUARD',
+                'src/features/presenter/services/ThumbnailService.ts',
+                'ThumbnailService.generateForSlide обязан проверять hasRenderedVisual и hadMissingAsset, возвращая null при неполном рендере (чтобы миниатюры не пропадали в чёрные прямоугольники).'
+            );
+        }
+    }
+
     return { ok: violations.length === 0, violations, liveQueryTotal };
 }
 

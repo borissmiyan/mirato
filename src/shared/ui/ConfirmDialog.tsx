@@ -55,7 +55,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-10010 flex items-center justify-center bg-stone-950/75 backdrop-blur-xl apple-backdrop p-4"
+            className="fixed inset-0 z-10010 flex items-center justify-center bg-stone-950/75 apple-backdrop p-4"
             onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
         >
             <div

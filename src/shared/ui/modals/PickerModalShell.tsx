@@ -93,7 +93,7 @@ export const PickerModalShell: React.FC<PickerModalShellProps> = ({
         <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-10001 flex items-center justify-center apple-backdrop bg-stone-950/75 backdrop-blur-xl p-6"
+            className="fixed inset-0 z-10001 flex items-center justify-center apple-backdrop bg-stone-950/75 p-6"
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget && !disableEscapeClose) {
                     onClose();

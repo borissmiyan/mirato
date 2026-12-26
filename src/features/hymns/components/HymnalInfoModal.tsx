@@ -164,7 +164,7 @@ export const HymnalInfoModal: React.FC<HymnalInfoModalProps> = ({
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
             {/* Backdrop */}
             <div
-                className="absolute inset-0 apple-backdrop bg-stone-950/75 backdrop-blur-xl"
+                className="absolute inset-0 apple-backdrop bg-stone-950/75"
                 onClick={onClose}
             />
 

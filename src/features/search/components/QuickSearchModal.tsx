@@ -178,7 +178,7 @@ const QuickSearchModal: React.FC<QuickSearchModalProps> = ({ isOpen, onClose }) 
     return (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 pointer-events-none">
             <div
-                className="fixed inset-0 bg-stone-950/75 backdrop-blur-xl apple-backdrop pointer-events-auto"
+                className="fixed inset-0 bg-stone-950/75 apple-backdrop pointer-events-auto"
                 onClick={onClose}
             />
 

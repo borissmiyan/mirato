@@ -56,7 +56,7 @@ export const Modal: React.FC<ModalProps> = ({
     return createPortal(
         <div
             className={cn(
-                "fixed inset-0 flex items-center justify-center bg-stone-950/75 backdrop-blur-xl p-4 md:p-6",
+                "fixed inset-0 flex items-center justify-center bg-stone-950/75 p-4 md:p-6",
                 motionTokens.backdrop
             )}
             style={{ zIndex }}

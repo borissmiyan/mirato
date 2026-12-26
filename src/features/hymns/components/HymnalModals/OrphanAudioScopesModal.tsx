@@ -64,7 +64,7 @@ export const OrphanAudioScopesModal: React.FC = () => {
     };
 
     return createPortal(
-        <div className="fixed inset-0 flex items-center justify-center apple-backdrop bg-stone-950/75 backdrop-blur-xl p-4 z-50">
+        <div className="fixed inset-0 flex items-center justify-center apple-backdrop bg-stone-950/75 p-4 z-50">
             <div className="bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-lg flex flex-col overflow-hidden shadow-2xl apple-modal max-h-[85dvh]">
                 <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
                     <div className="flex items-center gap-2">

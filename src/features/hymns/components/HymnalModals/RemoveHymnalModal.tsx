@@ -83,7 +83,7 @@ export const RemoveHymnalModal: React.FC = () => {
     const hasOrphans = orphans && orphans.slideCount > 0;
 
     return createPortal(
-        <div className="fixed inset-0 flex items-center justify-center apple-backdrop bg-stone-950/75 backdrop-blur-xl p-4 z-[10020]">
+        <div className="fixed inset-0 flex items-center justify-center apple-backdrop bg-stone-950/75 p-4 z-[10020]">
             <div className="bg-stone-900 border border-white/10 ring-1 ring-white/5 rounded-2xl w-full max-w-sm flex flex-col overflow-hidden shadow-2xl apple-modal">
                 <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
                     <div className="flex items-center gap-2">

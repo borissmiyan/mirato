@@ -89,7 +89,7 @@ export class ErrorBoundary extends Component<Props, State> {
           />
 
           <div className="relative z-10 max-w-[440px] w-full animate-in fade-in zoom-in-95 duration-300">
-            <div className="bg-[var(--surface-panel)]/95 border border-amber-200/10 p-8 rounded-[28px] shadow-[0_24px_64px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+            <div className="bg-[var(--surface-panel)]/95 border border-amber-200/10 p-8 rounded-[28px] shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
               <div className="flex flex-col items-center text-center">
                 {/* Warm calm icon badge */}
                 <div className="w-14 h-14 rounded-2xl bg-amber-400/10 border border-amber-300/20 flex items-center justify-center mb-5 shadow-[0_0_24px_rgba(255,217,77,0.12)]">
